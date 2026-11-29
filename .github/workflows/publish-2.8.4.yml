@@ -1,0 +1,21 @@
+name: Publish 2.8.4
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/build-2.8.4.cjs'
+      - '.github/workflows/publish-2.8.4.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/build-2.8.4.cjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Prototype-2.8.4.html
+          git diff --cached --quiet || git commit -m "Publish 2.8.4"
+          git push
