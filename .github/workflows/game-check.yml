@@ -1,0 +1,26 @@
+name: Game build checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile stable candidate
+        run: node tools/compile-stable.cjs
+      - name: Upload candidate for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-candidate
+          path: |
+            Prototype-2.8.html
+            Prototype-2.8.html.js
+      - name: Check experimental build
+        run: node tools/check-build.cjs Prototype-2.7-alpha63.html
