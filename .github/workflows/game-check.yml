@@ -13,6 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test graphics materials
+        run: node tools/check-materials.mjs
+      - name: Test motion and articulation
+        run: node tools/check-motion.mjs
       - name: Compile stable candidate
         run: node tools/compile-stable.cjs
       - name: Upload candidate for testing
