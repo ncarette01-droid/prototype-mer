@@ -1,0 +1,11 @@
+const fs=require('fs'),z=require('zlib'),vm=require('vm');
+let html=fs.readFileSync('Prototype-2.8.4.html','utf8');
+const m=html.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+let t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();
+const a=t.indexOf('        const locked=sortieFermee(e);'),b=t.indexOf('c.fillText(label,cx,ly);',a);
+if(a<0||b<a)throw Error('Missing exit overlay');
+const end=t.indexOf('c.restore();',b)+'c.restore();'.length;
+const start=t.lastIndexOf('c.save();',a);
+t=t.slice(0,start)+t.slice(end);
+new vm.Script(t);
+fs.writeFileSync('Prototype-2.8.5.html',html.replace(m[1],z.gzipSync(Buffer.from(t)).toString('base64')).replaceAll('2.8.4','2.8.5'));
