@@ -1,0 +1,441 @@
+function drawOriginStorm(g, age, reduce, view) {
+      const wave = reduce ? age * 0.22 : age;
+      const rise = originEase((age - 4.55) / 1.45),
+        impact = originEase((age - 5.92) / 0.24),
+        drift = Math.max(0, age - 6.14);
+      const sky = g.createLinearGradient(0, 0, 0, 280);
+      sky.addColorStop(0, "#162733");
+      sky.addColorStop(0.46, "#43555d");
+      sky.addColorStop(0.47, "#234c5f");
+      sky.addColorStop(1, "#102831");
+      g.fillStyle = sky;
+      originCineFill(g, view);
+      for (let i = 0; i < 6; i++) {
+        const cy = view.top + (127 - view.top) * (0.18 + i * 0.102),
+          span = (view.right - view.left) * (0.56 + i * 0.06);
+        const mist = g.createRadialGradient(
+          140 + i * 35 - wave * 5,
+          cy,
+          8,
+          140 + i * 35 - wave * 5,
+          cy,
+          span,
+        );
+        mist.addColorStop(0, i % 2 ? "#59697165" : "#0c1a247e");
+        mist.addColorStop(1, "#1b2e3900");
+        g.fillStyle = mist;
+        g.fillRect(view.left, view.top, view.right - view.left, 127 - view.top);
+      }
+      for (let i = 0; i < 4; i++)
+        originSeaBand(
+          g,
+          view,
+          127 + i * 21,
+          wave + i * 0.53,
+          7 + i * 1.5,
+          ["#345968", "#294e5f", "#305a66", "#284b5c"][i],
+        );
+      drawOriginSeaTexture(g, view, wave, "#86b2b42e", 132);
+      const emerge = originEase((age - 3.55) / 1.72),
+        fall = originEase((age - 6.14) / 0.95);
+      const x = 218 + age * 6 + Math.sin(wave * 2) * 7 + impact * 12,
+        y = 169 + Math.sin(wave * 3) * 7 - rise * 5 + impact * 13 + fall * 29;
+      const tilt = Math.sin(wave * 2) * 0.1 - rise * 0.23 + impact * 0.59;
+      g.save();
+      g.translate(x, y);
+      g.rotate(tilt);
+      const depth = 210 * (1 - emerge) + fall * 210;
+      if (age > 2.5 && fall < 1) {
+        g.save();
+        g.globalAlpha = originEase((age - 2.5) / 1.3) * (1 - fall);
+        iconOval(g, 2, 40, 183, 30, "#142f3e", -0.04);
+        g.translate(0, depth);
+        for (const side of [-1, 1]) {
+          g.save();
+          g.translate(side * 5, -88);
+          g.scale(side * 1.63, side > 0 ? 2.48 : 2.14);
+          adventurerForm(
+            g,
+            "#374356",
+            () => {
+              g.moveTo(9, 108);
+              g.bezierCurveTo(28, 68, 82, 59, 94, 23);
+              g.bezierCurveTo(106, -12, 75, -40, 65, -17);
+              g.bezierCurveTo(78, -29, 91, -9, 80, 13);
+              g.bezierCurveTo(65, 38, 12, 43, -15, 89);
+            },
+            "#243544",
+          );
+          adventurerLine(g, "#89696a", 3, () => {
+            g.moveTo(18, 75);
+            g.bezierCurveTo(58, 42, 100, 28, 87, -8);
+          });
+          for (let i = 0; i < 8; i++) {
+            const u = i / 7,
+              px = 38 + 51 * Math.sin(u * 1.5),
+              py = 62 - u * 65;
+            iconOval(g, px, py, 3.8 - u * 2, 2.2 - u, "#c39887", -0.72);
+            iconOval(g, px, py, 1.7 - u, 0.9, "#674e56", -0.72);
+          }
+          g.restore();
+        }
+        g.restore();
+      }
+      drawBrokenOriginRaft(g, 0, 0, 2.2, 0, { logs: drift === 0, ties: impact < 0.35, detached: drift > 0 });
+      if (emerge > 0 && fall < 1) {
+        g.save();
+        g.translate(-27, depth - 4);
+        g.scale(1.65, 1.65);
+        g.globalAlpha = emerge * (1 - fall);
+        adventurerForm(
+          g,
+          "#635369",
+          () => {
+            g.moveTo(84, 75);
+            g.bezierCurveTo(53, 51, 32, 31, 40, 7);
+            g.bezierCurveTo(47, -11, 61, -9, 60, 2);
+            g.quadraticCurveTo(56, -3, 52, 7);
+            g.bezierCurveTo(45, 25, 70, 38, 96, 48);
+          },
+          "#303243",
+        );
+        for (let i = 0; i < 5; i++) iconOval(g, 46 + i * i * 0.85, 9 + i * 6, 2.8, 1.7, "#c89986", 0.65);
+        g.restore();
+      }
+      if (age < 8) {
+        const pose = originRowPose(wave, impact);
+        const slip = originEase(drift / 1.05);
+        pose.hands[1].x += 5 * slip;
+        pose.hands[1].y -= 3 * slip;
+        pose.feet[0].y -= 4 * slip;
+        g.save();
+        g.translate(-19 + 40 * slip, -13 + 122 * slip - 58 * Math.sin(Math.PI * slip));
+        g.rotate(1.05 * slip);
+
+        if (drift === 0) {
+          const gx = pose.grip.x * 2.35,
+            gy = pose.grip.y * 2.35;
+          g.save();
+          g.translate(gx, gy);
+          g.rotate(-pose.shaft);
+          adventurerLine(g, "#694635", 1.9, () => {
+            g.moveTo(0, -16);
+            g.lineTo(0, 61);
+          });
+          adventurerForm(
+            g,
+            "#ad784a",
+            () => {
+              g.moveTo(-0.9, 49);
+              g.quadraticCurveTo(-4, 54, -3.2, 67);
+              g.quadraticCurveTo(0, 73, 3.2, 67);
+              g.quadraticCurveTo(4, 54, 0.9, 49);
+            },
+            "#775439",
+          );
+          g.restore();
+          const waterY = 37,
+            depth = gy + 70 * Math.cos(pose.shaft) - waterY;
+          if (depth > 0) {
+            const waterX = gx + (waterY - gy) * Math.tan(pose.shaft);
+            g.save();
+            g.globalAlpha = Math.min(0.78, depth * 0.13);
+            g.strokeStyle = "#d4e8db";
+            g.lineWidth = 1;
+            g.beginPath();
+            g.ellipse(waterX, waterY, 3 + depth * 0.85, 1.3, 0, 0, Math.PI * 2);
+            g.stroke();
+            g.restore();
+          }
+        }
+        g.save();
+        g.lineJoin="round";g.lineCap="round";
+        drawOriginActor(g, 0, 0, 2.35, pose);
+        g.restore();
+        g.restore();
+      }
+      g.restore();
+      if (drift > 0) {
+        for (const dir of [-1, 1]) {
+          g.save();
+          g.translate(x + dir * (19 + drift * 120), y + 12 + drift * 51);
+          g.rotate(dir * (0.21 + drift * 2.6));
+          g.scale(1.7, 1.7);
+          drawOriginLog(g, -12, 13, 0, 2.4, true, dir + 1);
+          g.restore();
+        }
+        g.save();
+        g.translate(x + 33 + drift * 98, y - 32 + drift * 38);
+        g.rotate(0.8 + drift * 4);
+        drawOriginPaddle(g, 0, 0);
+        g.restore();
+        for (let i = 0; i < 13; i++) {
+          const ax = (i - 6) * 9,
+            dy = (i % 4) * 5;
+          iconOval(
+            g,
+            x + ax * drift * 2,
+            y - 30 - dy - 112 * drift + drift * drift * 120,
+            2.6,
+            1.2,
+            "#b7d4c9",
+            -0.4,
+          );
+        }
+      }
+      if (drift > 0 && drift < 1.15) {
+        g.save();
+        g.globalAlpha = 1 - drift / 1.15;
+        for (let i = 0; i < 36; i++) {
+          const dx = ((i * 29) % 73) - 36,
+            length = 5 + (i % 4);
+          const sx = x - 12 + dx * (0.4 + drift * 2.6),
+            sy = 176 - (30 + (i % 12) * 7) * drift + 115 * drift * drift;
+          adventurerLine(g, i % 3 ? "#c4ddd7" : "#a3bcb6", i % 2 ? 1 : 0.6, () => {
+            g.moveTo(sx, sy);
+            g.lineTo(sx + Math.sign(dx) * length, sy + length * 0.4);
+          });
+        }
+        g.restore();
+      }
+      g.save();
+      g.globalAlpha *= .48 + .42 * Math.min(1, drift);
+      originSeaBand(g, view, 214 - rise * 7, wave + 1.4, 13, "#294f5c");
+      originSeaBand(g, view, 241, wave + 0.35, 13, "#244653");
+      originSeaBand(g, view, 216 - rise * 9, wave + 1.4, 15, "#6f9b9d", true);
+      drawOriginSeaTexture(g, view, wave * 0.69, "#9fc1bd32", 222);
+      g.restore();
+      // Gerbe d'eau à l'endroit où le héros tombe.
+      const splash = drift - 0.58;
+      if (splash > 0 && splash < 0.8) {
+        const k = splash / 0.8,
+          sx = x + 14,
+          sy = 207 - rise * 7;
+        g.save();
+        g.globalAlpha = 1 - k;
+        for (let i = 0; i < 14; i++) {
+          const dir = (i / 13 - 0.5) * 2.4,
+            speed = 55 + (i % 4) * 18;
+          iconOval(
+            g,
+            sx + Math.sin(dir) * speed * k * 1.2,
+            sy - Math.cos(dir) * speed * k * 1.6 + 120 * k * k,
+            3.2 - 1.6 * k,
+            2 - k,
+            "#e4f0e6",
+            dir,
+          );
+        }
+        g.strokeStyle = "#d4e8db";
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.ellipse(sx, sy + 2, 10 + 44 * k, 2.5 + 6 * k, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+      if (!reduce) {
+        g.strokeStyle = "#bbcdd244";
+        g.lineWidth = 0.9;
+        g.beginPath();
+        const width = view.right - view.left,
+          height = view.bottom - view.top;
+        for (let i = 0; i < 103; i++) {
+          const x = view.left + width * ((i * 0.6180339 + wave * 0.14) % 1),
+            y = view.top + height * ((i * 0.371 + wave * (0.48 + (i % 6) * 0.032)) % 1);
+          const length = 6 + (i % 9) * 2.7;
+          g.moveTo(x, y);
+          g.lineTo(x - length * 0.44, y + length);
+        }
+        g.stroke();
+      }
+      if (age > 7.1) {
+        g.fillStyle = "rgba(9,17,23," + originEase((age - 7.1) / 0.85) + ")";
+        originCineFill(g, view);
+      }
+    }
+
+    function drawOriginDawn(g, a, reduce, view, wakeTime = 0, preview = null, wave = a) {
+      const approach = originEase(a / 3.6);
+      const dawn = g.createLinearGradient(0, 0, 0, 280);
+      dawn.addColorStop(0, "#e0b78a");
+      dawn.addColorStop(0.29, "#f3d39b");
+      dawn.addColorStop(0.31, "#62a8a6");
+      dawn.addColorStop(1, "#a8c3aa");
+      g.fillStyle = dawn;
+      originCineFill(g, view);
+      const halo = g.createRadialGradient(362, 54, 8, 362, 54, 117);
+      halo.addColorStop(0, "#fff2cb90");
+      halo.addColorStop(1, "#fff2cb00");
+      g.fillStyle = halo;
+      originCineFill(g, view);
+      iconOval(g, 362, 54, 16, 16, "#f6e8c1");
+      adventurerForm(
+        g,
+        "#718e8f88",
+        () => {
+          g.moveTo(0, 86);
+          g.quadraticCurveTo(26, 62, 65, 74);
+          g.quadraticCurveTo(102, 60, 150, 86);
+        },
+        null,
+      );
+      for (let i = 0; i < 4; i++)
+        originSeaBand(g, view, 103 + i * 19, reduce ? i : wave * 0.48 + i, 3, "#9bc4b5", true);
+      const focus = originEase((a - 7) / 3.7),
+        close = originEase((a - 0.65) / 1.9),
+        scale = 0.98 + approach * 0.23 + close * 0.53 + focus * 0.22;
+      g.save();
+      g.translate(240, 146);
+      g.scale(scale, scale);
+      g.translate(-240 + close * 23 + focus * 53, -146 - close * 16 - focus * 34);
+      const shore = () => {
+        g.moveTo(-120, 239);
+        g.bezierCurveTo(80, 233, 249, 133, 575, 118);
+      };
+      g.fillStyle = "#efd29b";
+      g.beginPath();
+      shore();
+      const left = Math.min(-470, view.left - 320),
+        right = Math.max(950, view.right + 320);
+      g.lineTo(right, 118);
+      g.lineTo(right, view.bottom + 280);
+      g.lineTo(left, view.bottom + 280);
+      g.lineTo(left, 239);
+      g.fill();
+      for (let i = 0; i < 2; i++) {
+        g.save();
+        g.translate(0, Math.sin(wave * 1.6 + i) * 3 - i * 6);
+        adventurerLine(g, i ? "#c9e1cb" : "#fbf2d6", i ? 2.4 : 4, shore);
+        g.restore();
+      }
+      g.save();
+      g.strokeStyle = "#b3825847";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      for (let i = 0; i < 110; i++) {
+        const sx = left + (((i * 193) % 997) / 997) * (right - left),
+          sy = 245 + (((i * 71) % 531) / 531) * Math.max(70, view.bottom - 210);
+        g.moveTo(sx, sy);
+        g.lineTo(sx + 1.7 + (i % 3), sy + 0.25);
+      }
+      g.stroke();
+      g.restore();
+      drawBrokenOriginRaft(g, 334, 176, 2.15, -0.28, {});
+      g.save();
+      g.translate(334, 176);
+      g.rotate(-0.28);
+      for (let i = 0; i < 3; i++) {
+        g.strokeStyle = "#68473c";
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.ellipse(-8 + i * 13, 3 + i * 0.5, 5.2 - i * 0.5, 2.8 - i * 0.22, -0.2, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.restore();
+      const landing = originEase((a - 3.65) / 2.45),
+        wash = 1 - landing;
+      const drift = originEase(a / 5.8),
+        bob = reduce ? 0 : Math.sin(wave * 2.7) * 3 * wash;
+      const release = originEase((a - 6.1) / 0.78);
+      const ax = 117 + 65 * drift - 20 * release,
+        ay = 173 + 52 * landing + bob;
+      const ropeX = 117 + 65 * drift + 20,
+        ropeY = ay - 8;
+      const pose = originWakePose(wakeTime),
+        width = originWidth();
+      pose.hip.x -= 5 * wash;
+      pose.hip.y -= 2 * wash;
+      pose.lean += 0.22 * wash;
+      pose.feet[0].x -= 15 * wash;
+      pose.feet[1].x -= 16 * wash;
+      pose.feet[0].y += 5 * wash;
+      pose.feet[1].y += 4 * wash;
+      // Nouvelles proportions (bras plus courts) : le héros reste collé au bois tant qu'il le tient.
+      const hold = 5 * (1 - release);
+      pose.hip.x += hold;
+      pose.feet[0].x += hold;
+      pose.feet[1].x += hold;
+      pose.look += 0.3 * (1 - originEase((a - 2) / 1.3));
+      const hand = pose.hands[1];
+      hand.x = hand.x * release + ((ropeX - ax) / 2.48) * (1 - release);
+      hand.y = hand.y * release + ((ropeY - ay) / 2.48) * (1 - release);
+      // Use the same crest for the silhouette, the timber and the surface highlight.
+      const crestY = (x) =>
+        ay - 6 + landing * 14 + wash * 1.25 * Math.sin((x - ax) * 0.054 + (reduce ? 0 : wave * 1.8));
+      const crest = new Path2D(),
+        startX = ax - 120,
+        endX = ropeX + 66;
+      crest.moveTo(startX, crestY(startX));
+      for (let x = startX + 2; x < endX; x += 2) crest.lineTo(x, crestY(x));
+      crest.lineTo(endX, crestY(endX));
+      g.save();
+      const above = new Path2D(crest);
+      above.lineTo(endX, ay - 200);
+      above.lineTo(startX, ay - 200);
+      above.closePath();
+      const below = new Path2D(crest);
+      below.lineTo(endX, ay + 200);
+      below.lineTo(startX, ay + 200);
+      below.closePath();
+      function actor(){
+        g.save();g.translate(ax,ay);
+        if(preview)preview(g,0,0,2.48);
+        else drawOriginActor(g,0,0,2.48,pose);
+        g.restore();
+      }
+      if(wash>0){
+        g.save();g.clip(below);g.globalAlpha=1-wash*.68;actor();g.restore();
+      }
+      if (landing > 0.78)
+        adventurerLine(g, "#c4a16e", 1, () => {
+          g.moveTo(ropeX - 21, ropeY - 3);
+          g.quadraticCurveTo(ropeX - 12, ropeY + 2, ropeX, ropeY + 3);
+        });
+      g.save();if(wash>0)g.clip(above);
+      drawDriftTimber(g, ropeX + 4.5, ropeY, 1.12);
+      actor();g.restore();
+      if (!preview && release < 1) {
+        g.save();
+        g.globalAlpha = 1 - release;
+        iconOval(g, ax + hand.x * 2.48, ay + hand.y * 2.48, 2.6, 1.8, originTone("#dda98b"), -0.4, "#694b3c");
+        g.restore();
+      }
+      g.restore();
+      if (wash > 0) {
+        g.save();
+        const foam = g.createLinearGradient(startX, 0, endX, 0);
+        foam.addColorStop(0, "transparent");
+        foam.addColorStop(0.32, "#b2d2c8");
+        foam.addColorStop(0.72, "#e2ecdb");
+        foam.addColorStop(1, "transparent");
+        g.globalAlpha = wash * 0.83;
+        g.lineWidth = 1.25;
+        g.strokeStyle = foam;
+        g.stroke(crest);
+        g.restore();
+      }
+      if (a < 3) {
+        g.save();
+        g.translate(81 - a * 25, 207 + Math.sin(a * 2) * 2);
+        g.rotate(0.2 + a * 0.16);
+        drawOriginPaddle(g, 0, 0);
+        g.restore();
+      }
+
+      if (wash > 0) {
+        g.save();
+        g.globalAlpha = wash * 0.78;
+        adventurerLine(g, "#f3f3db", 2, () => {
+          g.moveTo(117, 221 - 13 * wash);
+          g.quadraticCurveTo(162, 232 - 12 * wash, 201, 221 - 14 * wash);
+          g.quadraticCurveTo(226, 210, 243, 213 - 13 * wash);
+        });
+        g.restore();
+      }
+      g.restore();
+      if (a < 0.75) {
+        g.fillStyle = "rgba(12,23,28," + (1 - originEase(a / 0.75)) + ")";
+        originCineFill(g, view);
+      }
+    }
+    
