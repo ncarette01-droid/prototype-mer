@@ -1,0 +1,3 @@
+  function radiusAt(is, a) {
+    // Certains objets temporaires d'île ne possèdent pas de contour `pts`.
+    // Utiliser leur rayon circulaire plutôt que faire échouer tout le démarrage.

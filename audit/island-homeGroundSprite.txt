@@ -1,0 +1,94 @@
+    function homeGroundSprite() {
+      if (HOME_GROUND_SPRITE) return HOME_GROUND_SPRITE;
+      // Sol précalculé en haute définition (net, sans scintillement en marchant).
+      const S = 560,
+        C = S / 2,
+        K = Math.min(devicePixelRatio || 1, 2),
+        cv = document.createElement("canvas");
+      cv.width = cv.height = Math.ceil(S * K);
+      const g = cv.getContext("2d");
+      g.setTransform(K, 0, 0, K, C * K, C * K);
+      const ellipse = (x, y, rx, ry, c) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        g.fill();
+      };
+      // Grand socle végétal : trois nuances assez contrastées pour être vues même sur téléphone.
+      // Un seul socle vert fondu + un cercle de terre net sous le feu de camp.
+      {
+        const gg = g.createRadialGradient(-14, 10, 40, -14, 10, 140);
+        gg.addColorStop(0, "rgba(30,122,66,.34)");
+        gg.addColorStop(0.8, "rgba(30,122,66,.24)");
+        gg.addColorStop(1, "rgba(30,122,66,0)");
+        g.fillStyle = gg;
+        g.beginPath();
+        g.ellipse(-14, 10, 140, 134, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      const CGX = CAMP.x - HOME.x,
+        CGY = CAMP.y - HOME.y,
+        CGR = 54;
+      {
+        const gd = g.createRadialGradient(CGX, CGY, 8, CGX, CGY, CGR + 4);
+        gd.addColorStop(0, "rgba(184,144,96,.96)");
+        gd.addColorStop(0.86, "rgba(172,133,88,.94)");
+        gd.addColorStop(1, "rgba(150,114,74,0)");
+        g.fillStyle = gd;
+        g.beginPath();
+        g.ellipse(CGX, CGY, CGR + 4, (CGR + 4) * 0.84, 0, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = "rgba(118,88,54,.38)";
+        g.lineWidth = 1.3;
+        g.setLineDash([2, 5]);
+        g.beginPath();
+        g.ellipse(CGX, CGY, CGR - 4, (CGR - 4) * 0.84, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      // Lab10: soft ground texture, cached once.
+      for(let i=0;i<110;i++){
+        const a=i*2.399963,r=130*Math.sqrt((i+.5)/110),x=Math.cos(a)*r-14,y=Math.sin(a)*r;
+        if(Math.hypot(x-CGX,(y-CGY)/.84)<CGR+7)continue;
+        ellipse(x,y,2+(i%5),.7+(i%3)*.4,i%2?"rgba(224,233,152,.15)":"rgba(34,82,42,.14)");
+      }
+      // Anneaux de pierre grossiers et touffes : tous précalculés.
+      let seed = 218;
+      const rand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      for (let i = 0; i < 70; i++) {
+        // Quelques touffes discrètes, plus de fleurs
+        const a = rand() * 6.283185,
+          r = Math.sqrt(rand()) * 131,
+          x = Math.cos(a) * r - 14,
+          y = Math.sin(a) * r;
+        if (Math.hypot((x - CGX) / 1, (y - CGY) / 0.84) < CGR + 6) continue;
+        if (rand() < 0.25) continue;
+        g.strokeStyle = rand() < 0.5 ? "rgba(26,92,49,.67)" : "rgba(203,231,111,.72)";
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(x, y + 3);
+        g.lineTo(x - 3, y - 3 - rand() * 4);
+        g.moveTo(x, y + 3);
+        g.lineTo(x + 3, y - 3 - rand() * 4);
+        g.stroke();
+      }
+      for (let i = 0; i < 0; i++) {
+        const a = i * 2.3999,
+          r = 101 + rand() * 25,
+          x = Math.cos(a) * r - 9,
+          y = Math.sin(a) * r;
+        const col = ["#f5d28e", "#f7a2b9", "#e9e7c2", "#b3d7e9"][i % 4];
+        for (let k = 0; k < 5; k++) {
+          const v = (k * Math.PI * 2) / 5;
+          ellipse(x + Math.cos(v) * 2.7, y + Math.sin(v) * 2.7, 1.9, 1.9, col);
+        }
+        ellipse(x, y, 1.35, 1.35, "#e4a63e");
+      }
+
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      HOME_GROUND_SPRITE = cv;
+      return cv;
+    }

@@ -1,0 +1,29 @@
+2284:   function radiusAt(is, a) {
+4772:     function* islandBuildSteps(is) {
+51274:     function homeGroundSprite() {
+54530:     function homeIsland() {
+    function startIslandBuild(is) {
+      is.gen = islandBuildSteps(is);
+    function stepIslandBuild(is) {
+        is.gen = null;
+        is.gen = null;
+    function buildIsland(is) {
+    function finishIsland(is) {
+        is.sprite = oc;
+      is.sprite = oc;
+      is.sprite = null;
+    function manageIslands() {
+        if (is.sprite && d > U) is.sprite = null;
+        else if (is.gen && d > U) is.gen = null;
+    function islandHudName(is) {
+    function drawIslandLife(is, X, Y) {
+    function mineIsland(id) {
+    function homeIsland() {
+    function landIsland() {
+    function inIsland(is, x, y, k) {
+    function islandPath(is, x0, y0, x1, y1) {
+    function islandWaypoint(is, g, target) {
+    function enterIslandBuilding(key) {
+    function drawIslandInterior() {
+      originButton(box,canPay(cost)?"Construire":lockedLabel("Construire",cost),()=>{if(!canPay(cost)||partie.origin.dockStage!==stage)return;payCraft(cost);partie.origin.dockStage++;const is=homeIsland();is.sprite=null;is.gen=null;saveGame();if(originDockBroken())openOriginRepair();else{originOverlay.hidden=true;paused=false;}},!canPay(cost));
+  function originLightIsland() {
