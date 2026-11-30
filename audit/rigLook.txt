@@ -1,0 +1,46 @@
+function rigLook() {
+      const shirt = equippedItem("shirt"),
+        pants = equippedItem("pants"),
+        shoes = equippedItem("shoes"),
+        head = equippedItem("head");
+      const skin = originTone("#dda98b");
+      const baseShirt = partie.outfit.shirt === "base:shirt",
+        basePants = partie.outfit.pants === "base:pants",
+        baseShoes = partie.outfit.shoes === "base:shoes";
+      const shirtColor = shirt ? (baseShirt ? RIG_BASE.shirt : shirt.color) : null;
+      let band = null;
+      if (head) {
+        band = partie.outfit.head === "base:head" ? originAppearance()?.bandana || head.color : head.color;
+      }
+      const L = {
+        skin,
+        baseShirt,
+        basePants,
+        baseShoes,
+        ear: originTone("#d39c80"),
+        nose: originTone("#cf947a"),
+        width: originWidth(),
+        shirt: shirtColor,
+        shirtShade: shirt ? (baseShirt ? RIG_BASE.shirtShade : rigShade(shirt.color, 0.14)) : null,
+        pants: pants ? (basePants ? RIG_BASE.pants : pants.color) : null,
+        boots: shoes ? (baseShoes ? RIG_BASE.boots : shoes.color) : null,
+        belt: RIG_BASE.belt,
+        hair: originAppearance()?.hairColor || "#594137",
+        hairStage: hairStage(),
+        beard: beardStage(),
+        band,
+        hat: head === MAGIC_GEAR[FISH_HAT] ? "mariner" : head?.hat ? "hat" : null,
+        bootKind:
+          shoes === MAGIC_GEAR[FISH_BOOTS]
+            ? "fish"
+            : shoes === MAGIC_GEAR[MANGROVE_BOOTS]
+              ? "mangrove"
+              : null,
+        cape: partie.outfit.cape === FISH_CAPE,
+        amulet: equippedItem("amulet"),
+        rings: [equippedItem("ring1"), equippedItem("ring2")],
+        utility: partie.outfit.utility || null,
+      };
+      if (L.bootKind) L.boots = L.bootKind === "fish" ? "#795339" : "#626d4c";
+      return L;
+    }

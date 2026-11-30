@@ -1,0 +1,44 @@
+function rigHat(g, mode, cx, cy, R, L, V) {
+      if (L.hat === "mariner") {
+        g.save();
+        const scale = R / 4.7;
+        g.translate(cx, cy - 0.6 * R);
+        g.scale(scale, scale);
+        g.translate(0, 26);
+        drawMarinerHat(g, V.c < -0.2, V.s);
+        g.restore();
+        return;
+      }
+      const col = L.band || "#7b5a3c";
+      const band = rigShade(col, 0.25);
+      rigPaint(g, mode, col, () => {
+        g.beginPath();
+        g.ellipse(
+          cx + V.s * R * 0.15,
+          cy - R * 0.6,
+          R * 1.5,
+          R * (0.32 + 0.06 * Math.abs(V.c)),
+          0,
+          0,
+          Math.PI * 2,
+        );
+      });
+      rigPaint(g, mode, col, () => {
+        g.beginPath();
+        g.moveTo(cx - R * 0.84, cy - R * 0.62);
+        g.quadraticCurveTo(cx - R * 0.86, cy - R * 1.6, cx, cy - R * 1.62);
+        g.quadraticCurveTo(cx + R * 0.86, cy - R * 1.6, cx + R * 0.84, cy - R * 0.62);
+        g.closePath();
+      });
+      if (mode === "sil") return;
+      g.fillStyle = band;
+      g.beginPath();
+      g.moveTo(cx - R * 0.84, cy - R * 0.62);
+      g.quadraticCurveTo(cx, cy - R * 0.5, cx + R * 0.84, cy - R * 0.62);
+      g.lineTo(cx + R * 0.84, cy - R * 0.86);
+      g.quadraticCurveTo(cx, cy - R * 0.74, cx - R * 0.84, cy - R * 0.86);
+      g.closePath();
+      g.fill();
+
+    }
+    // Fourreau d'épée (plus petit qu'avant) ou arme longue en bandoulière.

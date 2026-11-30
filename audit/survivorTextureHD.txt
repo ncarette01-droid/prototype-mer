@@ -1,0 +1,29 @@
+function survivorTextureHD(L){
+ const base=survivorTextureRich(L); if(hdBase===base&&hdSheet)return hdSheet;
+ const scale=4, out=document.createElement('canvas');out.width=base.width*scale;out.height=base.height*scale;
+ const ctx=out.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ // Resample each region independently to prevent bleeding between atlas pieces.
+ for(const [name,r] of Object.entries(survivorArt.parts)){
+  const [x,y,w,h]=r;ctx.drawImage(base,x,y,w,h,x*scale,y*scale,w*scale,h*scale);
+ }
+ const im=ctx.getImageData(0,0,out.width,out.height),d=im.data,W=out.width;
+ const strength=1;
+ for(const [name,r] of Object.entries(survivorArt.parts)){
+  const [x,y,w,h]=r.map(n=>n*scale);const cloth=name==='vest'||name==='rear';
+  for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
+   const k=((y+j)*W+x+i)*4;if(d[k+3]<230)continue;
+   const R=d[k],G=d[k+1],B=d[k+2],lum=.2126*R+.7152*G+.0722*B;
+   const u=i/w,v=j/h;const hash=((Math.imul(i+11,374761393)^Math.imul(j+13,668265263))>>>0)%997/997-.5;
+   const skin=R>G*1.12&&G>B*1.08&&R>125;
+   const fabric=cloth&&!skin;
+   const weave=fabric?1.8*Math.sin(i*1.7)+1.4*Math.sin(j*2.1):0;
+   const folds=fabric?3.5*Math.sin(u*19+v*7+Math.sin(v*9)) * Math.sin(Math.PI*v):0;
+   const light=2.8*Math.exp(-((u-.35)**2/.08+(v-.35)**2/.12))-2.5*Math.exp(-((u-.82)**2/.04+(v-.72)**2/.2));
+   const tone=strength*(weave+folds+light+hash*(skin?1.1:2.5));
+   d[k]=R+tone;d[k+1]=G+tone*.94;d[k+2]=B+tone*.88;
+  }
+ }
+ ctx.putImageData(im,0,0);hdBase=base;hdSheet=out;return out;
+}
+
+    // Place la pièce entre ses deux attaches. La largeur reste stable à la flexion.

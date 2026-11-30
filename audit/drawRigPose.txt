@@ -1,0 +1,17 @@
+function drawRigPose(g, x, y, scale, pose, L = rigLook()) {
+      const cos=Math.cos(pose.lean), sin=Math.sin(pose.lean), hipY=-24.7;
+      function relative(point) {
+        const dx=(point.x-pose.hip.x)/RIG_K,dy=(point.y-pose.hip.y)/RIG_K;
+        return {x:cos*dx+sin*dy,y:hipY-sin*dx+cos*dy};
+      }
+      g.save();g.translate(x+pose.hip.x*scale,y+pose.hip.y*scale);g.rotate(pose.lean);
+      g.translate(0,-hipY*RIG_K*scale);
+      drawRigHero(g,0,0,Math.PI/2,0,false,scale,L,{
+        arms:pose.hands.map(relative),feet:pose.feet.map(relative),noWeapon:true,
+        cinematic:true,look:pose.lean*.45+(pose.look||0)
+      });
+      g.restore();
+    }
+    // Gestes et équipements sur le nouveau squelette.
+    // Gestes de profil avec un outil à deux mains (hache, pelle, pioche de combat).
+    // L'outil garde son dessin ; sa trajectoire est ramenée vers l'épaule du nouveau corps, plus compact.

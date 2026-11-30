@@ -1,0 +1,68 @@
+function rigWeaponItem(g, V, lift) {
+      const model = weaponModel();
+      if (!model) return null;
+      if (model.blade) {
+        const top = V.pt({ x: 7, y: 25.5 + lift, z: 1.4 }),
+          end = V.pt({ x: 7.8, y: 11 + lift, z: -5.6 });
+        const depth = (top.d + end.d) / 2;
+        return {
+          d: depth + (depth < 0 ? -6 : 1),
+          draw: (mode) => {
+            rigLimb(g, mode, [top, end], 2.6, "#6a4630");
+            rigPaint(g, mode, "#c9cfd1", () => {
+              g.beginPath();
+              g.arc(end.x, end.y, 1.4, 0, Math.PI * 2);
+            });
+            const gx = top.x,
+              gy = top.y - 0.8;
+            rigLimb(
+              g,
+              mode,
+              [
+                { x: gx - 2.8, y: gy + 0.3 },
+                { x: gx + 2.8, y: gy - 0.3 },
+              ],
+              1.8,
+              "#c8a04e",
+            );
+            rigLimb(
+              g,
+              mode,
+              [
+                { x: gx, y: gy },
+                { x: gx - 0.4, y: gy - 3.4 },
+              ],
+              2.2,
+              "#5b3c2a",
+            );
+            rigPaint(g, mode, "#c8a04e", () => {
+              g.beginPath();
+              g.arc(gx - 0.5, gy - 4.1, 1.25, 0, Math.PI * 2);
+            });
+          },
+        };
+      }
+      // fusil ou arc porté dans le dos, sangle en travers du torse
+      const back = V.pt({ x: 0, y: 33 + lift, z: -6.5 }),
+        turn = V.c < -0.2 ? -1 : 1;
+      return {
+        d: -6 * V.c - 1,
+        draw: (mode) => {
+          if (mode === "sil") return;
+          g.save();
+          g.translate(back.x, back.y);
+          g.scale(1 / RIG_K, 1 / RIG_K);
+          g.rotate(model.bow ? -0.25 : -1.15 * turn);
+          if (model.bow) {
+            g.scale(0.8, 0.8);
+            drawBow(g, 0);
+          } else {
+            g.scale(0.3, 0.3);
+            g.translate(-model.length * 0.42, 0);
+            drawCorsairMusket(g, model);
+          }
+          g.restore();
+        },
+      };
+    }
+    // Équipements portés : cape de quart, amulette, accessoire de ceinture.
