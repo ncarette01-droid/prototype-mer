@@ -10,9 +10,11 @@ rep('        exits.push(\n          { i: oa[0]',`        for(let x=oa[0],y=oa[1]
         }
         exits.push(
           { i: oa[0]`);
-const a=t.indexOf('    function mineSortiePiece() {'),b=t.indexOf('    function wormSurface(',a);
+const a=t.indexOf('function mineSortiePiece() {');
+const b=a<0?-1:t.indexOf('function wormSurface(',a+1);
+console.log('Transition anchors',a,b);
 if(a<0||b<a)throw Error('transition');
-t=t.slice(0,a)+`    function mineSortiePiece() {
+t=t.slice(0,a)+`function mineSortiePiece() {
       const T=MT_TILE, rooms=mine.map.rooms;
       if(!rooms)return;
       const r=rooms.find(q=>foot.x/T>=q.x0&&foot.x/T<q.x1+1&&foot.y/T>=q.y0&&foot.y/T<q.y1+1);
