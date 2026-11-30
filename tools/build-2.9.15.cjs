@@ -1,0 +1,1 @@
+const fs=require('fs'),z=require('zlib'),vm=require('vm');let html=fs.readFileSync('Prototype-2.9.12.html','utf8');const m=html.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);new vm.Script(z.gunzipSync(Buffer.from(m[1],'base64')).toString());fs.writeFileSync('Prototype-2.9.15.html',html.replaceAll('2.9.12','2.9.15'));
