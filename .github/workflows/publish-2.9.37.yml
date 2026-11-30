@@ -1,0 +1,21 @@
+name: Publish 2.9.37
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/build-2.9.37.cjs'
+      - '.github/workflows/publish-2.9.37.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/build-2.9.37.cjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Prototype-2.9.37.html
+          git diff --cached --quiet || git commit -m "Publish 2.9.37"
+          git push
