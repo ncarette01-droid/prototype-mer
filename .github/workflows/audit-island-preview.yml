@@ -1,0 +1,25 @@
+name: Audit island preview
+on:
+  push:
+    paths: ['.github/workflows/audit-island-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node <<'NODE'
+          const fs=require('fs'),z=require('zlib');
+          const h=fs.readFileSync('Prototype-2.9.35.html','utf8');
+          const t=z.gunzipSync(Buffer.from(h.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/)[1],'base64')).toString(),l=t.split('\n'),set=new Set();
+          l.forEach((s,i)=>{if(/function (?:startIslandBuild|stepIslandBuild|buildIsland|finishIsland|homeFree|homeFlora|homeJungle|homeRelief)\(|drawImage\(is\.sprite|homeGroundSprite\(\)|let BUILD_IS|const HOME_TERRE/.test(s))for(let j=Math.max(0,i-3);j<Math.min(l.length,i+80);j++)set.add(j);});
+          fs.writeFileSync('audit/island-preview.txt',[...set].sort((a,b)=>a-b).map(i=>l[i]).join('\n'));
+          NODE
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add audit/island-preview.txt
+          git diff --cached --quiet || git commit -m "Extract preview lifecycle"
+          git push
