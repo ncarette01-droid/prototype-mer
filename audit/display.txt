@@ -1,0 +1,350 @@
+1930:     for (const [id, n] of Object.entries(need)) if (id !== "g") removeRes(id, n);
+1931:   }
+1932:   let ecoMode = false;
+1933:   try {
+1934:     ecoMode = lab08LocalStorage.getItem("mer-eco") === "1";
+1935:   } catch (e) {
+1936:     softErr(e);
+1937:   }
+1938:   let MAXDPR = Math.min(devicePixelRatio || 1, ecoMode ? 1.5 : 2);
+1939:   let curDPR = MAXDPR;
+1940:   function resize() {
+1941:     DPR = curDPR;
+1942:     W = Math.max(1, innerWidth);
+1943:     H = Math.max(1, innerHeight);
+1944:     canvas.width = W * DPR;
+1945:     canvas.height = H * DPR;
+1946:     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+1947:   }
+1948:   addEventListener("resize", resize);
+1949:   resize();
+1950: 
+1951:   // --- Monde ---
+1952:   const WORLD = 13000; // Monde agrandi (8 000 → 13 000) pour 4 nouvelles mers
+1953:   let seed = 7;
+1954:   const seededRandom = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+1955:   const islands = [];
+1956:   // Île de référence (coin bas gauche) avec ponton vers l'est
+4749:           const a = rr() * Math.PI * 2,
+4750:             d = rr() * is.r * 0.9;
+4751:           is.flies.push([half + Math.cos(a) * d, half + Math.sin(a) * d, rr() * 7]);
+4752:         }
+4753:     }
+4754:     function* islandBuildSteps(is) {
+4755:       const pad = is.r * 0.9,
+4756:         size = Math.ceil((is.r * 1.25 + pad) * 2);
+4757:       const SPR = Math.min(devicePixelRatio || 1, 2); // Toutes les îles plafonnées à ×2 (île de départ : ~23 Mo au lieu de ~52 Mo)
+4758:       const oc = document.createElement("canvas");
+4759:       oc.width = Math.ceil(size * SPR);
+4760:       oc.height = Math.ceil(size * SPR);
+4761:       const c = oc.getContext("2d");
+4762:       c.lineJoin = c.lineCap = "round";
+4763:       c.scale(SPR, SPR);
+4764:       const cx = size / 2,
+4765:         cy = size / 2;
+4766:       yield;
+4767:       // Hauts-fonds selon le biome
+4768:       const SH = [
+9198:         lowCv.width = lw;
+9199:         lowCv.height = lh;
+9200:       }
+9201:       lowCtx.setTransform(1, 0, 0, 1, 0, 0);
+9202:       const g = lowCtx.createLinearGradient(0, 0, lw, lh);
+9203:       g.addColorStop(0, mix(0));
+9204:       g.addColorStop(0.5, mix(1));
+9205:       g.addColorStop(1, mix(2));
+9206:       lowCtx.imageSmoothingEnabled = true;
+9207:       lowCtx.drawImage(tintCv, -ox / TINT_C, -oy / TINT_C, W / TINT_C, H / TINT_C, 0, 0, W * LK, H * LK);
+9208:       {
+9209:         const g2 = lowCtx.createLinearGradient(0, 0, lw, lh);
+9210:         g2.addColorStop(0, "rgba(190,245,237,.15)");
+9211:         g2.addColorStop(0.5, "rgba(0,0,0,0)");
+9212:         g2.addColorStop(1, "rgba(0,20,40,.19)");
+9213:         lowCtx.fillStyle = g2;
+9214:         lowCtx.fillRect(0, 0, lw, lh);
+9215:       }
+9216:       lowCtx.setTransform(LK, 0, 0, LK, 0, 0);
+9217:       const L = 420;
+9262:           const ex = bx + dx * SP * 0.5,
+9263:             ey = by + dy * SP * 0.5;
+9264:           lowCtx.beginPath();
+9265:           lowCtx.moveTo(ex - -dy * len, ey - dx * len);
+9266:           lowCtx.lineTo(ex + -dy * len, ey + dx * len);
+9267:           lowCtx.stroke();
+9268:         }
+9269:       }
+9270:       lowCtx.imageSmoothingEnabled = true;
+9271:       lowCtx.drawImage(
+9272:         deepMask,
+9273:         -ox / DEPTH_CELL_SIZE,
+9274:         -oy / DEPTH_CELL_SIZE,
+9275:         W / DEPTH_CELL_SIZE,
+9276:         H / DEPTH_CELL_SIZE,
+9277:         0,
+9278:         0,
+9279:         W,
+9280:         H,
+9281:       );
+9282:       ctx.imageSmoothingEnabled = true;
+9283:       ctx.drawImage(lowCv, 0, 0, lw / LK, lh / LK);
+9284:       // Petites vagues animées
+9285:       const stormK = weatherState.cur === "storm" ? weatherState.k : 0;
+9286:       const G = 70,
+9287:         x0 = Math.floor((cam.x - sx) / G) * G,
+9288:         y0 = Math.floor((cam.y - sy) / G) * G;
+9289:       ctx.lineCap = "round";
+9290:       if (!ecoMode) {
+9291:         const BK = [[], [], [], [], [], [], [], []]; // Vagues regroupées par opacité (8 traits au lieu d'une centaine)
+9292:         for (let x = x0 - G; x < cam.x - sx + W + G; x += G)
+9293:           for (let y = y0 - G; y < cam.y - sy + H + G; y += G) {
+47025:       }
+47026:       mine.fg = { top, side, bot };
+47027:     }
+47028:     function drawMineForeground(c) {
+47029:       if (!mine.fg) buildMineForeground();
+47030:       const F = mine.fg,
+47031:         par = 1.45;
+47032:       c.save();
+47033:       c.imageSmoothingEnabled = true;
+47034:       c.globalAlpha = 0.92;
+47035:       const tw = 420,
+47036:         ox = -(((cam.x * par) % tw) + tw) % tw;
+47037:       for (let x = ox; x < W; x += tw) c.drawImage(F.top, x, -4 + Math.sin(cam.y * 0.004) * 3, tw, 110);
+47038:       const sh = 420,
+47039:         oy = -(((cam.y * par) % sh) + sh) % sh;
+47040:       for (let y = oy; y < H; y += sh) {
+47041:         c.drawImage(F.side, -3, y, 26, sh);
+47042:         c.save();
+47043:         c.translate(W + 3, 0);
+47044:         c.scale(-1, 1);
+51253:     }
+51254:     // Refonte forte 2.1.8 : sol peint une seule fois sur canvas, limité au cœur de l'île.
+51255:     let HOME_GROUND_SPRITE = null;
+51256:     function homeGroundSprite() {
+51257:       if (HOME_GROUND_SPRITE) return HOME_GROUND_SPRITE;
+51258:       // Sol précalculé en haute définition (net, sans scintillement en marchant).
+51259:       const S = 560,
+51260:         C = S / 2,
+51261:         K = Math.min(devicePixelRatio || 1, 2),
+51262:         cv = document.createElement("canvas");
+51263:       cv.width = cv.height = Math.ceil(S * K);
+51264:       const g = cv.getContext("2d");
+51265:       g.setTransform(K, 0, 0, K, C * K, C * K);
+51266:       const ellipse = (x, y, rx, ry, c) => {
+51267:         g.fillStyle = c;
+51268:         g.beginPath();
+51269:         g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+51270:         g.fill();
+51271:       };
+51272:       // Grand socle végétal : trois nuances assez contrastées pour être vues même sur téléphone.
+59510:       }
+59511:       ctx.putImageData(data,0,0);richColors=key;richSheet=sheet;return sheet;
+59512:     }
+59513: 
+59514: let hdBase=null,hdSheet=null;
+59515: function survivorTextureHD(L){
+59516:  const base=survivorTextureRich(L); if(hdBase===base&&hdSheet)return hdSheet;
+59517:  const scale=4, out=document.createElement('canvas');out.width=base.width*scale;out.height=base.height*scale;
+59518:  const ctx=out.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+59519:  // Resample each region independently to prevent bleeding between atlas pieces.
+59520:  for(const [name,r] of Object.entries(survivorArt.parts)){
+59521:   const [x,y,w,h]=r;ctx.drawImage(base,x,y,w,h,x*scale,y*scale,w*scale,h*scale);
+59522:  }
+59523:  const im=ctx.getImageData(0,0,out.width,out.height),d=im.data,W=out.width;
+59524:  const strength=1;
+59525:  for(const [name,r] of Object.entries(survivorArt.parts)){
+59526:   const [x,y,w,h]=r.map(n=>n*scale);const cloth=name==='vest'||name==='rear';
+59527:   for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
+59528:    const k=((y+j)*W+x+i)*4;if(d[k+3]<230)continue;
+59529:    const R=d[k],G=d[k+1],B=d[k+2],lum=.2126*R+.7152*G+.0722*B;
+59556: function trackerPose(p,j){const n=trackerKeys.length,v=((p%1)+1)%1*n,i=Math.floor(v),u=v-i;
+59557:  const at=d=>trackerKeys[(i+d+n)%n][j],A=at(-1),B=at(0),C=at(1),D=at(2);
+59558:  return B+.5*u*((C-A)+u*((2*A-5*B+4*C-D)+u*(3*B-3*C+D-A)));}
+59559: function openEquipmentStudio(){
+59560:       if(document.getElementById("equipmentStudio"))return;
+59561:       const root=document.createElement("div");root.id="equipmentStudio";
+59562:       root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#18242b;color:#f5eee0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;overflow:auto;font:14px system-ui";
+59563:       const title=document.createElement("h2");title.textContent="Atelier du personnage";root.append(title);
+59564:       const canvas=document.createElement("canvas");canvas.width=640;canvas.height=600;canvas.style.cssText="width:min(100%,420px);height:auto;background:#d9cdb6;border-radius:12px";root.append(canvas);
+59565:       const g=canvas.getContext("2d");let angle=0,walk=false,raf=0;const look={...rigLook(),rings:[...rigLook().rings]};
+59566:       function row(){const el=document.createElement("div");el.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:6px";root.append(el);return el;}
+59567:       function button(parent,label,fn){const b=document.createElement("button");b.textContent=label;b.style.cssText="padding:10px 12px;border:1px solid #8b9696;border-radius:8px;background:#344850;color:white;min-height:44px";b.onclick=fn;parent.append(b);return b;}
+59568:       const views=row();["Face","Profil droit","Dos","Profil gauche"].forEach((label,i)=>button(views,label,()=>angle=i*Math.PI/2));
+59569:       const modes=row();button(modes,"Repos",()=>walk=false);button(modes,"Marche",()=>walk=true);
+59570:       const gear=row();button(gear,"Cape",()=>look.cape=!look.cape);button(gear,"Bandana",()=>{look.hat=null;look.band=look.band?null:"#80343f";});button(gear,"Chapeau",()=>look.hat=look.hat?null:"mariner");
+59571:       button(gear,"Tenue de départ",()=>{look.baseShirt=look.basePants=look.baseShoes=true;look.shirt="#77776c";look.pants="#71604b";look.boots="#795238";});
+59572:       button(gear,"Tenue sombre",()=>{look.baseShirt=look.basePants=look.baseShoes=false;look.shirt="#384650";look.shirtShade="#26323b";look.pants="#41464b";look.boots="#392d26";});
+59573:       let weapon=true;button(gear,"Arme équipée : afficher/masquer",()=>weapon=!weapon);
+59574:       const close=()=>{cancelAnimationFrame(raf);root.remove();};button(row(),"Fermer",close);
+59575:       const note=document.createElement("p");note.textContent="Aperçu isolé • aucun changement à la sauvegarde • arme actuellement équipée";root.append(note);
+61515:       lab();
+61516:       b.addEventListener("click", () => {
+61517:         ecoMode = !ecoMode;
+61518:         try {
+61519:           lab08LocalStorage.setItem("mer-eco", ecoMode ? "1" : "0");
+61520:         } catch (e) {
+61521:           softErr(e);
+61522:         }
+61523:         MAXDPR = Math.min(devicePixelRatio || 1, ecoMode ? 1.5 : 2);
+61524:         curDPR = MAXDPR;
+61525:         resize();
+61526:         lab();
+61527:       });
+61528:     }
+61529: 
+61530:     // ================= LE PERROQUET (compagnon) =================
+61531:     // perché sur l'épaule de l'aventurier (à bord, au quai, à pied) ; alerte des monstres hors écran,
+61532:     // trouve des objets sur l'île et ramasse ce qui traîne au sol près de l'aventurier
+61533:     const parrot = {
+61534:       name: "Coco",
+63700:     function stRnd(v, j, n) {
+63701:       const q = Math.sin((3.1 + v * 1.7 + (j ? 9 : 0)) * 12.9898 + n * 78.233) * 43758.5453;
+63702:       return q - Math.floor(q);
+63703:     }
+63704:     const ST_SPR = {};
+63705:     function stSpr(key, w, h, fn) {
+63706:       let c = ST_SPR[key];
+63707:       if (!c) {
+63708:         const K = Math.max(1.5, Math.min(2, devicePixelRatio || 1));
+63709:         c = document.createElement("canvas");
+63710:         c.width = Math.ceil(w * K);
+63711:         c.height = Math.ceil(h * K);
+63712:         const g = c.getContext("2d");
+63713:         g.setTransform(K, 0, 0, K, (w * K) / 2, (h * K) / 2);
+63714:         const o = ctx;
+63715:         ctx = g;
+63716:         try {
+63717:           fn();
+63718:         } finally {
+63719:           ctx = o;
+74064:         shopBody.appendChild(
+74065:           look[k] === i ? d : pvRow(d, { k: "look", key: k, v: i, label: title + " : " + it.n }),
+74066:         );
+74067:       });
+74068:     }
+74069:     // Aperçu en temps réel (actuel à gauche, après l'amélioration à droite), le bateau tangue doucement
+74070: 
+74071:     function previewBoat(c, mod) {
+74072:       const dpr = Math.min(2, window.devicePixelRatio || 1),
+74073:         w = c.clientWidth || 150,
+74074:         h = c.clientHeight || 96;
+74075:       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+74076:         c.width = Math.round(w * dpr);
+74077:         c.height = Math.round(h * dpr);
+74078:       }
+74079:       const g = c.getContext("2d");
+74080:       g.setTransform(1, 0, 0, 1, 0, 0);
+74081:       g.clearRect(0, 0, c.width, c.height);
+74082:       // petite mer animée
+74083:       g.fillStyle = "rgba(255,255,255,.18)";
+74635:         icon.setAttribute("aria-label", label);
+74636:         strip.append(icon);
+74637:       }
+74638:       node.append(strip);
+74639:     }
+74640:     function thumbEl(ic) {
+74641:       const c = document.createElement("canvas");
+74642:       c.className = "thumb";
+74643:       const dpr = Math.min(2, window.devicePixelRatio || 1);
+74644:       c.width = c.height = Math.round(46 * dpr);
+74645:       const g = c.getContext("2d");
+74646:       g.scale(dpr, dpr);
+74647:       try {
+74648:         if (typeof ic === "string") drawResIcon(g, 23, 23, 1.25, ic);
+74649:         else ic(g);
+74650:       } catch (e) {
+74651:         softErr(e);
+74652:       }
+74653:       if (typeof ic === "string" || (ic && ic.item))
+74654:         uiIconOutline(c, 1.9 * dpr, typeof ic === "string" ? ic : null);
+82243:         img.data[o + 3] = fogOfWar[k] ? 0 : 255;
+82244:       }
+82245:       c.putImageData(img, 0, 0);
+82246:       fogDirty = false;
+82247:     }
+82248:     function drawMap(cv, big) {
+82249:       const c = cv.getContext("2d"),
+82250:         S = cv.width;
+82251:       c.imageSmoothingEnabled = true;
+82252:       const V = big ? WORLD : 2400,
+82253:         x0 = big ? 0 : Math.max(0, Math.min(WORLD - V, boat.x - V / 2)),
+82254:         y0 = big ? 0 : Math.max(0, Math.min(WORLD - V, boat.y - V / 2)),
+82255:         k = S / V;
+82256:       const P = (x, y) => [(x - x0) * k, (y - y0) * k];
+82257:       c.fillStyle = "#e7d6ac";
+82258:       c.fillRect(0, 0, S, S);
+82259:       const tS = terrain.width / WORLD;
+82260:       c.drawImage(terrain, x0 * tS, y0 * tS, V * tS, V * tS, 0, 0, S, S);
+82261:       if (partie.krakenSeen) {
+82262:         const [kx, ky] = P(KRAKEN.x, KRAKEN.y),
+88505:         if (closed) return;
+88506:         const age = Math.min(ORIGIN_CINE_END, (now - started) / 1000);
+88507:         let cue = lastCue;
+88508:         while (cue + 1 < soundCues.length && age >= soundCues[cue + 1][0]) cue++;
+88509:         if (cue !== lastCue) {
+88510:           lastCue = cue;
+88511:           if (age - soundCues[cue][0] < 0.42) soundCues[cue][1]();
+88512:         }
+88513:         const density = Math.min(2, window.devicePixelRatio || 1);
+88514:         const width = Math.max(1, Math.round(scene.clientWidth * density)),
+88515:           height = Math.max(1, Math.round(scene.clientHeight * density));
+88516:         if (canvas.width !== width || canvas.height !== height) {
+88517:           canvas.width = width;
+88518:           canvas.height = height;
+88519:         }
+88520:         const view = originCineViewport(width, height);
+88521:         g.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+88522:         if (age < ORIGIN_DAWN) {
+88523:           if (height > width) {
+88524:             // Portrait : caméra serrée qui suit le radeau, sans recul avant l'attaque.
+88525:             const cx = 205 + Math.min(age, 7) * 6,
+88526:               cy = 160;
+88527:             g.translate(240, 140);
+88528:             g.scale(1.8, 1.8);
+88529:             g.translate(-cx, -cy);
+88573:       const box = originView(intro ? "Qui es-tu, naufragé\u00a0?" : "Personnaliser ton aventurier", intro);
+88574:       if (intro) {
+88575:         box.classList.add("originFadeIn");
+88576:         originOverlay.classList.add("originCreator");
+88577:       }
+88578:       const stage = document.createElement("div");
+88579:       stage.className = intro ? "originScene" : "originStage";
+88580:       const canvas = document.createElement("canvas");
+88581:       canvas.width = 380;
+88582:       canvas.height = 350;
+88583:       canvas.setAttribute("aria-label", "Aperçu de l’aventurier");
+88584:       stage.append(canvas);
+88585:       box.append(stage);
+88586:       let direction = 0,
+88587:         world = false;
+88588:       const views = ["De face", "Profil droit", "De dos", "Profil gauche"];
+88589:       const angles = [Math.PI / 2, 0, -Math.PI / 2, Math.PI];
+88590:       const panel = intro ? document.createElement("div") : box;
+88591:       if (intro) {
+88592:         panel.className = "beachCreator";
+88593:         box.append(panel);
+88655:           partie.outfit.weapon = weapon;
+88656:         }
+88657:         labelView.textContent = views[direction];
+88658:       }
+88659:       const heading = box.querySelector("h2");
+88660:       function draw() {
+88661:         const c = canvas.getContext("2d");
+88662:         if (intro) {
+88663:           const d = Math.min(2, devicePixelRatio || 1),
+88664:             w = Math.max(1, Math.round(stage.clientWidth * d)),
+88665:             h = Math.max(1, Math.round(stage.clientHeight * d));
+88666:           if (canvas.width !== w || canvas.height !== h) {
+88667:             canvas.width = w;
+88668:             canvas.height = h;
+88669:           }
+88670:           // Zone libre pour le personnage : au-dessus du panneau en portrait, à sa gauche en paysage.
+88671:           const box = panel.getBoundingClientRect(),
+88672:             side = box.top < 4 && box.left > 0;
+88673:           const aw = side ? Math.max(1, box.left * d) : w,
+88674:             ah = side ? h : Math.max(1, box.top * d);
+88675:           const head = (heading.getBoundingClientRect().bottom + 6) * d,
+88676:             row = 56 * d;
+88677:           const room = Math.max(1, ah - head - row);
+88678:           const scale = Math.min(aw / 222, room / 208) * 1.3;
+88679:           const x = aw / 2 - 150 * scale,
