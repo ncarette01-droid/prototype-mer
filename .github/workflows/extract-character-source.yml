@@ -1,0 +1,32 @@
+name: Extract character source
+on:
+  push:
+    paths:
+      - '.github/workflows/extract-character-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p audit
+          node <<'NODE'
+          const fs=require('fs'),z=require('zlib'),vm=require('vm');
+          const h=fs.readFileSync('Prototype-2.9.15.html','utf8');
+          const m=h.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+          const t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();
+          new vm.Script(t);
+          for(const [name,a,b] of [['hero','function drawRigHero(','function drawRigPose('],['cinematic','function drawOriginStorm(','function showOriginIntro()']]){
+            const i=t.indexOf(a),j=t.indexOf(b,i+1);
+            if(i<0||j<i)throw Error(name);
+            fs.writeFileSync('audit/'+name+'.js.txt',t.slice(i,j));
+          }
+          NODE
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add audit
+          git diff --cached --quiet || git commit -m "Extract current rendering source"
+          git push
