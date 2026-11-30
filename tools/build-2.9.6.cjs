@@ -1,0 +1,16 @@
+const fs=require('fs'),z=require('zlib'),vm=require('vm');
+let html=fs.readFileSync('Prototype-2.9.5.html','utf8');
+const m=html.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+let t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();
+const a=t.indexOf('function showOriginIntro()'),b=t.indexOf('function openOriginCreator(',a);
+if(a<0||b<a)throw Error('Intro anchors');
+let s=t.slice(a,b);
+const start=s.indexOf('          const words = originEase('),end=s.indexOf('        } else {\n          const r = age - ORIGIN_DAWN;',start);
+if(start<0||end<start||!s.slice(start,end).includes('g.fillText('))throw Error('Narrative overlay anchor');
+s=s.slice(0,start)+s.slice(end);
+const heading='const box = originView("Le matin du naufrage", true);';
+if(!s.includes(heading))throw Error('Heading anchor');
+s=s.replace(heading,heading+'\n      box.querySelector("#originTitle").style.cssText="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;";');
+t=t.slice(0,a)+s+t.slice(b);
+new vm.Script(t);
+fs.writeFileSync('Prototype-2.9.6.html',html.replace(m[1],z.gzipSync(Buffer.from(t)).toString('base64')).replaceAll('2.9.5','2.9.6'));
