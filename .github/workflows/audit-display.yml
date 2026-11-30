@@ -1,0 +1,29 @@
+name: Audit display
+on:
+  push:
+    paths:
+      - '.github/workflows/audit-display.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p audit
+          node <<'NODE'
+          const fs=require('fs'),z=require('zlib');
+          const h=fs.readFileSync('Prototype-2.9.21.html','utf8');
+          const m=h.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+          const t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();
+          const lines=t.split('\n'),indices=new Set();
+          lines.forEach((s,i)=>{if(/devicePixelRatio|imageSmoothingEnabled|imageSmoothingQuality|function resize\b|canvas\.width\s*=|canvas\.height\s*=/.test(s))for(let j=Math.max(0,i-8);j<Math.min(lines.length,i+12);j++)indices.add(j);});
+          fs.writeFileSync('audit/display.txt',[...indices].sort((a,b)=>a-b).map(i=>(i+1)+': '+lines[i]).join('\n'));
+          NODE
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add audit/display.txt
+          git diff --cached --quiet || git commit -m "Extract display scaling code"
+          git push
