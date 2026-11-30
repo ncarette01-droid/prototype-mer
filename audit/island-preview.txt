@@ -1,0 +1,926 @@
+  HOME.r *= HOME_K;
+  // 2.6.229 : la terre de l'île principale s'étend de 15 % (HOME_TERRE). HOME.r ne change pas, pour que le village,
+  // le marché, la mine et tout ce qui est placé en fraction de HOME.r restent exactement au même endroit.
+  const HOME_TERRE = 1.15;
+  islands[0].r = HOME.r * HOME_TERRE;
+  islands[0].pts = islands[0].pts.map((v) => v * HOME_K * HOME_TERRE);
+  const DOCK = { x: HOME.x + islands[0].r + 70, y: HOME.y }; // bout du ponton (il s'allonge avec la côte)
+  // Flamboyant au centre de l'île principale, au milieu d'une petite plaine d'herbes hautes (ovale rx × ry)
+  const ARBRE_CENTRE = { x: HOME.x + 64, y: HOME.y - 54, rx: 74, ry: 44 };
+  // (si l'arbre central est retiré — REGLAGES.decor.ilePrincipale.arbreCentral —, la plaine n'est plus réservée)
+  const dansPlaineCentre = (x, y, m = 0) =>
+    REGLAGES.decor.ilePrincipale.arbreCentral &&
+    ((x - ARBRE_CENTRE.x) / (ARBRE_CENTRE.rx + m)) ** 2 +
+      ((y - ARBRE_CENTRE.y) / (ARBRE_CENTRE.ry + m)) ** 2 <
+      1;
+  // --- Biomes en anneaux autour de l'île de référence ---
+  const BIOME_R = [2600, 4600, 6600, 8600, 10600, 12600, 14600],
+    BIOME_NAME = [
+      "Mers tropicales",
+      "Mangrove",
+      "Mers glacées",
+      "Mers volcaniques",
+      "Récif corallien",
+      "Archipel des tempêtes",
+      "Mer des brumes",
+      "Abysses",
+    ],
+    BIOME_COUNT = BIOME_NAME.length;
+  // Force selon la distance à l'île de référence : x1 près de chez soi, jusqu'à x3 au bout du monde
+  const FAR = Math.hypot(WORLD - 200 - HOME.x, HOME.y - 200);
+  // Danger selon la distance au port (0 au port, 1 au bout du monde) et 5 crans
+  function showSeaDanger() {
+    return !foot.on && !mine.on && !docked() && encounterTier(boat.x, boat.y) >= 0;
+  }
+  let dangerShown = -1;
+  function dangerHud() {
+    const L = showSeaDanger() ? dangerLvl(boat.x, boat.y) : 0,
+      row = document.getElementById("dangerRow");
+    if (L === dangerShown) return;
+    dangerShown = L;
+    row.hidden = !L;
+    if (!L) return;
+    let h = "";
+    for (let i = 1; i <= 5; i++) h += '<i class="' + (i <= L ? "on d" + L : "") + '">●</i>';
+    document.getElementById("dangerDots").innerHTML = h;
+    row.title = DANGER_NAME[L];
+    if (L >= 3 && !dangerHud.warned) {
+      dangerHud.warned = 1;
+      toast.textContent = DANGER_NAME[L] + " : monstres plus nombreux, mais prises plus précieuses";
+      toast.style.color = "#ffd0a0";
+      biomeBannerT = 3;
+    }
+  }
+  const SAFE_COAST = 680,
+    MEDIUM_SEA = 1350,
+    PREDATOR_SEA = 2050,
+    LEGEND_SEA = 6500;
+  function homeCoastDistance(x, y) {
+    const dx = x - HOME.x,
+      dy = y - HOME.y;
+    return Math.hypot(dx, dy) - radiusAt(islands[0], Math.atan2(dy, dx));
+  }
+  function dangerK(x, y) {
+    return Math.min(1, Math.hypot(x - HOME.x, y - HOME.y) / FAR);
+  }
+  function seaMonsterTier(d) {
+    return d < SAFE_COAST ? -1 : d < MEDIUM_SEA ? 0 : d < PREDATOR_SEA ? 1 : d < LEGEND_SEA ? 2 : 3;
+  }
+  function seaEncounterDelay(d) {
+    return 32 - 22 * Math.min(1, Math.max(0, (d - SAFE_COAST) / (LEGEND_SEA - SAFE_COAST)));
+  }
+  function dangerLvl(x, y) {
+    return encounterTier(x, y) + 2;
+  }
+  const DANGER_NAME = ["", "Eaux sûres", "Eaux côtières", "Mer agitée", "Mer dangereuse", "Mer hostile"];
+  function distMult(x, y) {
+    return 1 + 2 * Math.min(1, Math.hypot(x - HOME.x, y - HOME.y) / FAR);
+  }
+  function biomeAt(x, y) {
+    const d = Math.hypot(x - HOME.x, y - HOME.y);
+    for (let i = 0; i < BIOME_R.length; i++) if (d < BIOME_R[i]) return i;
+    return BIOME_R.length;
+  }
+        d = radiusAt(is, a) * (kMin + r2() * (kMax - kMin));
+      return [cx + Math.cos(a) * d, cy + Math.sin(a) * d, a];
+    };
+    let BUILD_IS = null;
+    // Couronne de palmes pré-dessinée une fois, tournée en direct pour l'effet du vent
+    const mkCrown = (colA, colB, colO) => {
+      const c0 = document.createElement("canvas");
+      c0.width = c0.height = 128;
+      const c = c0.getContext("2d");
+      c.translate(64, 64);
+      c.scale(2, 2);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + (i % 2) * 0.2,
+          L = 20 + (i % 3) * 3;
+        c.save();
+        c.rotate(a);
+        const g = c.createLinearGradient(0, 0, L, 0);
+        g.addColorStop(0, colA);
+        g.addColorStop(1, colB);
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.quadraticCurveTo(L * 0.5, -7, L, -1.5);
+        c.quadraticCurveTo(L * 0.5, 3, 0, 0);
+        c.strokeStyle = colO;
+        c.lineWidth = 0.9;
+        c.lineJoin = "round";
+        c.stroke();
+        c.fill();
+        c.strokeStyle = "rgba(20,60,20,.55)";
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.quadraticCurveTo(L * 0.5, -2.5, L, -1.5);
+        c.stroke();
+        c.restore();
+      }
+      c.fillStyle = "#6b4a22";
+      [
+        [2, 1],
+        [-2, 2],
+        [0, -2.4],
+      ].forEach(([dx, dy]) => {
+        c.beginPath();
+        c.arc(dx, dy, 2.4, 0, 7);
+        c.fill();
+      });
+      c.fillStyle = "rgba(255,255,255,.25)";
+      c.beginPath();
+      c.arc(-0.6, -3, 1, 0, 7);
+      c.fill();
+      return c0;
+    };
+    const CROWN = mkCrown("#174a22", "#3b8f3a", "rgba(16,56,24,.55)"),
+      CROWN_HOME = mkCrown("#164822", "#3a8c3a", "rgba(12,46,22,.75)"),
+      CROWN_JUNGLE = mkCrown("#0d3519", "#2a7434", "rgba(6,30,14,.85)"); // Palmes vert profond sur l'île principale
+    function coco(c, x, y, s, rot, lean) {
+      // cocotier penché : tronc courbe, palmes nervurées, noix de coco
+      const tx = x + Math.cos(lean) * 14 * s,
+        ty = y + Math.sin(lean) * 14 * s;
+      // Le pied reste sur le terrain ; le tronc et la cime sont dessinés avec les autres éléments en relief.
+      if (BUILD_IS) {
+        BUILD_IS.crowns.push([tx, ty, s, rot, Math.random() * 7, x, y, lean]);
+        return;
+      }
+      c.fillStyle = "rgba(0,40,20,.22)";
+      c.beginPath();
+      c.ellipse(tx + 8 * s, ty + 9 * s, 20 * s, 15 * s, 0, 0, 7);
+      c.fill();
+      c.strokeStyle = "#7a5530";
+      c.lineWidth = 4.2 * s;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(
+        (x + tx) / 2 + Math.sin(lean) * 4 * s,
+        (y + ty) / 2 - Math.cos(lean) * 4 * s,
+        tx,
+        ty,
+      );
+      c.stroke();
+      c.save();
+      c.translate(tx, ty);
+      return Z.some(([zx, zy, w]) => Math.abs(x - zx) < w + m && y > zy - 30 && y < zy + 140);
+    }
+    // Cœur de l'île en jungle dense — sol sombre, sous-bois, lianes et grands arbres à défricher pour bâtir
+    function homeJungle(c, is, cx, cy) {
+      const R = mineRandom(77123),
+        keep = (dx, dy, m) =>
+          Math.hypot(dx - (CAMP.x - HOME.x), dy - (CAMP.y - HOME.y)) < 92 + m ||
+          Math.hypot(dx - (MINE.x - HOME.x), dy - (MINE.y - HOME.y)) < 62 + m ||
+          // pas de palmier dont la couronne cacherait un lieu important (feu, mine, échoppes, bâtiments…)
+          couronneGene(HOME.x + dx, HOME.y + dy, m) ||
+          Math.hypot(dx + 68, dy - 42) < 44 + m ||
+          MARKET.stalls.some(
+            (st) => st.k === "shop" && Math.hypot(dx - (st.x - HOME.x), dy - (st.y - HOME.y)) < 70 + m,
+          ) ||
+          dansPlaineCentre(HOME.x + dx, HOME.y + dy, m + 38) ||
+          nearPath(dx, dy);
+      const pick = (k0, k1, m) => {
+        for (let t2 = 0; t2 < 40; t2++) {
+          const a = R() * 6.2832,
+            d = radiusAt(is, a) * (k0 + Math.sqrt(R()) * (k1 - k0)),
+            dx = Math.cos(a) * d,
+            dy = Math.sin(a) * d;
+          if (!keep(dx, dy, m)) return [dx, dy];
+        }
+        return null;
+      };
+      for (let i = 0; i < 70; i++) {
+        const q = pick(0.05, 0.6, -10);
+        if (!q) continue;
+        c.fillStyle = i % 3 ? "rgba(16,62,34,.2)" : "rgba(40,52,24,.16)";
+        c.beginPath();
+        c.ellipse(cx + q[0], cy + q[1], 18 + R() * 22, 11 + R() * 14, R() * 3, 0, 7);
+        c.fill();
+      }
+      for (let i = 0; i < 46; i++) {
+        const q = pick(0.05, 0.62, -6);
+        if (q) bigLeaf(c, cx + q[0], cy + q[1], 0.8 + R() * 0.5, R);
+      }
+      for (let i = 0; i < 34; i++) {
+        const q = pick(0.05, 0.64, -6);
+        if (q) fern(c, cx + q[0], cy + q[1], 0.8 + R() * 0.45, R);
+      }
+      for (let i = 0; i < 16; i++) {
+        const q = pick(0.08, 0.6, 0);
+        if (q) roundBush(c, cx + q[0], cy + q[1], 0.6 + R() * 0.3, R);
+      }
+      for (let i = 0; i < 10; i++) {
+        const q = pick(0.1, 0.6, 0);
+        if (!q) continue;
+        const x = cx + q[0],
+          y = cy + q[1];
+        c.strokeStyle = "#2c7a3a";
+        c.lineWidth = 1.6;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(x - 14, y);
+        c.bezierCurveTo(x - 6, y - 9, x + 2, y + 8, x + 14, y - 2);
+        c.stroke();
+        for (let k = 0; k < 4; k++) {
+          c.fillStyle = k % 2 ? "#3f9a48" : "#2c7a3a";
+          c.beginPath();
+          c.ellipse(x - 11 + k * 7.5, y + (k % 2 ? 3 : -3), 3.4, 1.9, k, 0, 7);
+          c.fill();
+        }
+      }
+      const J = [];
+      let tries = 0;
+      // palmiers de la jungle (nombre dans REGLAGES.decor.ilePrincipale.palmiersJungle), plus espacés
+      // petit bosquet fixe au sud-est du feu (sinon cette clairière paraît vide), placé loin des caisses,
+      // du feu et du chemin ; ces palmiers se coupent et repoussent comme les autres
+      for (const [dx, dy] of [
+        [86, 112],
+        [92, 158],
+        [190, 112],
+      ]) {
+        J.push([dx, dy]);
+        coco(c, cx + dx, cy + dy, 1 + R() * 0.35, R() * 6, R() * 6.2832);
+        is.crowns[is.crowns.length - 1][8] = 1;
+      }
+      while (J.length < REGLAGES.decor.ilePrincipale.palmiersJungle && tries++ < 1400) {
+        const q = pick(0.06, 0.6, 0);
+        if (!q || J.some((p2) => Math.hypot(p2[0] - q[0], p2[1] - q[1]) < 38)) continue;
+        J.push(q);
+        n++;
+      }
+    }
+    function homeFlora(c, is, cx, cy) {
+      const R = mineRandom(20319),
+        GK = 0.78;
+      // emplacements réservés : parcelles à bâtir, refuge, coffre, four, maisons, puits, mine et feu
+      const KEEP = [
+        ...bldActifs().map((k) => [BLD_DEF[k].dx, BLD_DEF[k].dy, 40]),
+        [HUT_POS.x - HOME.x, HUT_POS.y - HOME.y, 44],
+        [STORE_POS.x - HOME.x, STORE_POS.y - HOME.y, 26],
+        [OVEN_POS.x - HOME.x, OVEN_POS.y - HOME.y, 34],
+        ...village.houses.map((h) => [h.x - HOME.x, h.y - HOME.y, 48]),
+        [village.forestPost.x - HOME.x, village.forestPost.y - HOME.y, 42],
+        [village.well.x - HOME.x, village.well.y - HOME.y, 28],
+        [MINE.x - HOME.x, MINE.y - HOME.y, 62],
+        [CAMP.x - HOME.x, CAMP.y - HOME.y, 66],
+      ];
+      const clear = (dx, dy) => !KEEP.some((q) => Math.hypot(q[0] - dx, q[1] - dy) < q[2]);
+      const spot = (k0, k1, m, list, gap) => {
+        for (let t2 = 0; t2 < 60; t2++) {
+          const a = R() * 6.2832,
+            d = radiusAt(is, a) * (k0 + R() * (k1 - k0)),
+            dx = Math.cos(a) * d,
+            dy = Math.sin(a) * d;
+          if (!homeFree(dx, dy, m) || !clear(dx, dy)) continue;
+          if (list.some((q) => Math.hypot(q[0] - dx, q[1] - dy) < gap)) continue;
+          list.push([dx, dy]);
+          return [cx + dx, cy + dy];
+        }
+        return null;
+      };
+      // touffes plus foncées sur toute la pelouse (hors chemins)
+      for (let i = 0; i < 46; i++) {
+        const a = R() * 6.2832,
+          d = radiusAt(is, a) * (0.06 + Math.sqrt(R()) * 0.66),
+          dx = Math.cos(a) * d,
+          dy = Math.sin(a) * d;
+        if (nearPath(dx, dy)) continue;
+        grassClump(c, cx + dx, cy + dy, 0.75 + R() * 0.5);
+      }
+      // Semis de petites fleurs pastel sur toute la pelouse (hors chemins et place du feu)
+      {
+        const COL = ["#f7a2b9", "#f5d28e", "#f4f0dc", "#b3d7e9", "#f29ac8", "#ffd86a"];
+        for (let i = 0; i < 120; i++) {
+          const a = R() * 6.2832,
+            d = radiusAt(is, a) * (0.1 + Math.sqrt(R()) * 0.62),
+            dx = Math.cos(a) * d,
+            dy = Math.sin(a) * d;
+          if (nearPath(dx, dy) || Math.hypot(dx - (CAMP.x - HOME.x), dy - (CAMP.y - HOME.y)) < 60) continue;
+          flower5(c, cx + dx, cy + dy, 1.5 + R() * 0.9, COL[(R() * COL.length) | 0]);
+        }
+      }
+      const used = [];
+      for (let i = 0; i < 8; i++) {
+        const p = spot(GK - 0.07, GK - 0.01, 14, used, 34);
+        if (p) roundBush(c, p[0], p[1], 0.62 + R() * 0.2, R);
+      }
+      for (let i = 0; i < 8; i++) {
+        const p = spot(GK - 0.12, GK + 0.02, 10, used, 26);
+        if (p) fern(c, p[0], p[1], 0.75 + R() * 0.3, R);
+      }
+      for (let i = 0; i < 7; i++) {
+        const p = spot(GK - 0.2, GK - 0.04, 8, used, 22);
+        if (p) flowerPatch(c, p[0], p[1], R);
+      }
+      for (let i = 0; i < 7; i++) {
+        const p = spot(GK - 0.03, GK + 0.07, 8, used, 22);
+        if (p) pebbles(c, p[0], p[1], 0.8 + R() * 0.3, R);
+      }
+    }
+    function boulder(c, x, y, s, r2, col) {
+      if (BUILD_IS) BUILD_IS.props.push([x, y, 14 * s]);
+      const palette = col ? [col[0], col[1], col[2], col[2]] : ["#91958a","#b4b5a2","#70796e","#525950"];
+      const p = Array.from({length: 7}, () => .75 + .4 * r2());
+      c.save();
+      c.translate(x, y);
+      c.scale(s * (p[0] + p[4]) / 2, s * p[2]);
+      c.lineJoin = "round";
+      iconOval(c,1,3,14,3.6,'rgba(44,48,34,.20)');paintDecor(c,'M-13 0 Q-12 -6 -8 -11 Q-6 -16 -1 -16 L5 -15 Q10 -12 12 -7 L14 -1 Q12 3 5 3 L-7 3 Q-12 3 -13 0Z',palette[0],palette[3],1.25);paintDecor(c,'M-11 -4 Q-9 -11 -4 -14 Q1 -16 6 -13 L2 -9 Q-3 -8 -7 -4Z',palette[1]);paintDecor(c,'M3 -6 Q7 -7 10 -11 Q14 -5 13 0 Q11 2 5 2 L0 2Z',palette[2])
+
+      c.restore();
+    }
+      }
+    }
+    // Une île se prépare par petits morceaux (une étape par image) quand on s'en approche, au lieu d'un seul coup.
+    function startIslandBuild(is) {
+      is.coastRocks = [];
+      is.crowns = [];
+      is.crys = [];
+      is.fums = [];
+      is.props = []; // objets peints sur l'île (rochers, cabanes, colonnes…) : le décor des biomes les évite
+      is.crater = null;
+      is.gen = islandBuildSteps(is);
+    }
+    function stepIslandBuild(is) {
+      BUILD_IS = is;
+      let r;
+      try {
+        r = is.gen.next();
+      } catch (e) {
+        is.gen = null;
+        throw e;
+      } finally {
+        BUILD_IS = null;
+      }
+      if (r.done) {
+        is.gen = null;
+        finishIsland(is);
+      }
+    }
+    function buildIsland(is) {
+      if (!is.gen) startIslandBuild(is);
+      while (is.gen) stepIslandBuild(is);
+    }
+    function finishIsland(is) {
+      // Arbres plantés par le joueur, rajoutés à la suite des arbres d'origine
+      if (is.xt === undefined) {
+        const sv = ISL_SAVE[islands.indexOf(is)];
+        is.xt =
+          sv && Array.isArray(sv.x)
+            ? sv.x.filter((q) => Array.isArray(q) && q.length >= 5).map((q) => q.slice())
+            : [];
+      }
+      for (const q of is.xt) is.crowns.push(q);
+      // animaux et effets (positions fixes par île)
+      let sd = Math.floor(is.x * 7 + is.y * 13) % 2147483647 || 1;
+      const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+        half = is.size / 2;
+      is.crabs = [];
+      is.gulls = [];
+      is.flies = [];
+      if (is.b === 0)
+        for (let i = 0; i < 2 + Math.floor(rr() * 2); i++)
+          is.crabs.push({ a: rr() * Math.PI * 2, ph: rr() * 7 });
+      if (is.b === 0 || is.b === 2)
+        for (let i = 0; i < 2; i++)
+          is.gulls.push({
+            ph: rr() * 7,
+            rad: 0.45 + rr() * 0.4,
+            sp: (0.25 + rr() * 0.2) * (rr() < 0.5 ? 1 : -1),
+            flee: 0,
+          });
+      if (is.b === 1)
+        for (let i = 0; i < 12; i++) {
+          const a = rr() * Math.PI * 2,
+            d = rr() * is.r * 0.9;
+          is.flies.push([half + Math.cos(a) * d, half + Math.sin(a) * d, rr() * 7]);
+        }
+    }
+    function* islandBuildSteps(is) {
+      const pad = is.r * 0.9,
+        size = Math.ceil((is.r * 1.25 + pad) * 2);
+      const SPR = Math.min(devicePixelRatio || 1, 2); // Toutes les îles plafonnées à ×2 (île de départ : ~23 Mo au lieu de ~52 Mo)
+      const oc = document.createElement("canvas");
+      oc.width = Math.ceil(size * SPR);
+      oc.height = Math.ceil(size * SPR);
+      const c = oc.getContext("2d");
+      c.lineJoin = c.lineCap = "round";
+      c.scale(SPR, SPR);
+      const cx = size / 2,
+        cy = size / 2;
+      yield;
+      // Hauts-fonds selon le biome
+      const SH = [
+        ["74,196,226", "86,207,230", "116,221,232", "156,235,232"],
+        ["90,140,90", "100,150,95", "120,160,100", "140,170,110"],
+        ["170,215,235", "185,225,240", "205,235,245", "225,245,250"],
+        ["110,70,60", "125,75,60", "140,80,60", "160,90,60"],
+        ["90,230,215", "120,240,220", "170,248,230", "215,252,238"],
+        ["70,95,110", "85,110,125", "105,128,140", "130,150,160"],
+        ["150,165,172", "165,178,184", "182,192,196", "200,208,210"],
+        ["20,40,80", "28,52,96", "40,66,112", "56,84,130"],
+      ][is.b];
+      {
+        const SHL = [
+          [1.9, 0.1],
+          [1.6, 0.18],
+          [1.35, 0.3],
+          [1.15, 0.45],
+        ];
+        for (let i = 0; i < 4; i++) {
+          const [k, a] = SHL[i];
+          c.fillStyle = `rgba(${SH[i]},${a})`;
+          blob(c, is, cx, cy, k);
+          c.fill();
+          if (is.home) yield;
+        }
+      }
+      if (is.b === 0) {
+        c.fillStyle = "rgba(236,214,156,.2)";
+        blob(c, is, cx, cy, 1.24);
+        c.fill();
+        c.fillStyle = "rgba(242,226,176,.22)";
+        blob(c, is, cx, cy, 1.12);
+    }
+    // Refonte forte 2.1.8 : sol peint une seule fois sur canvas, limité au cœur de l'île.
+    let HOME_GROUND_SPRITE = null;
+    function homeGroundSprite() {
+      if (HOME_GROUND_SPRITE) return HOME_GROUND_SPRITE;
+      // Sol précalculé en haute définition (net, sans scintillement en marchant).
+      const S = 560,
+        C = S / 2,
+        K = Math.min(devicePixelRatio || 1, 2),
+        cv = document.createElement("canvas");
+      cv.width = cv.height = Math.ceil(S * K);
+      const g = cv.getContext("2d");
+      g.setTransform(K, 0, 0, K, C * K, C * K);
+      const ellipse = (x, y, rx, ry, c) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        g.fill();
+      };
+      // Grand socle végétal : trois nuances assez contrastées pour être vues même sur téléphone.
+      // Un seul socle vert fondu + un cercle de terre net sous le feu de camp.
+      {
+        const gg = g.createRadialGradient(-14, 10, 40, -14, 10, 140);
+        gg.addColorStop(0, "rgba(30,122,66,.34)");
+        gg.addColorStop(0.8, "rgba(30,122,66,.24)");
+        gg.addColorStop(1, "rgba(30,122,66,0)");
+        g.fillStyle = gg;
+        g.beginPath();
+        g.ellipse(-14, 10, 140, 134, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      const CGX = CAMP.x - HOME.x,
+        CGY = CAMP.y - HOME.y,
+        CGR = 54;
+      {
+        const gd = g.createRadialGradient(CGX, CGY, 8, CGX, CGY, CGR + 4);
+        gd.addColorStop(0, "rgba(184,144,96,.96)");
+        gd.addColorStop(0.86, "rgba(172,133,88,.94)");
+        gd.addColorStop(1, "rgba(150,114,74,0)");
+        g.fillStyle = gd;
+        g.beginPath();
+        g.ellipse(CGX, CGY, CGR + 4, (CGR + 4) * 0.84, 0, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = "rgba(118,88,54,.38)";
+        g.lineWidth = 1.3;
+        g.setLineDash([2, 5]);
+        g.beginPath();
+        g.ellipse(CGX, CGY, CGR - 4, (CGR - 4) * 0.84, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      // Lab10: soft ground texture, cached once.
+      for(let i=0;i<110;i++){
+        const a=i*2.399963,r=130*Math.sqrt((i+.5)/110),x=Math.cos(a)*r-14,y=Math.sin(a)*r;
+        if(Math.hypot(x-CGX,(y-CGY)/.84)<CGR+7)continue;
+        ellipse(x,y,2+(i%5),.7+(i%3)*.4,i%2?"rgba(224,233,152,.15)":"rgba(34,82,42,.14)");
+      }
+      // Anneaux de pierre grossiers et touffes : tous précalculés.
+      let seed = 218;
+      const rand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      for (let i = 0; i < 70; i++) {
+        // Quelques touffes discrètes, plus de fleurs
+        const a = rand() * 6.283185,
+          r = Math.sqrt(rand()) * 131,
+          x = Math.cos(a) * r - 14,
+          y = Math.sin(a) * r;
+        if (Math.hypot((x - CGX) / 1, (y - CGY) / 0.84) < CGR + 6) continue;
+        if (rand() < 0.25) continue;
+        g.strokeStyle = rand() < 0.5 ? "rgba(26,92,49,.67)" : "rgba(203,231,111,.72)";
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(x, y + 3);
+        g.lineTo(x - 3, y - 3 - rand() * 4);
+        g.moveTo(x, y + 3);
+        g.lineTo(x + 3, y - 3 - rand() * 4);
+        g.stroke();
+      }
+      for (let i = 0; i < 0; i++) {
+        const a = i * 2.3999,
+          r = 101 + rand() * 25,
+      const x = HOME.x + ox - 280,
+        y = HOME.y + oy - 280;
+      if (x > W + 5 || y > H + 5 || x + 560 < -5 || y + 560 < -5) return;
+      ctx.drawImage(homeGroundSprite(), x, y, 560, 560);
+    }
+    function drawHomePaths(ox, oy) {
+      return; // Plus de sentiers tracés d'avance, tu poses tes chemins en décoration
+    }
+    // Trois plates-bandes existantes du village, sans ressource ni monde supplémentaire.
+    // Touffes d'herbe qui ondulent au vent et lucioles la nuit sur l'île principale
+    let GRASS = null;
+    function homeGrass() {
+      if (GRASS) return GRASS;
+      GRASS = [];
+      for (let i = 0; i < 300 && GRASS.length < 110; i++) {
+        const a = hash(i, 3.1) * Math.PI * 2,
+          r = HOME.r * (0.18 + hash(i, 7.7) * 0.52),
+          x = HOME.x + Math.cos(a) * r,
+          y = HOME.y + Math.sin(a) * r;
+        if (blocked(x, y, 14) || !inIsland(islands[0], x, y, 0.72)) continue;
+        GRASS.push({ x, y, s: 0.8 + hash(i, 1.3) * 0.5, ph: hash(i, 9.9) * 7 });
+      }
+      return GRASS;
+    }
+    function drawHomeAlive(ox, oy) {
+      if (ecoMode) return;
+      const is = islands[0];
+      if (!is || Math.abs(HOME.x + ox - W / 2) > W + HOME.r || Math.abs(HOME.y + oy - H / 2) > H + HOME.r)
+        return;
+      const wv = 0.3 + wxWindStrength(),
+        wa = weatherState.windA,
+        bx = Math.cos(wa);
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineWidth = 1.3;
+      for (const g of homeGrass()) {
+        const X = g.x + ox,
+          Y = g.y + oy;
+        if (X < -20 || Y < -20 || X > W + 20 || Y > H + 20) continue;
+        const b = (Math.sin(gameTime * 1.6 + g.x * 0.03 + g.y * 0.02) * 0.6 + 0.4) * wv * bx * 3 * g.s;
+        const winter=season()===3;
+        ctx.fillStyle='rgba(36,65,26,.14)';ctx.beginPath();ctx.ellipse(X,Y,4.6*g.s,1.5*g.s,0,0,Math.PI*2);ctx.fill();
+        for(let i=0;i<5;i++){
+          const dx=(i-2)*1.45*g.s,h=(5.4+3.1*(1-Math.abs(i-2)/2))*g.s, lean=b+(i-2)*1.3*g.s;
+          ctx.fillStyle=winter?['#a8b8a0','#d3dec6','#b7c9ae'][i%3]:['#376a35','#6b9b45','#94b65b'][i%3];
+          ctx.beginPath();ctx.moveTo(X+dx-.65*g.s,Y);ctx.quadraticCurveTo(X+dx+lean*.35,Y-h*.62,X+dx+lean,Y-h);ctx.quadraticCurveTo(X+dx+lean*.22+.8*g.s,Y-h*.40,X+dx+.65*g.s,Y);ctx.closePath();ctx.fill();
+        }
+      }
+      ctx.restore();
+      // (les lucioles de la nuit sont dorées et en essaims : js/17d-soirees.js)
+    }
+
+    function villagePost(i) {
+      return i === 0
+        ? [village.forestPost.x + 4, village.forestPost.y + 20, village.forestPost.x]
+        : [village.well.x + 14, village.well.y + 6, village.well.x];
+    }
+    function updateVillageLife(dt) {
+      updateNewFolk(dt);
+      for (const [i, f] of village.folk.entries()) {
+        if (i === 0 && gardenerJob(f, dt)) continue;
+        npcRoutine(f, villagePost(i), [village.houses[i].x + 18, village.houses[i].y + 18], 12, dt);
+      }
+    }
+    // La Garde forestière va replanter elle-même les souches de l'île principale, le jour
+    function gardenerJob(f, dt) {
+      const is = islands[0];
+      if (!is || !is.trees) return false;
+      if (!f.job) {
+        f.jobCd = (f.jobCd || 0) - dt;
+        if (f.jobCd > 0 || npcPhase() !== "jour") return false;
+        f.jobCd = 2;
+        let best = null,
+          bd = 1e9;
+        for (const tr of is.trees) {
+          if (!tr.cut || partie.dayT - tr.cut < 20 || tr.bx == null) continue;
+          const d = Math.hypot(tr.bx - f.x, tr.by - f.y);
+          if (d < bd) {
+            bd = d;
+            best = tr;
+          }
+        }
+        if (!best) return false;
+      }
+      return false;
+    }
+    function homeFree(dx, dy, m) {
+      if (nearPath(dx, dy)) return false;
+      const x = HOME.x + dx,
+        y = HOME.y + dy;
+      if (dansPlaineCentre(x, y, m)) return false; // la plaine du flamboyant reste dégagée
+      if (Math.hypot(dx - CLEARING.x, dy - CLEARING.y) < CLEARING.r + m) return false;
+      if (footObstacles(true).some(([ox2, oy2, r]) => Math.hypot(x - ox2, y - oy2) < r + m)) return false;
+      for (const v of [village.nets, village.light, village.yard, ...village.flags])
+        if (Math.hypot(x - v.x, y - v.y) < 10 + m) return false;
+      if (Math.abs(x - MARKET.x - 8) < 56 + m && Math.abs(y - MARKET.y) < 88 + m) return false;
+      if (Math.abs(dy) < 20 && dx > HOME.r * 0.6) return false;
+      for (const S of STAIRS) if (Math.hypot(dx - S.mx, dy - S.my) < 14 + m) return false;
+      return true;
+    }
+    function hillR(H, a) {
+      return H.R * (1 + 0.07 * Math.sin(3 * a + H.ph) + 0.04 * Math.sin(5 * a + H.ph * 2));
+    }
+    function inHill(H, dx, dy) {
+      return Math.hypot(dx - H.x, dy - H.y) < hillR(H, Math.atan2(dy - H.y, dx - H.x));
+    }
+    function hillLvl(x, y) {
+      const dx = x - HOME.x,
+        dy = y - HOME.y;
+      let l = 0;
+      for (const H of HILLS) if (inHill(H, dx, dy)) l++;
+      return l;
+    }
+    function grassR(is, a) {
+      return radiusAt(is, a) * 0.78 + Math.sin(a * 5 + is.x) * 4;
+    }
+    function inSec(a) {
+      a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      return CLIFF_SEC.some(([a0, a1]) => a >= a0 && a <= a1);
+    }
+    function onStair(x, y) {
+      const dx = x - HOME.x,
+        dy = y - HOME.y;
+      return STAIRS.some((S) => distSeg(dx, dy, S.lo.x, S.lo.y, S.up.x, S.up.y) < 7);
+    }
+    // peut-on passer de (ox,oy) à (nx,ny) ? (paliers seulement par les escaliers, falaises infranchissables)
+    function canStep(is, ox, oy, nx, ny) {
+      if (is.b === 1 && !inIsland(is, nx, ny, 0.92) && !mayWade()) {
+        const from = wadingProgress(is, ox, oy),
+          to = wadingProgress(is, nx, ny);
+        return Number.isFinite(from) && Number.isFinite(to) && to < from;
+      }
+      if (is === STARTER_WRECK && !memoryAtLowTide()) {
+        const P = wreckAccessPoint(),
+          to = Math.hypot(nx - P.x, ny - P.y);
+        if (to < 20 && to <= Math.hypot(ox - P.x, oy - P.y)) return false;
+      }
+      if (!is.home) return true;
+      if (hillLvl(ox, oy) !== hillLvl(nx, ny) && !onStair(ox, oy) && !onStair(nx, ny)) return false;
+      const ao = Math.atan2(oy - HOME.y, ox - HOME.x),
+        an = Math.atan2(ny - HOME.y, nx - HOME.x);
+      if (
+        (inSec(ao) || inSec(an)) &&
+        Math.hypot(ox - HOME.x, oy - HOME.y) < grassR(is, ao) !==
+          Math.hypot(nx - HOME.x, ny - HOME.y) < grassR(is, an)
+      )
+        return false;
+      return true;
+    }
+
+    // falaises entre l'herbe et la plage (dessinées sous l'herbe)
+
+    // paliers, escaliers et sentiers (dessinés sur l'herbe)
+    function homeRelief(c, is, cx, cy) {
+      {
+        const g = c.createRadialGradient(
+          cx + CLEARING.x,
+          cy + CLEARING.y,
+          4,
+          cx + CLEARING.x,
+          cy + CLEARING.y,
+          CLEARING.r,
+        );
+        g.addColorStop(0, "rgba(170,220,120,.55)");
+        g.addColorStop(0.8, "rgba(160,210,110,.4)");
+        g.addColorStop(1, "rgba(160,210,110,0)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(cx + CLEARING.x, cy + CLEARING.y, CLEARING.r, 0, 7);
+        c.fill();
+      }
+    }
+    // trajet automatique : passer par les escaliers pour changer de palier
+    function routeTo(g) {
+      if (!foot.is.home) return g;
+      const lf = hillLvl(foot.x, foot.y),
+        lg = hillLvl(g.x, g.y);
+      if (lf === lg) return g;
+      const up = lg > lf,
+        cand = STAIRS.filter((S) => S.hi === (up ? lf : lf - 1));
+      if (!cand.length) return g;
+      const P = (S) => {
+          const a = up ? S.lo : S.up;
+          return { x: HOME.x + a.x, y: HOME.y + a.y };
+        },
+        Q = (S) => {
+          const a = up ? S.up : S.lo;
+          return { x: HOME.x + a.x, y: HOME.y + a.y };
+        };
+      let best = cand[0],
+        bd = 1e9;
+      for (const S of cand) {
+        const a = P(S),
+          d = Math.hypot(a.x - foot.x, a.y - foot.y) + Math.hypot(a.x - g.x, a.y - g.y) * 0.5;
+        if (d < bd) {
+          bd = d;
+          best = S;
+        }
+      }
+      const a = P(best);
+      if (onStair(foot.x, foot.y) || Math.hypot(a.x - foot.x, a.y - foot.y) < 3) return Q(best);
+      return a;
+    }
+    // ombres qui tournent avec le soleil
+    const sun = { x: 0, y: 0.5, a: 0.2 };
+    function updateSun() {
+      const p = (partie.dayT % DAY_LENGTH) / DAY_LENGTH,
+        n1 = nightB()[1];
+      const u = p < n1 ? p / n1 : p > 0.97 ? 0 : 1;
+      sun.x = (2 * u - 1) * 1.1;
+      sun.y = 0.35 + (1 - Math.sin(Math.PI * Math.max(0, Math.min(1, u)))) * 0.45;
+      sun.a = 0.26 * (1 - darkness());
+    }
+    function homeShadows(X, Y) {
+      // Cabane retirée, plus d'ombre
+      return;
+    }
+    // ================= À PIED SUR LES ÎLES =================
+    // Débarquer, marcher, couper des arbres, cueillir, planter des pousses, ramasser au sol
+    const foot = {
+      on: false,
+      is: null,
+      x: 0,
+      y: 0,
+      a: 0,
+      walk: 0,
+      swing: 0,
+      axeStroke: null,
+      goal: null,
+      land: { x: 0, y: 0 },
+    };
+    const ISL_SAVE = {},
+      PRINTS = [];
+        const half = is.size / 2;
+        c.save();
+        c.scale(0.72, 0.72);
+        c.drawImage(is.sprite, is.x - half - viewX, is.y - half - viewY, is.size, is.size);
+        for (const tree of is.trees || []) {
+          const x = tree.bx - viewX,
+            y = tree.by - viewY;
+          if (x >= 0 && x <= 353 && y >= -125 && y <= 20) drawSideTree(tree, x, y);
+        }
+        c.restore();
+      }
+      const night = darkness();
+      if (night > 0.05) {
+        c.fillStyle = "rgba(19,42,63," + night * 0.56 + ")";
+        c.fillRect(10, -100, 225, 60);
+      }
+      c.restore();
+      c.strokeStyle = "#392a25";
+      c.lineWidth = 3;
+      c.lineJoin = "bevel";
+      c.stroke(SHOP_OPENINGS);
+      c.strokeStyle = "#c4925e";
+      c.lineWidth = 1.1;
+      c.stroke(SHOP_OPENINGS);
+      for (const [x, y, w, h] of [
+        [29, -82, -14, -3],
+        [60, -57, 12, 5],
+        [150, -74, -13, -3],
+        [215, -54, 12, -2],
+      ]) {
+        adventurerLine(c, "#4a3328", 1.25, () => {
+          c.moveTo(x, y);
+          c.lineTo(x + w * 0.55, y + h * 0.25);
+          c.lineTo(x + w, y + h);
+        });
+      }
+    }
+    function drawShopkeeper(c, x, y) {
+      const lean = Math.sin(gameTime * 1.65) * 0.24;
+      const figureScale = ADVENTURER_SCALE * 0.475;
+      c.save();
+      c.translate(x, y);
+      c.scale(figureScale / SHOP_INTERIOR_WIDTH, figureScale);
+      const ink = "#49362f",
+        linen = "#d8c9aa",
+        skin = "#d39d77",
+        hair = "#48332d";
+      adventurerForm(
+        c,
+        "#426259",
+        () => {
+          c.moveTo(-10, 3);
+          c.quadraticCurveTo(-11, -6, -4, -11);
+          c.quadraticCurveTo(1, -14, 7, -11);
+          c.quadraticCurveTo(13, -7, 12, 3);
+        },
+        ink,
+      );
+      adventurerForm(
+        c,
+        linen,
+        () => {
+          c.moveTo(-5, -10);
+          c.quadraticCurveTo(-9, -11, -11, -7);
+          c.lineTo(-13, -1);
+          c.quadraticCurveTo(-11, 1, -8, 0);
+          c.lineTo(-6, -4);
+        },
+        ink,
+      );
+      adventurerForm(
+        c,
+        linen,
+        () => {
+          c.moveTo(7, -9);
+          c.quadraticCurveTo(11, -9, 13, -5);
+          c.lineTo(14, -1);
+          c.quadraticCurveTo(11, 1, 8, 0);
+          c.lineTo(6, -4);
+        },
+        ink,
+      );
+      adventurerLine(c, "#a78259", 2.3, () => {
+        }
+        ctx.stroke();
+        if (!is.sprite) buildIsland(is);
+        ctx.drawImage(is.sprite, X - h, Y - h, is.size, is.size);
+        {
+          const dBoat = Math.hypot(boat.x - is.x, boat.y - is.y) - is.r;
+          if (!foot.on && dBoat < 720) {
+            const pulse = 0.5 + 0.5 * Math.sin(gameTime * 2 + is.x * 0.01),
+              rk = 1.12 + pulse * 0.05;
+            ctx.strokeStyle = `rgba(255,255,255,${0.08 + 0.16 * pulse})`;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (let i = 0; i <= 54; i++) {
+              const a = (i / 54) * Math.PI * 2,
+                r = radiusAt(is, a) * rk;
+              ctx.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r);
+            }
+            ctx.stroke();
+            if (dBoat < 130) {
+              ctx.strokeStyle = `rgba(255,231,168,${0.25 + 0.25 * pulse})`;
+              ctx.lineWidth = 2.8;
+              ctx.beginPath();
+              for (let i = 0; i <= 36; i++) {
+                const a = (i / 36) * Math.PI * 2,
+                  r = radiusAt(is, a) * (1.03 + Math.sin(a * 4 + gameTime) * 0.01);
+                ctx.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r);
+              }
+              ctx.stroke();
+            }
+          }
+        }
+        if (is.b === 0 || is.b === 2) {
+          ctx.save();
+          ctx.beginPath();
+          for (let i = 0; i <= 48; i++) {
+            const a = (i / 48) * Math.PI * 2,
+              r = radiusAt(is, a) * 1.62;
+            ctx.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r);
+          }
+          ctx.closePath();
+          for (let i = 48; i >= 0; i--) {
+            const a = (i / 48) * Math.PI * 2,
+              r = radiusAt(is, a) * 1.04;
+            ctx.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.clip();
+          ctx.globalCompositeOperation = "lighter";
+          const pat = causticPat(),
+            R0 = is.r * 1.7;
+          for (const [vx, vy, al] of [
+            [9, 5, 0.09],
+            [-6, 8, 0.065],
+          ]) {
+            ctx.save();
+            const offx = (gameTime * vx + is.x) % 256,
+              offy = (gameTime * vy + is.y) % 256;
+            ctx.translate(X + offx, Y + offy);
+            ctx.globalAlpha = al * (is.b === 2 ? 0.6 : 1) * (1 - darkness() * 0.7);
+            ctx.fillStyle = pat;
+            ctx.fillRect(-R0 - offx - 256, -R0 - offy - 256, R0 * 2 + 512, R0 * 2 + 512);
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+        tideBeach(is, X, Y);
+        drawIslandLife(is, X, Y);
+        drawCoastIdentity(is, X, Y);
+      }
+      portForeground.length = 0;
+      drawHomeGround(ox, oy);
+      drawMineEntrances(ox, oy);
+      drawDecos(ox, oy);
+      drawTide(ox, oy);
+      drawCoastRocks(ox, oy);
+      drawMarsh(ox, oy);
+      drawWev(ox, oy);
+      drawEvtWorld(ox, oy);
+      drawFearWorld(ox, oy);
+      drawFauna(ox, oy);
+      drawIEV(ox, oy);
+      drawIsleCreatures(ox, oy);
+      drawLandmarks(ox, oy);
