@@ -1,0 +1,16 @@
+const fs=require('fs'),z=require('zlib'),vm=require('vm');
+let html=fs.readFileSync('Prototype-2.9.9.html','utf8');
+const m=html.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+let t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();
+const a=t.indexOf('function drawOriginStorm('),b=t.indexOf('function drawOriginDawn(',a);
+if(a<0||b<a)throw Error('Storm anchors');
+let s=t.slice(a,b);
+const start=s.indexOf('      originSeaBand(g, view, 214 - rise * 7,'),end=s.indexOf('      // Gerbe',start);
+if(start<0||end<start)throw Error('Foreground waves');
+s=s.slice(0,start)+'      g.save();\n      g.globalAlpha *= .48 + .42 * Math.min(1, drift);\n'+s.slice(start,end)+'      g.restore();\n'+s.slice(end);
+const old='drawOriginActor(g, 0, 0, 2.35, pose);';
+if(s.split(old).length!==2)throw Error('Actor anchor');
+s=s.replace(old,'g.save();\n        g.lineJoin="round";g.lineCap="round";\n        '+old+'\n        g.restore();');
+t=t.slice(0,a)+s+t.slice(b);
+new vm.Script(t);
+fs.writeFileSync('Prototype-2.9.10.html',html.replace(m[1],z.gzipSync(Buffer.from(t)).toString('base64')).replaceAll('2.9.9','2.9.10'));
