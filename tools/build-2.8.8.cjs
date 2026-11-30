@@ -1,0 +1,21 @@
+const fs=require('fs'),z=require('zlib'),vm=require('vm');
+let html=fs.readFileSync('Prototype-2.8.7.html','utf8');
+const m=html.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+let t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();
+let a=t.indexOf('// --- mine abandonnée : étais, wagonnets, pioches cassées'),b=t.indexOf('// --- restes d\'aventuriers',a);
+if(a<0||b<a)throw Error('props anchors');
+let s=t.slice(a,b);
+function rep(x,y){if(s.split(x).length!==2)throw Error(x);s=s.replace(x,y);}
+rep('c.fillStyle = "#845f3e";',`const timber=c.createLinearGradient(X+3,0,X+6.4,0);
+timber.addColorStop(0,"#493426");timber.addColorStop(.45,"#a17a51");timber.addColorStop(1,"#63452f");
+c.fillStyle=timber;`);
+rep('c.fillRect(-T / 2, -2, T, 4);',`c.fillRect(-T*.42,-1.6,T*.84,3.2);
+c.fillStyle="#c29a68";c.fillRect(-T*.40,-1.5,T*.80,.55);
+c.fillStyle="#40342a";for(const x of [-T*.34,T*.34]){c.beginPath();c.arc(x,0,.7,0,Math.PI*2);c.fill();}`);
+rep('c.fillStyle = "#3d3c3e";',`const metal=c.createLinearGradient(0,-6,0,4);
+metal.addColorStop(0,"#8d8273");metal.addColorStop(.35,"#655b50");metal.addColorStop(1,"#332f2c");
+c.fillStyle=metal;c.fillRect(-7,-5,14,8);
+c.fillStyle="#3d3c3e";`);
+t=t.slice(0,a)+s+t.slice(b);
+new vm.Script(t);
+fs.writeFileSync('Prototype-2.8.8.html',html.replace(m[1],z.gzipSync(Buffer.from(t)).toString('base64')).replaceAll('2.8.7','2.8.8'));
