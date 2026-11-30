@@ -1,0 +1,36 @@
+name: Audit island renderer
+on:
+  push:
+    paths:
+      - '.github/workflows/audit-islands.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p audit
+          node <<'NODE'
+          const fs=require('fs'),z=require('zlib'),vm=require('vm');
+          const h=fs.readFileSync('Prototype-2.9.35.html','utf8');
+          const t=z.gunzipSync(Buffer.from(h.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/)[1],'base64')).toString();
+          new vm.Script(t);
+          const lines=t.split('\n');
+          const names=/function\*?\s+(?:islandBuildSteps|drawIsland|homeGroundSprite|homeIsland|radiusAt|drawHome|drawIslandGround|drawIslandDecor|drawIslandSprite|drawIslandOnLand)\b/;
+          const out=[];
+          lines.forEach((s,i)=>{if(names.test(s))out.push(i+': '+s);});
+          fs.writeFileSync('audit/island-index.txt',out.join('\n')+'\n'+lines.filter(s=>/is\.sprite\s*=|is\.gen\s*=|function\s+\w*[Ii]sland\w*\s*\(/.test(s)).join('\n'));
+          for(let i=0;i<lines.length;i++)if(names.test(lines[i])){
+            let j=i+1;while(j<lines.length&&!/^    (?:function\*? |const |let )/.test(lines[j]))j++;
+            const name=lines[i].match(/function\*?\s+(\w+)/)[1];
+            fs.writeFileSync('audit/island-'+name+'.txt',lines.slice(i,j).join('\n'));
+          }
+          NODE
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add audit
+          git diff --cached --quiet || git commit -m "Extract island rendering source"
+          git push
