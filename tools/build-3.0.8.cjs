@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),{compile}=require('./build-core.cjs');
+const base='3.0.7',version='3.0.8',html=fs.readFileSync('Prototype-'+base+'.html','utf8'),audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8'));
+const patches=[],add=(id,before,after)=>patches.push({id,before,after});
+const anchor='    const portForeground = [];';
+add('foreground-adapter',anchor,anchor+'\n'+fs.readFileSync('src/graphics/world-depth.js','utf8'));
+add('native-world-foreground','      portForeground.sort((a, b) => a.y - b.y);\n      for (const { draw } of portForeground) draw();','      merFlushWorldForeground(ctx,portForeground);');
+add('dungeon-studio-context','const D = mine.map?.dungeon;','const D = m.studioDungeon ? {creature:m.k,peaceful:!!MINE_CREATURES[m.k]?.peaceful} : mine.map?.dungeon;');
+add('native-dungeon-preview','paintMineCreature(c,{k,x:0,y:0,a,ph:0,flash:0,armorBroken:false,st:0,hp:D.hp});','paintMineCreature(c,{k,x:0,y:0,a,ph:0,flash:0,armorBroken:false,st:0,hp:D.hp,max:D.hp,studioDungeon:["lanternMoth","coalMaw","micaDrowned","quartzWeaver","deepRam"].includes(k),guardian:k==="deepRam"});');
+add('studio-version','Studio graphique · 3.0.7 · 13 outils','Studio graphique · 3.0.8 · 13 outils');
+add('diagnostic-version','version:"3.0.7",jeu:','version:"3.0.8",jeu:');
+const result=compile(html,{base,version,expectedHash:audit.sha256,patches});
+for(const [file,data] of [['Prototype-'+version+'.html',result.html],['src/generated/engine-'+version+'.js',result.source],['audit/build-'+version+'.json',JSON.stringify(result.report,null,2)+'\n']])fs.writeFileSync(file,data,{flag:'wx'});
+console.log(result.report);
