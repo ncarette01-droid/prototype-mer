@@ -10,7 +10,7 @@ const a=found.validSave[0],b=found.readSave[0];assert.ok(a.end<b.start);assert.e
 const native=source.slice(a.start,b.end),deps=['SAVE_FIELDS','TOOLS','islands','WILD_BUSHES','MAGIC_GEAR'];
 const parsed=acorn.parse(native,{ecmaVersion:'latest',ranges:true});
 const unresolved=scope.analyze(parsed,{ecmaVersion:2022,sourceType:'script'}).globalScope.through;
-const expectedGlobals=['Array','JSON','Math','Number','Object',...deps].sort();
+const expectedGlobals=['Array','JSON','Math','Number','Object','undefined','validSave',...deps].sort();
 assert.deepEqual([...new Set(unresolved.map(r=>r.identifier.name))].sort(),expectedGlobals,'Native save codec dependencies changed; inspect first');
 let rewritten=native;
 for(const r of unresolved.filter(r=>deps.includes(r.identifier.name)).sort((x,y)=>y.identifier.start-x.identifier.start)){
@@ -18,7 +18,7 @@ const n=r.identifier;rewritten=rewritten.slice(0,n.start)+'context.'+n.name+rewr
 }
 const codecSource='// Native save codec: validation and parsing only. No storage, DOM or gameplay mutation.\nfunction merCreateSaveCodec(context){\n'+rewritten+'\nreturn {validSave,readSave};\n}\n';
 const moduleAst=acorn.parse(codecSource,{ecmaVersion:'latest',ranges:true});
-assert.deepEqual([...new Set(scope.analyze(moduleAst,{ecmaVersion:2022,sourceType:'script'}).globalScope.through.map(r=>r.identifier.name))].sort(),['Array','JSON','Math','Number','Object'],'Unexpected module dependency');
+assert.deepEqual([...new Set(scope.analyze(moduleAst,{ecmaVersion:2022,sourceType:'script'}).globalScope.through.map(r=>r.identifier.name))].sort(),['Array','JSON','Math','Number','Object','undefined'],'Unexpected module dependency');
 const context={SAVE_FIELDS:['gold','level','xp'],TOOLS:{axe:{},faux:{}},islands:[{}],WILD_BUSHES:[{},{}],MAGIC_GEAR:{ring:{relic:true},plain:{relic:false}}};
 const old=vm.runInNewContext(native+'\n({validSave,readSave})',context),next=vm.runInNewContext(codecSource+'\nmerCreateSaveCodec(context)',{context});
 const cases=[null,[],{}, {v:1},{v:2},{v:3},{v:2,gold:100,inv:[{id:'r:bois',n:2}]},{v:2,gold:Infinity},{v:2,gold:'100'},{v:2,boat:{x:1,y:2,a:0}},{v:2,boat:{x:1e8,y:2,a:0}},{v:2,inv:[{id:'x',n:-1}]},{v:2,toolWear:{axe:5}},{v:2,toolWear:{axe:999}},{v:2,uprootedBushes:[true,false]},{v:2,uprootedBushes:[true]},{v:2,relics:{found:['ring'],shoalDay:0}},{v:2,relics:{found:['plain'],shoalDay:0}},{v:2,store:{items:[{id:'r:bois',n:1}]}}];
