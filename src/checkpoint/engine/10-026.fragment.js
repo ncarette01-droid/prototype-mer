@@ -549,7 +549,7 @@
         if (p) pebbles(c, p[0], p[1], 0.8 + R() * 0.3, R);
       }
     }
-    function boulder(c, x, y, s, r2, col) {
+    function boulder(c, x, y, s, r2, col, previewFinish=0) {
       if (BUILD_IS) BUILD_IS.props.push([x, y, 14 * s]);
       const palette = col ? [col[0], col[1], col[2], col[2]] : ["#91958a","#b4b5a2","#70796e","#525950"];
       const p = Array.from({length: 7}, () => .75 + .4 * r2());
@@ -557,9 +557,32 @@
       c.translate(x, y);
       c.scale(s * (p[0] + p[4]) / 2, s * p[2]);
       c.lineJoin = "round";
-      iconOval(c,1,3,14,3.6,'rgba(44,48,34,.20)');paintDecor(c,'M-13 0 Q-12 -6 -8 -11 Q-6 -16 -1 -16 L5 -15 Q10 -12 12 -7 L14 -1 Q12 3 5 3 L-7 3 Q-12 3 -13 0Z',palette[0],palette[3],1.25);paintDecor(c,'M-11 -4 Q-9 -11 -4 -14 Q1 -16 6 -13 L2 -9 Q-3 -8 -7 -4Z',palette[1]);paintDecor(c,'M3 -6 Q7 -7 10 -11 Q14 -5 13 0 Q11 2 5 2 L0 2Z',palette[2])
+      iconOval(c,1,3,14,3.6,'rgba(44,48,34,.20)');paintDecor(c,'M-13 0 Q-12 -6 -8 -11 Q-6 -16 -1 -16 L5 -15 Q10 -12 12 -7 L14 -1 Q12 3 5 3 L-7 3 Q-12 3 -13 0Z',palette[0],palette[3],1.25);paintDecor(c,'M-11 -4 Q-9 -11 -4 -14 Q1 -16 6 -13 L2 -9 Q-3 -8 -7 -4Z',palette[1]);paintDecor(c,'M3 -6 Q7 -7 10 -11 Q14 -5 13 0 Q11 2 5 2 L0 2Z',palette[2]);
+      const finish=merConceptCore.bounded(previewFinish||BUILD_IS?.previewHomeArt,0,1,0);
+      if(finish)merHomeRockVolume(c,palette,finish);
 
       c.restore();
+    }
+    // The existing silhouette, anchor, scale and RNG are retained.
+    // This opt-in pass adds volume inside the stone contour, never new props.
+    function merHomeRockVolume(c,palette,strength){
+      merConceptCore.isolated(c,()=>{
+        const shape=new Path2D("M-12.15 -.2 Q-11.2 -6 -7.5 -10.6 Q-5.8 -15.1 -1 -15.15 L4.7 -14.2 Q9.2 -11.6 11.1 -6.8 L13 -.8 Q11.6 2.15 5 2.15 L-7 2.15 Q-11.8 2.1 -12.15 -.2Z");
+        c.clip(shape);c.globalAlpha=strength*.9;
+        const g=c.createLinearGradient(-7,-16,9,4);g.addColorStop(0,palette[1]);g.addColorStop(.38,palette[0]);g.addColorStop(.75,palette[2]);g.addColorStop(1,palette[3]);c.fillStyle=g;c.fillRect(-15,-18,31,23);
+        const light=c.createRadialGradient(-5,-11,0,-5,-11,12);light.addColorStop(0,"rgba(246,236,198,.37)");light.addColorStop(1,"rgba(246,236,198,0)");c.fillStyle=light;c.fillRect(-15,-18,31,23);
+        paintDecor(c,"M-10 -4 Q-9 -10 -3 -13 Q1 -14 5 -12 L1 -9 Q-4 -9 -6 -5Z","rgba(241,234,201,.24)");
+        paintDecor(c,"M2 -8 Q6 -8 9 -10 Q13 -4 12 0 Q8 2 1 1 L4 -3Z","rgba(42,57,51,.24)");
+        c.lineCap=c.lineJoin="round";
+        // Short curved fractures, tapering highlight and gentle mineral seams.
+        for(const [pts,width] of [[[[-9,-5],[-5,-6],[-2,-4],[0,-4]],.37],[[[5,-11],[3,-7],[5,-5]],.32],[[[-3,1],[-1,-1],[1,-.8]],.25]]){
+          c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.lineWidth=width;c.strokeStyle="rgba(57,66,54,.36)";c.stroke();
+          c.translate(0,-.35);c.strokeStyle="rgba(244,235,202,.29)";c.stroke();c.translate(0,.35);
+        }
+        // Restrained moss on the sheltered base, not a separate collision shape.
+        c.globalAlpha=strength*.65;
+        for(let i=0;i<7;i++){const x=-9+i*1.6,y=.9+Math.sin(i*1.8)*.6;c.fillStyle=i%2?"#7f9460":"#627a4d";c.beginPath();c.ellipse(x,y,1.05,.48,Math.sin(i)*.35,0,Math.PI*2);c.fill();}
+      });
     }
     function pool(c, x, y, s) {
       c.fillStyle = "#6f7a72";

@@ -61,9 +61,13 @@ function openArtDirection(){
       const w=x1-x0+1,h=y1-y0+1,k=Math.min(620/w,500/h);g.drawImage(tmp,x0,y0,w,h,(720-w*k)/2,(600-h*k)/2,w*k,h*k);
       if(compare){
         c.setTransform(1,0,0,1,0,0);
-        const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id,Number(level.value));
+        const intensity=Number(level.value);
+        if(id==="rock"&&intensity>0){
+          c.clearRect(0,0,1024,1024);c.save();try{c.translate(512,512);c.scale(9,9);seed=127;boulder(c,0,0,1,rand,undefined,intensity);}finally{c.restore();}
+        }
+        const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id,intensity);
         if(stats.changed)c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,x0,y0,w,h,(720-w*k)/2,(600-h*k)/2,w*k,h*k);
-        finishStatus.textContent=merConceptCore.surfaceProfiles[id]+" · couleurs natives conservées · alpha inchangé · "+stats.changed+" pixels modifiés dans l’échantillon";
+        finishStatus.textContent=merConceptCore.surfaceProfiles[id]+(id==="rock"?" · volumes, fissures et mousse · silhouette native conservée":" · couleurs natives conservées · alpha inchangé")+" · "+stats.changed+" pixels de finition dans l’échantillon";
         status.dataset.finishPixels=String(stats.changed);
       }else delete status.dataset.finishPixels;
       status.textContent="Rendu natif · candidat à valider";status.dataset.ready="1";status.dataset.reference=id;

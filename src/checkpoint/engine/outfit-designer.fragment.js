@@ -55,11 +55,13 @@
         for(const [id,,options,col] of slotDefs){slots[id].model.value=options[0][0];slots[id].col.value=col;}
         amulet.value=ring1.value=ring2.value=cape.value=utility.value="none";schedule();
       }
-      button("Composer la tenue du biome",()=>{
+      const compose=button("Composer la tenue du biome",()=>{
         const p=merArtPalettes.find(x=>x[0]===biome.value)[2];
         for(const [id,i] of [["head",4],["shirt",2],["pants",3],["shoes",3]]){slots[id].model.value=id==="head"?"bandana":"color";slots[id].col.value=p[i];}schedule();
       });
-      button("Réinitialiser la tenue",reset);
+      const resetButton=button("Réinitialiser la tenue",reset);
+      // Keep frequent actions above the long accessory form on a small touch screen.
+      biome.parentElement.after(compose,resetButton);
       button("Exporter le concept",()=>{if(status.dataset.ready!=="1")return;out.value=JSON.stringify({schema:"mer-outfit-concept-1",bible:"1.0",base:"3.1.8",...config(),approval:"candidate",scope:"native garment variants and colors; no gameplay stats, equipment registry changes or new mesh"},null,2);merArtBoardCapture("outfit",JSON.parse(out.value),cvs[1]);out.hidden=false;out.focus();out.select();});
       add("p","Les anneaux et amulettes réutilisent les accessoires natifs. Les formes inédites de vêtements et les nouvelles pièces articulées nécessiteront une extension du modèle.");
       const angle=()=>Number(view.value);
@@ -74,7 +76,7 @@
         }catch(e){running=false;anim.textContent="Marche";status.dataset.error=e.message;status.textContent="Aperçu indisponible : "+e.message;}
         if(running)frame=requestAnimationFrame(render);
       }
-      function schedule(){cancelAnimationFrame(frame);clock=0;frame=requestAnimationFrame(render);}
+      function schedule(){cancelAnimationFrame(frame);clock=0;delete status.dataset.ready;frame=requestAnimationFrame(render);}
       for(const c of [view,amulet,ring1,ring2,cape,utility])c.onchange=schedule;
       palette();document.body.append(root);reset();
     }
