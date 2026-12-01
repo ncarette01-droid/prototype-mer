@@ -8,7 +8,7 @@ const html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
   await p.waitForFunction(id=>document.querySelector('#artDirection [data-ready="1"]')?.dataset.reference===id,id);
   const orig=await cs.first().evaluate(c=>c.toDataURL());await lab.getByRole('button',{name:'Comparer la finition',exact:true}).tap();await p.waitForFunction(()=>Number(document.querySelector('#artDirection [data-finish-pixels]')?.dataset.finishPixels)>0);
   assert.equal(await cs.count(),2);assert.equal(await cs.first().evaluate(c=>c.toDataURL()),orig);assert.notEqual(await cs.nth(1).evaluate(c=>c.toDataURL()),orig);
-  await cs.first().screenshot({path:'previews/native-finish-'+id+'-before-'+name+'.png'});await cs.nth(1).screenshot({path:'previews/native-finish-'+id+'-after-'+name+'.png'});
+  fs.writeFileSync('previews/native-finish-'+id+'-before-'+name+'.png',Buffer.from((await cs.first().evaluate(c=>c.toDataURL())).split(',')[1],'base64'));fs.writeFileSync('previews/native-finish-'+id+'-after-'+name+'.png',Buffer.from((await cs.nth(1).evaluate(c=>c.toDataURL())).split(',')[1],'base64'));
   await lab.getByRole('slider',{name:'Intensité de finition de la matière'}).evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.equal(await cs.nth(1).evaluate(c=>c.toDataURL()),orig);
   await lab.getByRole('slider',{name:'Intensité de finition de la matière'}).evaluate(e=>{e.value='.65';e.dispatchEvent(new Event('input',{bubbles:true}));});

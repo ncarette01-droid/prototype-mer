@@ -62,7 +62,7 @@ function openArtDirection(){
       if(compare){
         c.setTransform(1,0,0,1,0,0);
         const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id,Number(level.value));
-        c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,x0,y0,w,h,(720-w*k)/2,(600-h*k)/2,w*k,h*k);
+        if(stats.changed)c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,x0,y0,w,h,(720-w*k)/2,(600-h*k)/2,w*k,h*k);
         finishStatus.textContent=merConceptCore.surfaceProfiles[id]+" · couleurs natives conservées · alpha inchangé · "+stats.changed+" pixels modifiés dans l’échantillon";
         status.dataset.finishPixels=String(stats.changed);
       }else delete status.dataset.finishPixels;
