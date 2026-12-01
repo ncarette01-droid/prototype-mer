@@ -16,3 +16,12 @@ for(const [id,rgb] of [['palm',[81,125,61]],['rock',[130,125,112]],['house',[165
  const image={data:new Uint8ClampedArray(src),width:16,height:16};const result=core.surfaceFinish(image,id,1);assert.ok(result.changed>0);for(let i=3;i<src.length;i+=4)assert.equal(image.data[i],src[i]);const repeat={data:new Uint8ClampedArray(src),width:16,height:16};core.surfaceFinish(repeat,id,1);assert.deepEqual(image.data,repeat.data);const zero={data:new Uint8ClampedArray(src),width:16,height:16};core.surfaceFinish(zero,id,0);assert.deepEqual(zero.data,src);
 }
 console.log('Concept core, proportions, surface alpha, owned cache, animation gate and content library: checks passed');
+
+// Shared lighting: no geometry, alpha or antialiased-edge changes.
+for(const profile of Object.keys(core.lightProfiles)){
+ const src=new Uint8ClampedArray(16*16*4);for(let i=0;i<src.length;i+=4)src.set([145,119,84,255],i);src[4*(8*16+8)+3]=120;
+ const make=()=>({data:new Uint8ClampedArray(src),width:16,height:16});
+ const im=make(),same=make(),zero=make();assert.ok(core.harmonize(im,profile,1)>0);core.harmonize(same,profile,1);assert.deepEqual(im.data,same.data);assert.equal(core.harmonize(zero,profile,0),0);assert.deepEqual(zero.data,src);
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){const i=4*(y*16+x);assert.equal(im.data[i+3],src[i+3]);if(x===0||x===15||y===0||y===15||Math.abs(x-8)+Math.abs(y-8)<=1)assert.deepEqual(im.data.slice(i,i+4),src.slice(i,i+4));}
+}
+assert.throws(()=>core.harmonize({data:[],width:0,height:0},'invalid',1));

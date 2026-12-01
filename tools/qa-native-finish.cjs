@@ -24,6 +24,8 @@ const html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
  const snapshots=()=>village.locator('canvas').evaluateAll(a=>a.map(c=>c.toDataURL()));const [origScene,newScene]=await snapshots();assert.notEqual(origScene,newScene);
  for(const [phase,uri] of [['before',origScene],['after',newScene]])fs.writeFileSync('previews/native-finish-village-composition-'+phase+'-'+name+'.png',Buffer.from(uri.split(',')[1],'base64'));
  await choice.selectOption('house0');await choice.selectOption('ensemble');assert.deepEqual(await snapshots(),[origScene,newScene]);
+ const status=village.getByRole('status');assert.ok(Number(await status.getAttribute('data-cache-hits'))>0);assert.ok(Number(await status.getAttribute('data-cache-entries'))<=24);
+ const light=village.getByRole('combobox',{name:'Éclairage de la composition'});await light.selectOption('evening');const evening=await snapshots();assert.notEqual(evening[0],origScene);assert.notEqual(evening[1],newScene);await light.selectOption('daylight');assert.deepEqual(await snapshots(),[origScene,newScene]);
  await village.getByRole('slider',{name:'Zoom bâtiment'}).evaluate(e=>{e.value='2';e.dispatchEvent(new Event('input',{bubbles:true}));});assert.notEqual((await snapshots())[0],origScene);
  await village.getByRole('button',{name:'Fermer',exact:true}).tap();assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);assert.deepEqual(errors,[]);
  report.push({browser:name,assets:4,buildings:7,composition:true,referenceUnchanged:true,zeroIdentity:true,saveUnchanged:true});

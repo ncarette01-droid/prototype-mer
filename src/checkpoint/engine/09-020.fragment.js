@@ -177,7 +177,8 @@
 
     // Shared presentation scene, not a reconstruction of world positions.
     // Native sprite ratios, same lighting and camera for both variants.
-    function merVillageComposition(g,width,height,finish=0,zoom=1){
+    function merVillageComposition(g,width,height,finish=0,zoom=1,profile="daylight",cache=null){
+      const light=window.__merPreviewLighting,p=light.profiles[profile];
       g.save();try{
         g.setTransform(1,0,0,1,0,0);g.fillStyle="#e0d1ad";g.fillRect(0,0,width,height);
         const scale=Math.min(width/720,height/600)*2.12*zoom;
@@ -196,20 +197,24 @@
         for(const o of items){
           g.save();try{
             // Same projected light from upper left; shadows stay below all sprites.
-            const shadow=g.createRadialGradient(o.x+6,o.y+2,1,o.x+6,o.y+2,o.shadow);
-            shadow.addColorStop(0,"rgba(49,58,35,.29)");shadow.addColorStop(1,"rgba(49,58,35,0)");
-            g.translate(o.x+6,o.y+2);g.scale(1,.35);g.translate(-o.x-6,-o.y-2);g.fillStyle=shadow;g.fillRect(o.x+6-o.shadow,o.y+2-o.shadow,2*o.shadow,2*o.shadow);
+            const sx=o.x+p.dx,sy=o.y+p.dy,shadow=g.createRadialGradient(sx,sy,1,sx,sy,o.shadow);
+            shadow.addColorStop(0,"rgba(49,58,35,"+p.shadow+")");shadow.addColorStop(1,"rgba(49,58,35,0)");
+            g.translate(sx,sy);g.scale(1,.35);g.translate(-sx,-sy);g.fillStyle=shadow;g.fillRect(sx-o.shadow,sy-o.shadow,2*o.shadow,2*o.shadow);
           }finally{g.restore();}
         }
         for(const o of items){
-          let cv,unit,ax,ay;
-          if(o.id==="palm"){cv=window.__merHomeTreePreviewA4b(o.v,0,false,true,true,finish);unit=3.5;ax=240;ay=360;}
-          else if(o.id==="rock"||o.id==="banana"){cv=window.__merVillageGroundSprite(o.id,finish);unit=3;ax=180;ay=180;}
-          else{cv=o.id==="shop"?window.__merVillageShopSprite(false,finish):window.__merVillageBuildingSprite(o.id,false,finish);unit=3;ax=cv.width/2;ay=cv.height/2+o.foot*unit;}
-          if(!cv||!cv.width||!cv.height)throw Error("Modèle absent : "+o.id);
+          const make=()=>{
+            let cv,unit,ax,ay;
+            if(o.id==="palm"){cv=window.__merHomeTreePreviewA4b(o.v,0,false,true,true,finish);unit=3.5;ax=240;ay=360;}
+            else if(o.id==="rock"||o.id==="banana"){cv=window.__merVillageGroundSprite(o.id,finish);unit=3;ax=180;ay=180;}
+            else{cv=o.id==="shop"?window.__merVillageShopSprite(false,finish):window.__merVillageBuildingSprite(o.id,false,finish);unit=3;ax=cv.width/2;ay=cv.height/2+o.foot*unit;}
+            if(!cv||!cv.width||!cv.height)throw Error("Modèle absent : "+o.id);
+            if(finish){const c=cv.getContext("2d"),im=c.getImageData(0,0,cv.width,cv.height);if(light.harmonize(im,profile,.65))c.putImageData(im,0,0);}
+            return {cv,unit,ax,ay};
+          };
+          const key=[o.id,o.v||0,finish,profile].join("|"),item=cache?cache.get(key,make):make(),{cv,unit,ax,ay}=item;
           g.drawImage(cv,o.x-ax/unit,o.y-ay/unit,cv.width/unit,cv.height/unit);
-          // Palm preview can own cached internals, but its returned composite is temporary.
-          cv.width=cv.height=1;
+          if(!cache)cv.width=cv.height=1;
         }
       }finally{g.restore();}
     }
@@ -222,17 +227,22 @@
       const select=add("select","",row);select.setAttribute("aria-label","Bâtiment");select.style.minHeight="44px";
       const labels=[["house0","Maison de pêcheur"],["house1","Maison du village"],["well","Puits"],["bench1","Établi niveau 1"],["bench2","Établi niveau 2"],["bench3","Établi niveau 3"],["shop","Épave-boutique"],["yard","Chantier naval"],["ensemble","Composition · village et nature"]];
       for(const [id,name] of labels){const opt=add("option",name,select);opt.value=id;}
+      const lighting=add("select","",row);lighting.setAttribute("aria-label","Éclairage de la composition");lighting.style.minHeight="44px";for(const [id,p] of Object.entries(window.__merPreviewLighting.profiles)){const option=add("option",p.name,lighting);option.value=id;}lighting.hidden=true;
       const zoom=add("input","",row);zoom.type="range";zoom.min="1";zoom.max="3";zoom.step=".25";zoom.value="1";zoom.setAttribute("aria-label","Zoom bâtiment");
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px";
       const cvs=["Avant · modèle actuel","Après · finition proposée"].map(name=>{const box=add("div","",grid);add("h3",name,box);const cv=add("canvas","",box);cv.width=720;cv.height=600;cv.style.cssText="width:100%;display:block;border-radius:8px;background:#d8d0b4";return cv;});
       const status=add("p","");
       status.setAttribute("role","status");
       const explanation=add("p","");
+      // Two bounded caches, one per side, keep zoom and comparison independent.
+      const caches=[0,1].map(()=>window.__merPreviewLighting.cache(12,o=>{o.cv.width=o.cv.height=1;}));
+      let lastLighting=lighting.value;
       function render(){delete status.dataset.ready;delete status.dataset.error;try{
+        lighting.hidden=select.value!=="ensemble";if(lighting.value!==lastLighting){for(const cache of caches)cache.clear();lastLighting=lighting.value;}
         explanation.textContent=select.value==="ensemble"?"Composition de contrôle : positions illustratives, modèles natifs, échelle commune et même lumière. Ce n’est pas la carte jouable.":"";
         for(let i=0;i<2;i++){
           const cv=cvs[i],g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#d8d0b4";g.fillRect(0,0,cv.width,cv.height);
-          if(select.value==="ensemble"){merVillageComposition(g,cv.width,cv.height,i,Number(zoom.value));continue;}
+          if(select.value==="ensemble"){merVillageComposition(g,cv.width,cv.height,i,Number(zoom.value),lighting.value,caches[i]);continue;}
           const adapter=select.value==="shop"?window.__merVillageShopSprite:window.__merVillageBuildingSprite;
           if(typeof adapter!=="function")throw Error("Adaptateur de rendu natif indisponible : "+select.value);
           const legacy=select.value==="well";
@@ -240,10 +250,10 @@
           const k=Math.min(620/sprite.width,500/sprite.height)*Number(zoom.value);
           g.drawImage(sprite,(cv.width-sprite.width*k)/2,(cv.height-sprite.height*k)/2,sprite.width*k,sprite.height*k);sprite.width=sprite.height=1;
         }
-        status.textContent="Aperçu natif · "+labels.find(x=>x[0]===select.value)[1]+" · "+zoom.value+"×"+(select.value==="well"?" · comparaison historique 3.0.2/3.0.3":" · candidat 3.2");status.dataset.ready="1";
+        status.textContent="Aperçu natif · "+labels.find(x=>x[0]===select.value)[1]+" · "+zoom.value+"×"+(select.value==="well"?" · comparaison historique 3.0.2/3.0.3":" · candidat 3.2");status.dataset.ready="1";if(select.value==="ensemble"){status.dataset.cacheHits=String(caches.reduce((n,c)=>n+c.stats().hits,0));status.dataset.cacheEntries=String(caches.reduce((n,c)=>n+c.stats().entries,0));}else{delete status.dataset.cacheHits;delete status.dataset.cacheEntries;}
       }catch(e){status.dataset.error=e.message;status.textContent="Erreur : "+e.message;console.error(e);}}
-      const close=add("button","Fermer",row);close.style.minHeight="44px";close.onclick=()=>root.remove();
-      select.onchange=zoom.oninput=render;document.body.append(root);render();
+      const close=add("button","Fermer",row);close.style.minHeight="44px";close.onclick=()=>{for(const cache of caches)cache.clear();for(const cv of cvs)cv.width=cv.height=1;root.remove();};
+      select.onchange=zoom.oninput=lighting.onchange=render;document.body.append(root);render();
     }
 
   let ctx = canvas.getContext("2d");

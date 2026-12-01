@@ -58,6 +58,26 @@
         }
         return stats;
       }
+      // Reusable preview light: preserve alpha, dark outlines and antialiased edges.
+      const lightProfiles=Object.freeze({
+        daylight:Object.freeze({name:"Lumière tropicale",dx:7,dy:3,shadow:.29,low:[-2,0,3],high:[4,3,-1]}),
+        evening:Object.freeze({name:"Lumière de fin de journée",dx:13,dy:5,shadow:.35,low:[-5,-3,4],high:[9,4,-4]})
+      });
+      function harmonize(image,profile="daylight",amount=.65){
+        const p=lightProfiles[profile];if(!Object.hasOwn(lightProfiles,profile))throw Error("Éclairage inconnu");
+        const a=image.data,w=image.width,h=image.height,t=bounded(amount,0,1,.65);let changed=0;
+        if(!t)return changed;
+        for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+          const i=(y*w+x)*4;if(a[i+3]<245||a[i-1]<245||a[i+7]<245||a[i-w*4+3]<245||a[i+w*4+3]<245)continue;
+          const l=a[i]*.2126+a[i+1]*.7152+a[i+2]*.0722;
+          const gate=clamp((l-45)/65,0,1)*clamp((248-l)/50,0,1);
+          if(!gate)continue;
+          const mix=clamp((l-65)/135,0,1);let diff=false;
+          for(let k=0;k<3;k++){const next=clamp(Math.round(a[i+k]+(p.low[k]*(1-mix)+p.high[k]*mix)*gate*t),0,255);if(next!==a[i+k])diff=true;a[i+k]=next;}
+          if(diff)changed++;
+        }
+        return changed;
+      }
       const components=Object.freeze([
         {id:"anatomy.stalker",category:"Anatomie",name:"Quadrupède",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"stalker"}},
         {id:"anatomy.shell",category:"Anatomie",name:"Crustacé",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"shell",armor:"shell"}},
@@ -65,7 +85,7 @@
         ...["palm","banana","mangrove","conifer","dragon"].map(id=>({id:"botany."+id,category:"Végétation",name:id,kind:"decor",schema:"mer-botany-concept-1",params:{family:id}})),
         ...["cottage","stilt","shop","ruin","temple"].map(id=>({id:"architecture."+id,category:"Architecture",name:id,kind:"decor",schema:"mer-architecture-concept-1",params:{family:id}}))
       ].map(x=>Object.freeze({...x,params:Object.freeze(x.params)})));
-      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,surfaceProfiles,surfaceFinish,components});
+      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,surfaceProfiles,surfaceFinish,lightProfiles,harmonize,components});
     })();
 
     // Folded, tapered frond geometry; identical anchor and outer extent budget.
@@ -103,4 +123,5 @@
     if(typeof window!=="undefined"){
       window.__merFoldedFrond=merFoldedFrond;
       window.__merConceptBounds=merConceptCore.bounds;
+      window.__merPreviewLighting=Object.freeze({profiles:merConceptCore.lightProfiles,harmonize:merConceptCore.harmonize,cache:merConceptCore.ownedCache});
     }
