@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const source=fs.readFileSync('/tmp/mer-verified/Prototype-3.1.8.html');
+const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+assert.equal(sha(source),'5e5afd9746f09f12a04d070eb85013ae09c1deb5b50282de456f13704452feb2','Verified release bytes changed');
+const html=source.toString('utf8'),anchor='<div class="tBtns"><button id="tPlay"';
+assert.equal(html.split(anchor).length,2);
+const hint='<div id="merBootHint" role="status" style="position:fixed;z-index:99998;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);background:#fff4d7;color:#553b20;border:2px solid #a87b42;padding:12px;border-radius:12px;font:14px/1.4 system-ui,sans-serif;text-align:center"><strong id="merBootHeading">Aperçu HTML : le jeu a besoin de JavaScript.</strong><div id="merBootText">Si les boutons restent inactifs, ouvre la version web dans Safari. Le fichier n\'est pas une application iPhone.</div></div>';
+const watch='<script id="merBootWatch">(function(){var h=document.getElementById("merBootHint"),a=document.getElementById("merBootHeading"),b=document.getElementById("merBootText"),start=Date.now();a.textContent="Chargement du moteur…";b.textContent="Le menu devient actif lorsque le chargement est terminé.";var timer=setInterval(function(){if(window.__merStarted){clearInterval(timer);h.remove();}else if(Date.now()-start>20000){a.textContent="Démarrage incomplet";b.textContent="Ferme cet aperçu et utilise Safari. Si le jeu reste bloqué, transmets le journal ou une capture.";clearInterval(timer);}},250);})();</script>';
+const result=html.replace(anchor,()=>hint+watch+anchor);
+const payload=h=>h.match(/<script\b[^>]*\bid=["']merCode["'][^>]*>(.*?)<\/script>/s)[1];
+assert.equal(payload(result),payload(html),'Engine must remain byte-identical');
+fs.writeFileSync('Prototype-3.1.8-mobile.html',result,{flag:'wx'});
+console.log('Verified original SHA-256',sha(source),'mobile shell SHA-256',sha(result));
