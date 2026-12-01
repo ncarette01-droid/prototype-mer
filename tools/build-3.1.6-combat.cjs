@@ -7,7 +7,8 @@ function walk(n,owner){if(!n||typeof n.type!=='string')return;if(n.type==='Funct
 const parse=s=>acorn.parse(s,{ecmaVersion:'latest',ranges:true});
 walk(parse(source),null);found.sort((a,b)=>a.node.start-b.node.start);
 assert.deepEqual(found.map(f=>f.node.id.name).sort(),names.sort(),'Unexpected native combat declarations');
-assert.ok(found.every(f=>f.owner===found[0].owner),'Combat functions must share a lexical owner');
+// Elemental and naval functions have different lexical owners; insert the pure module into each original owner separately.
+const owners=new Set();
 const moduleAst=parse(moduleSource);assert.deepEqual(moduleAst.body.map(n=>n.id.name).sort(),Object.values(specs).map(s=>s[0]).sort());
 const refs=scope.analyze(moduleAst,{ecmaVersion:2022,sourceType:'script'}).globalScope.through;
 assert.deepEqual([...new Set(refs.map(r=>r.identifier.name))].sort(),['Math'],'Unexpected module free dependency');
@@ -17,7 +18,7 @@ for(const [i,f] of found.entries()){
  const params=n.params.map(p=>p.name);
  assert.deepEqual(m.params.map(p=>p.name),[...params,...deps]);
  assert.equal(moduleSource.slice(m.body.start,m.body.end),source.slice(n.body.start,n.body.end),'Native body changed: '+name);
- patches.push({id:'combat-rule-'+name,before:source.slice(n.start,n.end),after:(i===0?moduleSource+'\n':'')+'function '+name+'('+params.join(', ')+'){return '+newName+'('+[...params,...deps].join(', ')+');}'});
+ patches.push({id:'combat-rule-'+name,before:source.slice(n.start,n.end),after:(!owners.has(f.owner)?(owners.add(f.owner),moduleSource+'\n'):'')+'function '+name+'('+params.join(', ')+'){return '+newName+'('+[...params,...deps].join(', ')+');}'});
 }
 const native=found.map(f=>source.slice(f.node.start,f.node.end)).join('\n');
 const oldCtx={gameTime:0,REEF_CRAB:17,angDiff:(a,b)=>((a-b+Math.PI*3)%(Math.PI*2))-Math.PI};
