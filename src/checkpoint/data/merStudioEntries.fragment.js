@@ -1,4 +1,5 @@
 const merStudioEntries=Object.freeze([
+      ["Rendu","Direction artistique","Références natives et palettes de la bible","artDirection",()=>openArtDirection()],
       ["Personnages","Personnage","Silhouette, coiffures et équipements","equipmentStudio",()=>window.openEquipmentStudio()],
       ["Personnages","Animations","Marche, ralenti et articulations","motionLab",()=>window.openMotionLab()],
       ["Personnages","Bestiaire","Créatures et animations","bestiaryStudio",()=>openBestiaryStudio()],

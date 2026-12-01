@@ -1,0 +1,34 @@
+name: Verify artistic reference library
+on:
+  push:
+    branches:
+      - dev/3.2-art-direction
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
+      - run: node tools/checkpoint.cjs check-edits Prototype-3.1.8.html
+      - run: mkdir -p previews audit /tmp/mer-baseline && cp audit/qa-checkpoint-visual.json /tmp/mer-baseline/visual.json
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 10
+      - run: node tools/qa-art-direction.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html MER_VISUAL_REFERENCE=/tmp/mer-baseline/visual.json node tools/qa-checkpoint-visual.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-2.9.49-gameplay.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: art-direction-candidate
+          path: |
+            Prototype-3.1.8.html
+            audit/qa-art-direction.json
+            previews/art-*.png
+            audit/qa-checkpoint-visual.json
