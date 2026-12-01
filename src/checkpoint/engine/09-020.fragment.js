@@ -245,6 +245,29 @@
         }
       }finally{g.restore();}
     }
+    // Small ambient motion over the frozen candidate scene. No world actors,
+    // collision objects, timers in the game loop, or regeneration of native sprites.
+    function merVillageAmbience(g,w,h,zoom,phase,profile){
+      const k=Math.min(w/720,h/600)*1.65*zoom;
+      g.save();try{
+        g.setTransform(k,0,0,k,w/2,h/2);g.lineCap="round";
+        // Small roadside grass clusters, away from building entrances.
+        for(const [x,y,offset] of [[-156,48,0],[-46,112,1.4],[67,114,2.1],[150,48,3.8]]){
+          const wind=Math.sin(phase*1.35+offset)*1.9;
+          for(let j=-2;j<=2;j++){
+            g.strokeStyle=j%2?"#547e42":"#839d57";g.lineWidth=.85;g.beginPath();g.moveTo(x+j*.8,y);g.quadraticCurveTo(x+j*1.6+wind*.4,y-4,x+j*2+wind,y-7-Math.abs(j)*.4);g.stroke();
+          }
+        }
+        // Two independent fishing-village lanterns with gently moving flame.
+        for(const [x,y,offset] of [[-44,48,0],[64,47,1.6]]){
+          const flicker=.8+.2*Math.sin(phase*3+offset),glow=profile==="evening"?.28:.12;
+          const halo=g.createRadialGradient(x+5,y-14,1,x+5,y-14,10);halo.addColorStop(0,"rgba(255,191,91,"+glow*flicker+")");halo.addColorStop(1,"rgba(255,191,91,0)");g.fillStyle=halo;g.fillRect(x-6,y-25,22,22);
+          g.strokeStyle="#72563b";g.lineWidth=1.8;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-20);g.lineTo(x+5,y-20);g.stroke();
+          g.fillStyle="#593f2b";g.fillRect(x+2,y-18,6,9);g.fillStyle="#e1ae67";g.fillRect(x+3,y-17,4,7);
+          g.fillStyle="#fff0b0";g.beginPath();g.moveTo(x+4,y-11);g.quadraticCurveTo(x+3,y-13,x+5+Math.sin(phase*2+offset)*.65,y-16);g.quadraticCurveTo(x+7,y-13,x+6,y-11);g.closePath();g.fill();
+        }
+      }finally{g.restore();}
+    }
     function openVillageReview(){
       if(document.getElementById("villageReview"))return;
       const root=document.createElement("section");root.id="villageReview";root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#142b36;color:#fff4df;overflow:auto;box-sizing:border-box;padding:16px;padding-bottom:max(24px,env(safe-area-inset-bottom));font:15px system-ui";
@@ -256,6 +279,7 @@
       for(const [id,name] of labels){const opt=add("option",name,select);opt.value=id;}
       const lighting=add("select","",row);lighting.setAttribute("aria-label","Éclairage de la composition");lighting.style.minHeight="44px";for(const [id,p] of Object.entries(window.__merPreviewLighting.profiles)){const option=add("option",p.name,lighting);option.value=id;}lighting.hidden=true;
       const groundLabel=add("label","",row),groundToggle=add("input","",groundLabel);groundToggle.type="checkbox";groundToggle.checked=true;groundToggle.setAttribute("aria-label","Finitions au sol");groundLabel.append(document.createTextNode(" Finitions au sol"));groundLabel.hidden=true;
+      const motionLabel=add("label","",row),motion=add("input","",motionLabel);motion.type="checkbox";motion.setAttribute("aria-label","Ambiance animée");motionLabel.append(document.createTextNode(" Ambiance animée"));motionLabel.hidden=true;
       const zoom=add("input","",row);zoom.type="range";zoom.min="1";zoom.max="3";zoom.step=".25";zoom.value="1";zoom.setAttribute("aria-label","Zoom bâtiment");
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px";
       const cvs=["Avant · modèle actuel","Après · finition proposée"].map(name=>{const box=add("div","",grid);add("h3",name,box);const cv=add("canvas","",box);cv.width=720;cv.height=600;cv.style.cssText="width:100%;display:block;border-radius:8px;background:#d8d0b4";return cv;});
@@ -264,9 +288,19 @@
       const explanation=add("p","");
       // Two bounded caches, one per side, keep zoom and comparison independent.
       const caches=[0,1].map(()=>window.__merPreviewLighting.cache(12,o=>{o.cv.width=o.cv.height=1;}));
-      let lastLighting=lighting.value;
-      function render(){delete status.dataset.ready;delete status.dataset.error;try{
-        lighting.hidden=groundLabel.hidden=select.value!=="ensemble";if(lighting.value!==lastLighting){for(const cache of caches)cache.clear();lastLighting=lighting.value;}
+      let lastLighting=lighting.value,frame=0,lastPaint=-Infinity,started=0;
+      const frozen=document.createElement("canvas");frozen.width=frozen.height=1;
+      function stopMotion(){cancelAnimationFrame(frame);frame=0;lastPaint=-Infinity;frozen.width=frozen.height=1;}
+      function tick(now){
+        frame=0;if(!root.isConnected||!motion.checked||select.value!=="ensemble"||document.hidden){stopMotion();return;}
+        if(now-lastPaint>=1000/15){const c=cvs[1],g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.drawImage(frozen,0,0);merVillageAmbience(g,c.width,c.height,Number(zoom.value),(now-started)/1000,lighting.value);lastPaint=now;status.dataset.motionFrames=String(Number(status.dataset.motionFrames||0)+1);}
+        frame=requestAnimationFrame(tick);
+      }
+      function startMotion(){if(!motion.checked||select.value!=="ensemble"||document.hidden)return;const c=cvs[1];frozen.width=c.width;frozen.height=c.height;frozen.getContext("2d").drawImage(c,0,0);started=performance.now();status.dataset.motionFrames="0";frame=requestAnimationFrame(tick);}
+      function visibility(){if(!document.hidden&&root.isConnected&&motion.checked&&select.value==="ensemble")render();else stopMotion();}
+      document.addEventListener("visibilitychange",visibility);
+      function render(){stopMotion();delete status.dataset.motionFrames;delete status.dataset.ready;delete status.dataset.error;try{
+        lighting.hidden=groundLabel.hidden=motionLabel.hidden=select.value!=="ensemble";if(lighting.value!==lastLighting){for(const cache of caches)cache.clear();lastLighting=lighting.value;}
         explanation.textContent=select.value==="ensemble"?"Composition de contrôle : positions illustratives, modèles natifs, échelle commune et même lumière. Ce n’est pas la carte jouable.":"";
         for(let i=0;i<2;i++){
           const cv=cvs[i],g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#d8d0b4";g.fillRect(0,0,cv.width,cv.height);
@@ -278,10 +312,10 @@
           const k=Math.min(620/sprite.width,500/sprite.height)*Number(zoom.value);
           g.drawImage(sprite,(cv.width-sprite.width*k)/2,(cv.height-sprite.height*k)/2,sprite.width*k,sprite.height*k);sprite.width=sprite.height=1;
         }
-        status.textContent="Aperçu natif · "+labels.find(x=>x[0]===select.value)[1]+" · "+zoom.value+"×"+(select.value==="well"?" · comparaison historique 3.0.2/3.0.3":" · candidat 3.2");status.dataset.ready="1";if(select.value==="ensemble"){status.dataset.cacheHits=String(caches.reduce((n,c)=>n+c.stats().hits,0));status.dataset.cacheEntries=String(caches.reduce((n,c)=>n+c.stats().entries,0));}else{delete status.dataset.cacheHits;delete status.dataset.cacheEntries;}
-      }catch(e){status.dataset.error=e.message;status.textContent="Erreur : "+e.message;console.error(e);}}
-      const close=add("button","Fermer",row);close.style.minHeight="44px";close.onclick=()=>{for(const cache of caches)cache.clear();for(const cv of cvs)cv.width=cv.height=1;root.remove();};
-      select.onchange=zoom.oninput=lighting.onchange=groundToggle.onchange=render;document.body.append(root);render();
+        status.textContent="Aperçu natif · "+labels.find(x=>x[0]===select.value)[1]+" · "+zoom.value+"×"+(select.value==="well"?" · comparaison historique 3.0.2/3.0.3":" · candidat 3.2");status.dataset.ready="1";if(select.value==="ensemble"){status.dataset.cacheHits=String(caches.reduce((n,c)=>n+c.stats().hits,0));status.dataset.cacheEntries=String(caches.reduce((n,c)=>n+c.stats().entries,0));}else{delete status.dataset.cacheHits;delete status.dataset.cacheEntries;}startMotion();
+      }catch(e){stopMotion();status.dataset.error=e.message;status.textContent="Erreur : "+e.message;console.error(e);}}
+      const close=add("button","Fermer",row);close.style.minHeight="44px";close.onclick=()=>{stopMotion();document.removeEventListener("visibilitychange",visibility);for(const cache of caches)cache.clear();for(const cv of cvs)cv.width=cv.height=1;root.remove();};
+      select.onchange=zoom.oninput=lighting.onchange=groundToggle.onchange=motion.onchange=render;document.body.append(root);render();
     }
 
   let ctx = canvas.getContext("2d");
