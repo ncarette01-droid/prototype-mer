@@ -14,7 +14,7 @@ const {chromium,webkit}=require('playwright');
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    const url='http://127.0.0.1:'+server.address().port;
    await page.goto(url+'/?test=1');
-   await page.waitForFunction(()=>typeof window.__merAtlasProbe==='function'&&typeof window.openWorkshopHub==='function',{timeout:45000});
+   await page.waitForFunction(()=>window.__merStarted&&typeof window.__merAtlasProbe==='function'&&typeof window.openWorkshopHub==='function',undefined,{timeout:45000});
    await page.locator('#tWorkshop').evaluate(b=>b.click());await page.waitForSelector('#workshopHub');
    const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
    const cache=await page.evaluate(()=>{const c=window.__merBoundedCache(12,2);c.put('a',1,4);c.put('b',2,4);c.get('a');c.put('c',3,4);return {a:c.get('a'),b:c.get('b')??null,c:c.get('c'),stats:c.stats()};});
@@ -28,7 +28,15 @@ const {chromium,webkit}=require('playwright');
    await lab.getByRole('button',{name:'Fermer',exact:true}).click();
    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
    await page.goto(url+'/?beta=1&test=1');
-   await page.waitForFunction(()=>window.__merLastGameplayPerf?.samples>=10,{timeout:45000});
+   await page.waitForFunction(()=>window.__merStarted&&!window.TITLE_ON,undefined,{timeout:45000});
+   try{
+    await page.waitForFunction(()=>window.__merLastGameplayPerf?.samples>=10,undefined,{timeout:45000});
+   }catch(e){
+    const debug=await page.evaluate(()=>({started:window.__merStarted,title:window.TITLE_ON,hidden:document.hidden,profiler:window.__merPerf48?.snapshot(),lastGameplay:window.__merLastGameplayPerf,workshop:window.__merWorkshopIsOpen?.()}));
+    console.error('Gameplay profiler timeout',name,JSON.stringify(debug),errors);
+    await page.screenshot({path:'previews/2.9.48-performance-timeout-'+name+'.png',fullPage:true}).catch(()=>{});
+    throw e;
+   }
    const perf=await page.evaluate(()=>window.__merLastGameplayPerf);
    assert.ok(perf.fps>0&&perf.cpuFrameMeanMs>=0&&perf.cpuFrameP95Ms>=perf.cpuFrameMeanMs*.5);
    assert.equal(perf.errors,0);assert.deepEqual(errors,[]);
