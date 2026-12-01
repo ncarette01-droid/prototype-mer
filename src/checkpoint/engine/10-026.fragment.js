@@ -2753,6 +2753,40 @@ c.save();for(let j=0;j<48;j++){const a=j*2.399963,rr=is.r*(.82+.09*(.5+.5*Math.s
 
     // Home island surface proposal. Baked beneath paths and native vegetation,
     // only when the isolated comparison clone explicitly requests it.
+    // Art32: thin organic path margins, sampled from the actual path predicate.
+    // These are baked pigment marks only, not props or collision geometry.
+    function merHomePathMargins(c,is,cx,cy){
+      if(!is.home||!is.previewHomeArt)return;
+      const strength=merConceptCore.bounded(is.previewHomeArt,0,1,0),R=merConceptCore.rng(73419);
+      const points=[],dirs=[[1,0],[-1,0],[0,1],[0,-1]],span=is.r*.73;
+      c.save();try{
+        blob(c,is,cx,cy,.77);c.clip();c.lineCap="round";
+        // Grid offsets are deterministic and separate from gameplay RNG.
+        for(let gy=-span;gy<=span;gy+=12)for(let gx=-span;gx<=span;gx+=12){
+          const dx=gx+(R()-.5)*8,dy=gy+(R()-.5)*8;
+          if(points.length>=90||Math.hypot(dx,dy)>span||nearPath(dx,dy)||!homeFree(dx,dy,4))continue;
+          if(Math.hypot(dx-(CAMP.x-HOME.x),dy-(CAMP.y-HOME.y))<75||Math.hypot(dx-(MINE.x-HOME.x),dy-(MINE.y-HOME.y))<66)continue;
+          if(MARKET.stalls.some(st=>Math.hypot(dx-(st.x-HOME.x),dy-(st.y-HOME.y))<54))continue;
+          // Find the direction of the nearest actual trail. Never invent a path.
+          const toward=dirs.find(([u,v])=>nearPath(dx+u*18,dy+v*18));
+          if(!toward||points.some(p=>Math.hypot(dx-p[0],dy-p[1])<10))continue;
+          // Entire small painted patch stays off the known path.
+          if(dirs.some(([u,v])=>nearPath(dx+u*4,dy+v*4)))continue;
+          points.push([dx,dy]);
+          const x=cx+dx,y=cy+dy,a=Math.atan2(toward[1],toward[0]),r=3+R()*1.5;
+          c.save();try{
+            c.translate(x,y);c.rotate(a);c.globalAlpha=strength*.75;
+            const tint=c.createRadialGradient(0,0,.2,0,0,r);
+            tint.addColorStop(0,"rgba(183,153,95,.48)");tint.addColorStop(1,"rgba(183,153,95,0)");c.fillStyle=tint;c.fillRect(-r,-r,r*2,r*2);
+            // Leaf litter and fine exposed root fragments, not raised obstacles.
+            c.strokeStyle="rgba(116,84,48,.48)";c.lineWidth=.55;c.beginPath();c.moveTo(-2.8,-1.3);c.quadraticCurveTo(-.5,-1.8,2.4,.8);c.stroke();
+            c.fillStyle="#a5b56d";c.beginPath();c.ellipse(-1.3,1.3,1.4,.55,-.4,0,Math.PI*2);c.fill();
+            c.fillStyle="#728b4c";c.beginPath();c.ellipse(.9,-1.5,1.25,.5,.5,0,Math.PI*2);c.fill();
+          }finally{c.restore();}
+        }
+      }finally{c.restore();}
+      if(new URLSearchParams(location.search).get("test")==="1")window.__merPathMarginAudit={count:points.length,clear:points.every(([x,y])=>!nearPath(x,y)&&dirs.every(([u,v])=>!nearPath(x+u*4,y+v*4)))};
+    }
     function merHomeArtFinish(c,is,cx,cy,zone){
       if(!is.home||!is.previewHomeArt)return;
       const strength=is.previewHomeArt;

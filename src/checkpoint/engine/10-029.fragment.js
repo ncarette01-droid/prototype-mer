@@ -457,7 +457,7 @@
           homeJungle(c, is, cx, cy);
         }
         yield;
-        if (is.home) homeRelief(c, is, cx, cy);
+        if (is.home) {homeRelief(c, is, cx, cy);merHomePathMargins(c,is,cx,cy);}
         yield;
         for (let i = 0; i < N(40) + 1; i++) {
           const a = r2() * Math.PI * 2,
