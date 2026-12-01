@@ -300,6 +300,8 @@
       }c.restore();
     }
     function* islandBuildSteps(is,preview=null) {
+      // Apply only to the actual home island in explicit review mode. Atelier clones keep their own settings.
+      if(!preview&&is.home&&window.__merLiveArtPreview)is.previewHomeArt=.65;
       const pad = is.r * 0.9,
         size = Math.ceil((is.r * 1.25 + pad) * 2);
       const SPR = Math.min(devicePixelRatio || 1, 2); // Toutes les îles plafonnées à ×2 (île de départ : ~23 Mo au lieu de ~52 Mo)

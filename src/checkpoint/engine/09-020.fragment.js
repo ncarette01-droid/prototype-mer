@@ -2,7 +2,10 @@
 
 // Morceau du jeu : son texte est relu par le chargeur et exécuté avec les autres, dans le même espace.
 (window.__P = window.__P || []).push(function () {
-  const lab08Storage = (storage) => {const prefix="prototype-lab08:";return {getItem:k=>storage.getItem(prefix+k),setItem:(k,v)=>storage.setItem(prefix+k,v),removeItem:k=>storage.removeItem(prefix+k),get length(){return Object.keys(storage).filter(k=>k.startsWith(prefix)).length},key:i=>Object.keys(storage).filter(k=>k.startsWith(prefix))[i]?.slice(prefix.length)??null};};
+  // Explicit playable art candidate; never use the normal progress namespace.
+  const merLiveArtPreview=new URLSearchParams(location.search).get("art-preview")==="1";
+  window.__merLiveArtPreview=merLiveArtPreview;
+  const lab08Storage = (storage) => {const prefix=merLiveArtPreview?"prototype-art-preview-32:":"prototype-lab08:";return {getItem:k=>storage.getItem(prefix+k),setItem:(k,v)=>storage.setItem(prefix+k,v),removeItem:k=>storage.removeItem(prefix+k),get length(){return Object.keys(storage).filter(k=>k.startsWith(prefix)).length},key:i=>Object.keys(storage).filter(k=>k.startsWith(prefix))[i]?.slice(prefix.length)??null};};
   const lab08LocalStorage=lab08Storage(window.localStorage),lab08SessionStorage=lab08Storage(window.sessionStorage);
   const canvas = document.getElementById("c");
     // Adaptive resolution: measure foreground play, not hidden tabs or menu throttling.

@@ -1475,7 +1475,7 @@
           ctx.scale(k, k);
           merA4bDrawTrunk(ctx,v,j,false,tr.home);
           ctx.translate(stBend(v, j), -(j ? 50 : 40));
-          merA4bDrawCanopy(ctx,v,j,season()===2,false,tr.home);
+          if(tr.home&&window.__merLiveArtPreview)ctx.drawImage(merA4bCanopy(v,j,season()===2,false,1),-56,-52,112,104);else merA4bDrawCanopy(ctx,v,j,season()===2,false,tr.home);
           ctx.restore();
         }
         return;
@@ -1551,7 +1551,7 @@
       ctx.translate(bx, -H);
       ctx.rotate(merA4TreeWind(sw,ph,tr.home));
       ctx.globalAlpha *= fade;
-      merA4bDrawCanopy(ctx,v,j,season()===2,!!ancien,tr.home);
+      if(tr.home&&window.__merLiveArtPreview)ctx.drawImage(merA4bCanopy(v,j,season()===2,!!ancien,1),-56,-52,112,104);else merA4bDrawCanopy(ctx,v,j,season()===2,!!ancien,tr.home);
       // (plus de halo cuivré autour des arbres anciens : seules les gouttes de résine les signalent)
       if (gT >= 1) {
         const g = treeGrow(tr);
