@@ -3245,7 +3245,7 @@ c.fillStyle="#3d3c3e";
         c.scale(lo, lo);
         return [cv, c];
       };
-      const col = "#0b0807";
+      const wild=!!window.__merLiveArtPreview&&isMainMine(),col=wild?"#233530":"#0b0807";
       // bande du haut : stalactites
       const [top, ct] = mk(420, 110);
       ct.fillStyle = col;
@@ -3281,6 +3281,11 @@ c.fillStyle="#3d3c3e";
         cb.ellipse(x, 40, w, h, 0, Math.PI, 0);
         cb.fill();
       }
+      if(wild){
+        // Decorative roots in the existing bounded foreground atlas; no new per-frame canvases.
+        ct.lineCap="round";
+        for(let x=22;x<420;x+=59){const len=16+9*Math.sin(x*.31);ct.beginPath();ct.moveTo(x,1);ct.bezierCurveTo(x-3,9,x+5,len*.7,x+2,len);ct.strokeStyle="#47523b";ct.lineWidth=2;ct.stroke();ct.strokeStyle="#70815a";ct.lineWidth=.55;ct.stroke();}
+      }
       mine.fg = { top, side, bot };
     }
     function drawMineForeground(c) {
@@ -3289,7 +3294,7 @@ c.fillStyle="#3d3c3e";
         par = 1.45;
       c.save();
       c.imageSmoothingEnabled = true;
-      c.globalAlpha = 0.92;
+      c.globalAlpha = window.__merLiveArtPreview&&isMainMine() ? .58 : .92;
       const tw = 420,
         ox = -(((cam.x * par) % tw) + tw) % tw;
       for (let x = ox; x < W; x += tw) c.drawImage(F.top, x, -4 + Math.sin(cam.y * 0.004) * 3, tw, 110);
@@ -3305,7 +3310,7 @@ c.fillStyle="#3d3c3e";
         c.restore();
       }
       const bx = -(((cam.x * par * 1.1) % tw) + tw) % tw;
-      c.globalAlpha = 0.85;
+      c.globalAlpha = window.__merLiveArtPreview&&isMainMine() ? .54 : .85;
       for (let x = bx; x < W; x += tw) c.drawImage(F.bot, x, H - 30, tw, 40);
       c.restore();
     }

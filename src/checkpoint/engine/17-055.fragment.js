@@ -2172,7 +2172,7 @@
       for (const o of mine.scenery.overhangs) {
         if (Math.abs(o.x - cam.x) > W * 0.6 + 18 || Math.abs(o.y - cam.y) > H * 0.65 + 20) continue;
         const { x, y, h, w } = o;
-        c.globalAlpha = Math.abs(foot.x - x) < w + 9 && foot.y > y - 2 && foot.y < y + h + 5 ? 0.23 : 1;
+        c.globalAlpha = window.__merLiveArtPreview&&isMainMine()?merCaveFrontAlpha(o,foot.x,foot.y):(Math.abs(foot.x - x) < w + 9 && foot.y > y - 2 && foot.y < y + h + 5 ? 0.23 : 1);
         fillMineShape(
           c,
           [
@@ -3487,6 +3487,36 @@
       return floor<=4?["strata","roots","seep","fungi"][(x+y*3)%4]:["strata","crystal","ruin"][(x+y*3)%3];
     }
     window.__merCaveMotif=merCaveMotif;
+    // Wide rock ledges unify contiguous wall cells. Each run is entirely solid,
+    // with an open floor beneath it; the silhouette is painted, never registered.
+    function merCaveLedges(c,g,T,floor,ent){
+      const rows=g.length,cols=g[0].length,placed=[];
+      const valid=(x,y)=>g[y]?.[x]!==0&&g[y+1]?.[x]===0&&Math.hypot(x-ent.x,y-ent.y)>3&&!sortieProche(x,y,1.5);
+      for(let y=1;y<rows-1;y++)for(let x=1;x<cols-3;x++){
+        if(placed.length>=24)break;
+        if(![0,1,2].every(j=>valid(x+j,y))||(x*17+y*23+floor*7)%7>2)continue;
+        if(placed.some(p=>p.y===y&&Math.abs(p.x-x)<4))continue;
+        const X=x*T,Y=y*T,w=T*3,h=T,room=(mine.map.rooms||[]).find(r=>x+1>=r.x0-1&&x+1<=r.x1+1&&y>=r.y0-1&&y<=r.y1+1),id=merCaveMotifForTheme(room?.theme,floor,x,y);
+        c.save();try{
+          c.beginPath();c.rect(X+.6,Y+.6,w-1.2,h-1.2);c.clip();c.translate(X,Y);
+          const shade=c.createLinearGradient(0,0,w*.35,h);shade.addColorStop(0,"rgba(170,170,143,.62)");shade.addColorStop(.52,"rgba(91,115,98,.68)");shade.addColorStop(1,"rgba(34,52,47,.68)");
+          c.beginPath();c.moveTo(0,h*.72);c.bezierCurveTo(w*.08,h*.38,w*.16,h*.26,w*.27,h*.32);c.bezierCurveTo(w*.39,h*.03,w*.48,h*.08,w*.59,h*.28);c.bezierCurveTo(w*.76,h*.16,w*.88,h*.35,w,h*.65);c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fillStyle=shade;c.fill();
+          for(let j=0;j<3;j++){
+            const v=h*(.43+j*.15);
+            c.beginPath();c.moveTo(0,v+2);c.bezierCurveTo(w*.22,v-3,w*.42,v-5,w*.61,v-1);c.quadraticCurveTo(w*.83,v+3,w,v+2);c.strokeStyle=j===0?"rgba(213,215,179,.37)":"rgba(32,46,41,.37)";c.lineWidth=j===0?1.1:.7;c.stroke();
+          }
+          if(id==="roots"||id==="fungi"){for(let j=0;j<5;j++){const a=w*(.12+j*.18);c.beginPath();c.moveTo(a,h*.3);c.bezierCurveTo(a-4,h*.52,a+3,h*.75,a+1,h*.95);c.strokeStyle=j%2?"#7d6a47":"#53654b";c.lineWidth=1.5;c.stroke();}}
+          if(id==="seep"){const a=w*.58;const wet=c.createLinearGradient(a-4,0,a+4,0);wet.addColorStop(0,"rgba(112,180,167,0)");wet.addColorStop(.5,"rgba(173,222,210,.56)");wet.addColorStop(1,"rgba(112,180,167,0)");c.fillStyle=wet;c.fillRect(a-4,h*.25,8,h*.74);}
+        }finally{c.restore();}
+        placed.push({x,y,id});
+      }
+      return {count:placed.length,solid:placed.every(p=>[0,1,2].every(j=>valid(p.x+j,p.y))),types:placed.map(p=>p.id)};
+    }
+    function merCaveFrontAlpha(o,x,y){
+      const d=Math.max(Math.abs(x-o.x)/(o.w+12),Math.abs(y-(o.y+o.h*.45))/(o.h*.55+12));
+      const t=Math.max(0,Math.min(1,(d-.65)/.55));return .22+.78*t*t*(3-2*t);
+    }
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merCaveFrontAlpha=merCaveFrontAlpha;
     function merWildMineSurface(c,g,T,floor,ent){
       const rows=g.length,cols=g[0].length,shallow=floor<=4,counts={walls:0,roots:0,wet:0,motifs:0,themes:{}};
       const h=(x,y,n=0)=>{const a=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return a-Math.floor(a);};
