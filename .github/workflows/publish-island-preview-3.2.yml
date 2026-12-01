@@ -1,0 +1,38 @@
+name: Publish tested 3.2 playable island review
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-island-preview-3.2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: art-direction-candidate
+          run-id: 46745870638
+          github-token: ${{ github.token }}
+          path: /tmp/mer-candidate
+      - name: Publish verified playable candidate and actual screenshots
+        run: |
+          set -eu
+          test -s /tmp/mer-candidate/Prototype-3.1.8.html
+          cp /tmp/mer-candidate/Prototype-3.1.8.html Prototype-3.2-Ile-Test.html
+          mkdir -p previews/3.2-island-review
+          cp /tmp/mer-candidate/previews/home-art-*.png previews/3.2-island-review/
+          cp /tmp/mer-candidate/audit/qa-home-art-finish.json previews/3.2-island-review/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Prototype-3.2-Ile-Test.html previews/3.2-island-review
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified isolated 3.2 playable island and visual review"
+            git pull --rebase origin main
+            git push origin main
+          fi
