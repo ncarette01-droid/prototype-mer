@@ -1,6 +1,8 @@
 'use strict';
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict'),{chromium,webkit}=require('playwright');
-const html=fs.readFileSync('Prototype-3.0.8.html'),report=[];
+const target=process.env.MER_TEST_HTML||'Prototype-3.0.8.html',version=require('node:path').basename(target).match(/^Prototype-(\d+\.\d+\.\d+(?:\.\d+)?)\.html$/)?.[1];
+assert.ok(version,'Expected versioned prototype');
+const html=fs.readFileSync(target),report=[];
 (async()=>{
 const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 fs.mkdirSync('audit',{recursive:true});fs.mkdirSync('previews',{recursive:true});
@@ -18,7 +20,7 @@ const prev=await page.evaluate(()=>window.__merWorldDepthStats().frames);
 await page.waitForFunction(n=>window.__merWorldDepthStats().frames>=n+3,prev,{timeout:20000});
 }
 const stats=await page.evaluate(()=>window.__merWorldDepthStats());assert.ok(stats.nonempty>0,'No foreground frames exercised');assert.equal(stats.mismatches,0);assert.equal(await page.evaluate(()=>window.__merPerf48.snapshot().errors),0);
-await page.screenshot({path:'previews/3.0.8-world-depth-'+name+'.png'});
+await page.screenshot({path:'previews/'+version+'-world-depth-'+name+'.png'});
 await page.goto(url+'/?test=1');await page.waitForFunction(()=>window.__test&&window.__merStarted);
 await page.locator('#tWorkshop').click();await page.locator('#workshopHub').waitFor();
 const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
@@ -26,6 +28,6 @@ const monsters=await page.evaluate(()=>window.__merMineStudio().filter(e=>['mine
 assert.equal(monsters.length,5);assert.ok(monsters.every(m=>m.pixels>0),JSON.stringify(monsters));assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);assert.deepEqual(errors,[]);
 report.push({browser:name,stats,monsters,saveUnchanged:true});
 }finally{await browser.close();}
-}}finally{server.close();fs.writeFileSync('audit/qa-3.0.8-world-depth.json',JSON.stringify(report,null,2));}
+}}finally{server.close();fs.writeFileSync('audit/qa-'+version+'-world-depth.json',JSON.stringify(report,null,2));}
 assert.equal(report.length,2);console.log(JSON.stringify(report,null,2));
 })().catch(e=>{console.error(e);process.exitCode=1;});

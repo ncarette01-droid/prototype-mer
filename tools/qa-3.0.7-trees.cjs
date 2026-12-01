@@ -1,7 +1,9 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),http=require('node:http');
 const {chromium,webkit}=require('playwright');
-const target=process.env.MER_TEST_HTML||'Prototype-3.0.7.html',html=fs.readFileSync(target),report=[];
+const target=process.env.MER_TEST_HTML||'Prototype-3.0.7.html',version=require('node:path').basename(target).match(/^Prototype-(\d+\.\d+\.\d+(?:\.\d+)?)\.html$/)?.[1];
+assert.ok(version,'Expected versioned prototype');
+const html=fs.readFileSync(target),report=[];
 (async()=>{
  const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));fs.mkdirSync('audit',{recursive:true});fs.mkdirSync('previews',{recursive:true});
  try{for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
@@ -17,7 +19,7 @@ const target=process.env.MER_TEST_HTML||'Prototype-3.0.7.html',html=fs.readFileS
      for(const row of bounds)for(const part of ['trunk','canopy']){assert.ok(row[part].nonempty&&row[part].margin>=3,'Clipped '+part+': '+JSON.stringify(row));}
      await page.getByRole('button',{name:/^Arbres/}).click();const lab=page.locator('#homeTreeReview'),select=lab.getByRole('combobox',{name:'Arbre'});
      for(let i=0;i<4;i++){await select.selectOption(String(i));await page.waitForFunction(()=>document.querySelector('#homeTreeReview [data-ready="1"],#homeTreeReview [data-error]'));assert.equal(await lab.getByRole('status').getAttribute('data-error'),null);
-      if(dpr===2)await page.screenshot({path:'previews/3.0.7-tree-'+i+'-'+name+'.png',fullPage:true});
+      if(dpr===2)await page.screenshot({path:'previews/'+version+'-tree-'+i+'-'+name+'.png',fullPage:true});
      }
      await lab.getByRole('slider',{name:'Zoom arbre'}).evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
      assert.equal(await lab.locator('canvas').first().evaluate(c=>c.style.width),'200%');
@@ -27,13 +29,13 @@ const target=process.env.MER_TEST_HTML||'Prototype-3.0.7.html',html=fs.readFileS
        await page.goto(url+'/?beta=1&test=1');await page.waitForFunction(()=>window.__test&&window.__merStarted&&!window.TITLE_ON);
        await page.evaluate(()=>{const t=window.__test;t.disembark(t.islands.find(i=>i.home));});
        await page.waitForFunction(()=>{const h=window.__test.islands.find(i=>i.home);return h.trees?.length>0;},undefined,{timeout:45000});
-       await page.screenshot({path:'previews/3.0.7-home-game-'+name+'.png'});
+       await page.screenshot({path:'previews/'+version+'-home-game-'+name+'.png'});
        assert.equal(await page.evaluate(()=>window.__merPerf48.snapshot().errors),0);
      }
      assert.deepEqual(errors,[]);report.push({browser:name,dpr,bounds,offHome:same,saveUnchanged:true,errors});
     }finally{await page.close();}
    }
   }finally{await browser.close();}
- }}finally{server.close();fs.writeFileSync('audit/qa-3.0.7-trees.json',JSON.stringify(report,null,2));}
+ }}finally{server.close();fs.writeFileSync('audit/qa-'+version+'-trees.json',JSON.stringify(report,null,2));}
  console.log(JSON.stringify(report.map(r=>({browser:r.browser,dpr:r.dpr,combinations:r.bounds.length,minMargin:Math.min(...r.bounds.flatMap(b=>[b.trunk.margin,b.canopy.margin])),offHome:r.offHome})),null,2));
 })().catch(e=>{console.error(e);process.exitCode=1;});

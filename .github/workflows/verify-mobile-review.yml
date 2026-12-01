@@ -41,11 +41,15 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: node tools/qa-3.0.11-mobile.cjs
         if: success() || failure()
-      - run: node tools/qa-3.0.8-world-depth.cjs
+      - run: MER_TEST_HTML=Prototype-3.0.11.html node tools/qa-3.0.8-world-depth.cjs
         if: success() || failure()
-      - run: node tools/qa-3.0.7-depth.cjs
+      - run: MER_TEST_HTML=Prototype-3.0.11.html node tools/qa-3.0.7-depth.cjs
         if: success() || failure()
-      - run: node tools/qa-3.0.7-trees.cjs
+      - run: MER_TEST_HTML=Prototype-3.0.11.html node tools/qa-3.0.7-trees.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.11.html node tools/qa-2.9.49-gameplay.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.11.html MER_EXPECTED_VERSION=3.0.11 node tools/qa-2.9.49-workshops.cjs
         if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.11.html node tools/qa-3.0.7-dynamic-bounds.cjs
         if: success() || failure()
@@ -65,10 +69,17 @@ jobs:
         if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.6.html MER_EXPECTED_VERSION=3.0.6 node tools/qa-2.9.49-workshops.cjs
         if: success() || failure()
-      - run: MER_TEST_HTML=Prototype-3.0.11.html node tools/qa-2.9.49-gameplay.cjs
-        if: success() || failure()
-      - run: MER_TEST_HTML=Prototype-3.0.11.html MER_EXPECTED_VERSION=3.0.11 node tools/qa-2.9.49-workshops.cjs
-        if: success() || failure()
+      - name: Archive verified candidate only after all checks pass
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-prototype-3.0.11
+          path: |
+            Prototype-3.0.11.html
+            audit/build-3.0.11.json
+            audit/qa-3.0.11*.json
+            previews/3.0.11*.png
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,6 +88,7 @@ jobs:
             Prototype-3.0.11.html
             audit/build-3.0.11.json
             audit/qa-3.0.11*.json
+            previews/3.0.11*.png
             Prototype-3.0.10.html
             audit/build-3.0.10.json
             audit/qa-3.0.10*.json

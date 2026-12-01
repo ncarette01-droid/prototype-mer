@@ -1,6 +1,8 @@
 'use strict';
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict'),{chromium,webkit}=require('playwright');
-const html=fs.readFileSync('Prototype-3.0.7.html'),report=[];
+const target=process.env.MER_TEST_HTML||'Prototype-3.0.7.html',version=require('node:path').basename(target).match(/^Prototype-(\d+\.\d+\.\d+(?:\.\d+)?)\.html$/)?.[1];
+assert.ok(version,'Expected versioned prototype');
+const html=fs.readFileSync(target),report=[];
 (async()=>{
 const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 fs.mkdirSync('audit',{recursive:true});fs.mkdirSync('previews',{recursive:true});
@@ -23,7 +25,7 @@ assert.equal(orders[1].indexOf('villageois')<orders[1].indexOf('arbre'),y<200);
 assert.ok(orders[1].indexOf('ombre-arbre')<orders[1].indexOf('arbre'));
 const images=await lab.locator('canvas').evaluateAll(cs=>cs.map(c=>c.toDataURL()));
 if(y>=200)assert.equal(images[0],images[1]);
-if(y===170&&dpr===2)await page.screenshot({path:'previews/3.0.7-depth-'+name+'.png',fullPage:true});
+if(y===170&&dpr===2)await page.screenshot({path:'previews/'+version+'-depth-'+name+'.png',fullPage:true});
 frames.push({y,orders,different:images[0]!==images[1]});
 }
 assert.ok(frames.some(f=>f.y<200&&f.different),'Native drawings must visibly overlap for at least one position');
@@ -32,6 +34,6 @@ assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage)
 report.push({name,dpr,frames,saveUnchanged:true});
 }finally{await page.close();}
 }}finally{await browser.close();}
-}}finally{server.close();fs.writeFileSync('audit/qa-3.0.7-depth.json',JSON.stringify(report,null,2));}
+}}finally{server.close();fs.writeFileSync('audit/qa-'+version+'-depth.json',JSON.stringify(report,null,2));}
 assert.equal(report.length,6);console.log('Native depth review passed on both browsers and three DPRs');
 })().catch(e=>{console.error(e);process.exitCode=1;});
