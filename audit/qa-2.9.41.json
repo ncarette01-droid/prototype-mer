@@ -1,0 +1,10 @@
+[
+  {
+    "browser": "chromium",
+    "error": "Error: Zoom HD non restauré {\"island\":0,\"zoom\":5,\"resolution\":480,\"renderMs\":27,\"quality\":\"interactive\"}"
+  },
+  {
+    "browser": "webkit",
+    "error": "Error: localStorage changed during inspection"
+  }
+]

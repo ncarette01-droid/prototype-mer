@@ -1,0 +1,33 @@
+{
+  "base": "2.9.39",
+  "version": "2.9.41",
+  "baseSHA256": "d1a9b9533216b025b6af55bc7184e8cfb5aeaa64e4270d7fe1fd76e61721f75d",
+  "patches": [
+    "    function paintIslandLandmark(c,is,cx,cy,kind){\n      if(islandPreviewLegacy|",
+    "      }else{\n        // A shallow spring with rock ledge and water trickle, kept",
+    "    function* islandBuildSteps(is,preview=null) {",
+    "      enrichIslandCoast(c,is,cx,cy,kind);",
+    "Avant · 2.9.37",
+    "Après · 2.9.39",
+    "Décors distinctifs · rendu recalculé à ",
+    "    function openWorkshopHub(){",
+    "      entry(\"Retour\",\"Revenir au menu principal\",()=>root.remove());",
+    "let zoom=1,px=0,py=0,ready=false,dirty=false,frame=0,lastLandmark=null;",
+    "      const status=document.createElement(\"p\");root.append(status);\n      const ",
+    "button(\"Fermer\",()=>{cancelAnimationFrame(frame);root.remove();},dock);",
+    "try{clamp();const is=islands[Number(select.value)],res=Math.min(1440,Math.max(84",
+    "ready=true;status.dataset.ready=\"1\";status.textContent=is.b===0?\"Inspection HD ·",
+    "function schedule(){dirty=true;if(!frame)frame=requestAnimationFrame(refresh);}",
+    "function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule();}",
+    "          clamp();schedule();\n        });",
+    "      document.body.append(root);refresh();"
+  ],
+  "warnings": [],
+  "outputSHA256": "82697f1dd4d336a94678fb6aaf781ad9560cda4fd02ab447cb231a8d67982345",
+  "sourceBytes": 3190964,
+  "bundleBytes": 1311801,
+  "syntax": "pass",
+  "roundtrip": "pass",
+  "module": "src/studio/asset-library.js",
+  "historicalReference": "Archived 2.9.39 landmark function plus unchanged shared renderer; not a whole historical runtime"
+}
