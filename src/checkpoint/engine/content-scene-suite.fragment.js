@@ -18,8 +18,8 @@
           return {id:r.id,name:String(r.name||"Concept").slice(0,100),descriptor:desc,kind:schemas[desc.schema],status:["candidate","review","approved"].includes(r.status)?r.status:"candidate",version:Math.max(1,Math.min(99999,Math.floor(Number(r.version)||1))),image:imageValue(r.image),history};
         });
       }
-      function load(){try{const raw=localStorage.getItem(key);return raw?validate(JSON.parse(raw)):[];}catch(e){throw Error("Lecture bibliothèque impossible : "+e.message);}}
-      function save(rows){const data=JSON.stringify(validate(rows));if(data.length>3000000)throw Error("Bibliothèque trop volumineuse : exporte ou retire des concepts");localStorage.setItem(key,data);}
+      function load(){try{const raw=window.localStorage.getItem(key);return raw?validate(JSON.parse(raw)):[];}catch(e){throw Error("Lecture bibliothèque impossible : "+e.message);}}
+      function save(rows){const data=JSON.stringify(validate(rows));if(data.length>3000000)throw Error("Bibliothèque trop volumineuse : exporte ou retire des concepts");window.localStorage.setItem(key,data);}
       function create(rows,descriptor,name,image=null){const d=clean(descriptor);if(rows.length>=limit)throw Error("Limite de 48 créations atteinte");let n=1;while(rows.some(r=>r.id==="c"+n.toString(36)))n++;return {id:"c"+n.toString(36),name:String(name||d.schema).slice(0,100),descriptor:d,kind:schemas[d.schema],status:"candidate",version:1,image:imageValue(image),history:[]};}
       return Object.freeze({key,limit,clean,validate,load,save,create});
     })();

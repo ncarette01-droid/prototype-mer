@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root='src/checkpoint/engine/',read=n=>fs.readFileSync(root+n+'.fragment.js','utf8');
-const storage=new Map(),ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
+const storage=new Map(),ctx=vm.createContext({window:{localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}}});
 vm.runInContext(read('concept-core')+'\n'+read('content-scene-suite'),ctx);
 const core=vm.runInContext('merConceptCore',ctx),lib=vm.runInContext('merConceptLibrary',ctx);
 assert.equal(core.components.length,13);assert.equal(core.shade('#abcdef',1),'#abcdef');assert.equal(core.rng(123)(),core.rng(123)());
