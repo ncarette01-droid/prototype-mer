@@ -67,3 +67,38 @@
       ].map(x=>Object.freeze({...x,params:Object.freeze(x.params)})));
       return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,surfaceProfiles,surfaceFinish,components});
     })();
+
+    // Folded, tapered frond geometry; identical anchor and outer extent budget.
+    // Preview only, independent of the live tree cache keys.
+    function merFoldedFrond(g,L,bend,wide,species,mid,dark,light,strength){
+      const curve=u=>bend*u*u-(3.5*strength)*Math.sin(Math.PI*u);
+      const width=u=>wide*Math.pow(Math.sin(Math.PI*u),.8);
+      const edge=(u,side)=>[L*u,curve(u)+side*width(u)];
+      function ribbon(side){
+        g.beginPath();g.moveTo(0,0);
+        for(let i=1;i<=16;i++)g.lineTo(...edge(i/16,side));
+        for(let i=16;i>=0;i--)g.lineTo(L*i/16,curve(i/16));g.closePath();
+        g.fillStyle=merConceptCore.gradient(g,0,-wide,L*.5,wide,side<0?light:mid,1.08,.48,.68);g.fill();
+      }
+      if(species===0){
+        ribbon(-1);ribbon(1);
+        for(let i=1;i<8;i++){const u=i/9,x=L*u,y=curve(u),tip=Math.min(.98,u+.11);for(const side of [-1,1]){
+          const [tx,ty]=edge(tip,side);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+(tx-x)*.6,y+(ty-y)*.35,tx,ty);g.strokeStyle=side<0?"rgba(232,239,178,.32)":"rgba(32,77,43,.38)";g.lineWidth=.35;g.stroke();
+        }}
+      }else{
+        for(let k=1;k<=10;k++){const u=k/11,x=L*u,y=curve(u),tip=Math.min(1,u+.17),tx=L*tip,w=width(u);
+          for(const side of [-1,1]){
+            const ty=curve(tip)+side*w*(side<0?.85:.78);
+            g.fillStyle=merConceptCore.gradient(g,x,y,tx,ty,side<0?light:mid,.78,.45,1.06);
+            g.beginPath();g.moveTo(x-.6,y);g.quadraticCurveTo(x+2.6,y+side*w*.7,tx,ty);g.quadraticCurveTo(x+2,y+side*1.1,x-.6,y);g.fill();
+          }
+        }
+        g.fillStyle=mid;g.beginPath();g.moveTo(L*.81,curve(.81));g.quadraticCurveTo(L*.93,curve(.91)-1.4,L,bend);g.quadraticCurveTo(L*.94,curve(.94)+1.2,L*.81,curve(.81));g.fill();
+      }
+      g.strokeStyle=dark;g.lineWidth=.95;g.lineCap="round";g.beginPath();g.moveTo(0,0);for(let i=1;i<=20;i++)g.lineTo(L*i/20,curve(i/20));g.stroke();
+      g.strokeStyle=light;g.lineWidth=.43;g.stroke();
+    }
+
+    // Native preview bridge: callers live in distinct engine scopes.
+    window.__merFoldedFrond=merFoldedFrond;
+    window.__merConceptBounds=merConceptCore.bounds;
