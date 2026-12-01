@@ -1,0 +1,19 @@
+{
+  "base": "2.9.41",
+  "version": "2.9.42",
+  "patches": [
+    "    function openWorkshopHub(){",
+    "      entry(\"Diagnostic\",\"Résolution, temps de rendu et état du moteur\",()=>openWorkshopDiagnostics(",
+    "  function saveGame() {\n    if (resetting) return;",
+    "    function loop(now) {\n      const cov =",
+    "function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule(true);}",
+    "const end=e=>{fingers.delete(e.pointerId);cv.style.cursor=\"grab\";};",
+    "range.oninput=()=>setZoom(Number(range.value));",
+    "    function drawSideMonster(c, s, x, y, scale, flash, profile = SEA_MONSTER_TYPES[s.type].profile) ",
+    "    function paintMineCreature(c, m) {",
+    "      const D = mine.map.dungeon;\n      if (!D || D.creature !== m.k) return false;"
+  ],
+  "syntax": "pass",
+  "roundtrip": "pass",
+  "sha256": "4ff6cab675a456d491636748488638dc0d73a43c90c40cda5f47a79a7a6c594b"
+}

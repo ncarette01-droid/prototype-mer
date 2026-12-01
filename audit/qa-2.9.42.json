@@ -1,0 +1,30 @@
+[
+  {
+    "browser": "chromium",
+    "assets": 12,
+    "creatures": 49,
+    "stats": {
+      "island": 0,
+      "zoom": 5,
+      "resolution": 840,
+      "renderMs": 45,
+      "quality": "HD"
+    },
+    "saveUnchanged": true,
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "assets": 12,
+    "creatures": 49,
+    "stats": {
+      "island": 0,
+      "zoom": 5,
+      "resolution": 840,
+      "renderMs": 53,
+      "quality": "HD"
+    },
+    "saveUnchanged": true,
+    "errors": []
+  }
+]
