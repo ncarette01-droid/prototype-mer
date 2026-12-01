@@ -1,0 +1,44 @@
+const fs=require('fs'),z=require('zlib'),vm=require('vm'),crypto=require('crypto');
+const base='2.9.39',version='2.9.41';
+const h=fs.readFileSync('Prototype-'+base+'.html','utf8'),m=h.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+if(!m)throw Error('Packed source not found');
+const source=z.gunzipSync(Buffer.from(m[1],'base64')).toString();
+let t=source;
+const log={base,version,baseSHA256:crypto.createHash('sha256').update(source).digest('hex'),patches:[],warnings:[]};
+function rep(a,b,n=1){const found=t.split(a).length-1;if(found!==n)throw Error('Anchor: '+a.slice(0,120)+' found '+found+' expected '+n);t=t.split(a).join(b);log.patches.push(a.slice(0,80));}
+// Import the exact previous waterfall and coast drawing patches without depending on an unpublished HTML.
+const previous=fs.readFileSync('tools/build-2.9.40.cjs','utf8');
+const spring=previous.match(/rep\('      }else\{\\n        \/\/ A shallow spring with rock ledge and water trickle, kept passable\.',("(?:\\.|[^"\\])*")\+'      }else\{\\n        \/\/ A shallow spring with rock ledge and water trickle, kept passable\.'\);/);
+const beach=previous.match(/rep\('    function\* islandBuildSteps\(is,preview=null\) \{',("(?:\\.|[^"\\])*")\+'    function\* islandBuildSteps\(is,preview=null\) \{'\);/);
+if(!spring||!beach)throw Error('Previous drawing patches not found');
+const landmarkStart=source.indexOf('    function paintIslandLandmark(c,is,cx,cy,kind){'),landmarkEnd=source.indexOf('    function* islandBuildSteps(is,preview=null) {',landmarkStart);
+if(landmarkStart<0||landmarkEnd<landmarkStart)throw Error('Landmark snapshot');
+const archive=source.slice(landmarkStart,landmarkEnd).replace('function paintIslandLandmark(','function paintIslandLandmark239(');
+rep('    function paintIslandLandmark(c,is,cx,cy,kind){\n      if(islandPreviewLegacy||is.b!==0)return;','    function paintIslandLandmark(c,is,cx,cy,kind){\n      if(is.b!==0)return;\n      if(islandPreviewLegacy){const flag=islandPreviewLegacy;try{islandPreviewLegacy=false;return paintIslandLandmark239(c,is,cx,cy,kind);}finally{islandPreviewLegacy=flag;}}');
+rep('      }else{\n        // A shallow spring with rock ledge and water trickle, kept passable.',JSON.parse(spring[1]).replace('}else if(!islandPreviewLegacy){','}else if(true){')+'      }else{\n        // A shallow spring with rock ledge and water trickle, kept passable.');
+rep('    function* islandBuildSteps(is,preview=null) {',archive+JSON.parse(beach[1])+'    function* islandBuildSteps(is,preview=null) {');
+rep('      enrichIslandCoast(c,is,cx,cy,kind);','      enrichIslandCoast(c,is,cx,cy,kind);\n      paintBeachMicroRelief(c,is,cx,cy,kind);');
+rep('Avant · 2.9.37','Avant · 2.9.39',2);
+rep('Après · 2.9.39','Après · 2.9.41',2);
+rep('Décors distinctifs · rendu recalculé à ','Inspection HD · ');
+new vm.Script(t);
+// Reusable studio module, kept independently editable in src.
+const lib=fs.readFileSync('src/studio/asset-library.js','utf8');
+rep('    function openWorkshopHub(){',lib+'    function openWorkshopHub(){');
+rep('      entry("Retour","Revenir au menu principal",()=>root.remove());','      entry("Bibliothèque graphique","Objets natifs, échelle et fonds",()=>openAssetLibrary());\n      entry("Diagnostic","Résolution, temps de rendu et état du moteur",()=>openWorkshopDiagnostics());\n      entry("Retour","Revenir au menu principal",()=>root.remove());');
+rep('let zoom=1,px=0,py=0,ready=false,dirty=false,frame=0,lastLandmark=null;','let zoom=1,px=0,py=0,ready=false,dirty=false,frame=0,lastLandmark=null,settle=0,lowQuality=false;');
+rep('      const status=document.createElement("p");root.append(status);\n      const note=document.createElement("p");note.textContent="Glisse sur une vue, pince avec deux doigts ou utilise la molette.','      const mode=document.createElement("select");mode.setAttribute("aria-label","Mode de comparaison");[["side","Côte à côte"],["wipe","Curseur avant/après"],["after","Après uniquement"],["before","Avant uniquement"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;mode.append(o);});controls.append(mode);\n      const wipe=document.createElement("input");wipe.type="range";wipe.min="0";wipe.max="100";wipe.value="50";wipe.setAttribute("aria-label","Séparation avant après");wipe.hidden=true;controls.append(wipe);\n      function layout(){const [a,b]=canvases.map(cv=>cv.parentElement);const v=mode.value;grid.style.position="relative";grid.style.gridTemplateColumns=v==="side"?"repeat(auto-fit,minmax(min(100%,310px),1fr))":"minmax(0,1fr)";grid.style.maxWidth=v==="side"?"1800px":"800px";a.style.display=v==="after"?"none":"block";b.style.display=v==="before"?"none":"block";b.style.position=v==="wipe"?"absolute":"relative";b.style.inset=v==="wipe"?"0":"auto";b.style.clipPath=v==="wipe"?"inset(0 0 0 "+wipe.value+"%)":"none";wipe.hidden=v!=="wipe";}\n      mode.onchange=()=>{layout();schedule();};wipe.oninput=layout;\n      const status=document.createElement("p");root.append(status);\n      const note=document.createElement("p");note.textContent="Glisse sur une vue, pince avec deux doigts ou utilise la molette.');
+rep('button("Fermer",()=>{cancelAnimationFrame(frame);root.remove();},dock);','button("Fermer",()=>{cancelAnimationFrame(frame);clearTimeout(settle);root.remove();},dock);');
+rep('try{clamp();const is=islands[Number(select.value)],res=Math.min(1440,Math.max(840,Math.ceil(canvases[0].clientWidth*Math.min(devicePixelRatio||1,2))));','try{const start=performance.now();clamp();const is=islands[Number(select.value)],res=lowQuality?480:Math.min(1440,Math.max(840,Math.ceil(Math.max(canvases[0].clientWidth,canvases[1].clientWidth)*Math.min(devicePixelRatio||1,2))));');
+rep('ready=true;status.dataset.ready="1";status.textContent=is.b===0?"Inspection HD · "+read.textContent:"Biome non modifié · inspection à "+read.textContent;','ready=true;status.dataset.ready="1";const ms=Math.round(performance.now()-start);window.__islandInspectionStats={island:Number(select.value),zoom,resolution:res,renderMs:ms,quality:lowQuality?"interactive":"HD"};status.textContent=(lowQuality?"Aperçu léger":"Inspection HD")+" · "+read.textContent+" · "+res+" px · "+ms+" ms";');
+rep('function schedule(){dirty=true;if(!frame)frame=requestAnimationFrame(refresh);}','function schedule(interactive=false){dirty=true;lowQuality=interactive;clearTimeout(settle);if(!frame)frame=requestAnimationFrame(refresh);if(interactive)settle=setTimeout(()=>{lowQuality=false;schedule(false);},160);}');
+rep('function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule();}','function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule(true);}');
+rep('          clamp();schedule();\n        });','          clamp();schedule(true);\n        });');
+rep('      document.body.append(root);refresh();','      document.body.append(root);layout();refresh();');
+new vm.Script(t);
+const packed=z.gzipSync(Buffer.from(t));if(z.gunzipSync(packed).toString()!==t)throw Error('roundtrip');
+const output=h.replace(m[1],packed.toString('base64')).replaceAll(base,version);
+fs.writeFileSync('Prototype-'+version+'.html',output);
+fs.mkdirSync('src/generated',{recursive:true});fs.writeFileSync('src/generated/engine-'+version+'.js',t);
+log.outputSHA256=crypto.createHash('sha256').update(t).digest('hex');log.sourceBytes=Buffer.byteLength(t);log.bundleBytes=Buffer.byteLength(output);log.syntax='pass';log.roundtrip='pass';log.module='src/studio/asset-library.js';log.historicalReference='Archived 2.9.39 landmark function plus unchanged shared renderer; not a whole historical runtime';
+fs.mkdirSync('audit',{recursive:true});fs.writeFileSync('audit/build-'+version+'.json',JSON.stringify(log,null,2));
