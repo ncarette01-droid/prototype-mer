@@ -78,6 +78,19 @@
         }
         return changed;
       }
+      // Deterministic decorative ground geometry with a protected front access lane.
+      // Scene/world adapters can reuse this layout without consuming world RNG.
+      function foundationLayout(rx,ry,seed=1){
+        rx=bounded(rx,15,90,30);ry=bounded(ry,4,36,12);
+        const random=rng(seed>>>0),lane=Math.max(9,rx*.33),details=[];
+        for(let i=0;i<18;i++){
+          const side=i%2?1:-1,x=side*(lane+5+random()*Math.max(1,rx-lane-4)),y=(random()*.85-.35)*ry;
+          const kind=i<10?"stone":"grass",size=kind==="stone"?1+random()*1.7:1.6+random()*2;
+          details.push({x,y,kind,size});
+        }
+        const outline=Array.from({length:28},(_,i)=>{const a=i/28*Math.PI*2,k=1+.07*Math.sin(a*3+seed%9)+.035*Math.cos(a*5);return [Math.cos(a)*rx*k,Math.sin(a)*ry*k];});
+        return {rx,ry,lane,outline,details};
+      }
       const components=Object.freeze([
         {id:"anatomy.stalker",category:"Anatomie",name:"Quadrupède",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"stalker"}},
         {id:"anatomy.shell",category:"Anatomie",name:"Crustacé",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"shell",armor:"shell"}},
@@ -85,7 +98,7 @@
         ...["palm","banana","mangrove","conifer","dragon"].map(id=>({id:"botany."+id,category:"Végétation",name:id,kind:"decor",schema:"mer-botany-concept-1",params:{family:id}})),
         ...["cottage","stilt","shop","ruin","temple"].map(id=>({id:"architecture."+id,category:"Architecture",name:id,kind:"decor",schema:"mer-architecture-concept-1",params:{family:id}}))
       ].map(x=>Object.freeze({...x,params:Object.freeze(x.params)})));
-      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,surfaceProfiles,surfaceFinish,lightProfiles,harmonize,components});
+      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,surfaceProfiles,surfaceFinish,lightProfiles,harmonize,foundationLayout,components});
     })();
 
     // Folded, tapered frond geometry; identical anchor and outer extent budget.
@@ -123,5 +136,5 @@
     if(typeof window!=="undefined"){
       window.__merFoldedFrond=merFoldedFrond;
       window.__merConceptBounds=merConceptCore.bounds;
-      window.__merPreviewLighting=Object.freeze({profiles:merConceptCore.lightProfiles,harmonize:merConceptCore.harmonize,cache:merConceptCore.ownedCache});
+      window.__merPreviewLighting=Object.freeze({profiles:merConceptCore.lightProfiles,harmonize:merConceptCore.harmonize,cache:merConceptCore.ownedCache,foundation:merConceptCore.foundationLayout});
     }

@@ -25,3 +25,9 @@ for(const profile of Object.keys(core.lightProfiles)){
  for(let y=0;y<16;y++)for(let x=0;x<16;x++){const i=4*(y*16+x);assert.equal(im.data[i+3],src[i+3]);if(x===0||x===15||y===0||y===15||Math.abs(x-8)+Math.abs(y-8)<=1)assert.deepEqual(im.data.slice(i,i+4),src.slice(i,i+4));}
 }
 assert.throws(()=>core.harmonize({data:[],width:0,height:0},'invalid',1));
+
+// Foundation geometry: bounded, deterministic and no decoration in front access lane.
+for(const rx of [8,15,30,50,90])for(const ry of [4,12,36])for(let seed=0;seed<20;seed++){
+ const a=core.foundationLayout(rx,ry,seed),b=core.foundationLayout(rx,ry,seed);assert.deepEqual(a,b);assert.equal(a.outline.length,28);assert.equal(a.details.length,18);
+ for(const d of a.details){assert.ok(Math.abs(d.x)-d.size>=a.lane);assert.ok(Number.isFinite(d.y));}
+}
