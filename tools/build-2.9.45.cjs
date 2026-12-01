@@ -16,8 +16,8 @@ const anchor='    function openWorkshopHub(){';
 const entry='      entry("Matériaux","Couleurs, textures et comparaison native",()=>openMaterialLab());';
 const result=compile(html,{base,version,expectedHash:audit.sha256,patches:[
  {id:'native-rig-trace',before:rig,after:traced},
- {id:'motion-studio',before:anchor,after:fs.readFileSync('src/studio/motion-lab.js','utf8')+anchor},
- {id:'workshop-entry',before:entry,after:entry+'\n      entry("Animations","Marche, ralenti et segments natifs",()=>openMotionLab());'},
+ {id:'motion-studio',before:'function openEquipmentStudio(){',after:fs.readFileSync('src/studio/motion-lab.js','utf8')+'\nwindow.openMotionLab=openMotionLab;\nfunction openEquipmentStudio(){'},
+ {id:'workshop-entry',before:entry,after:entry+'\n      entry("Animations","Marche, ralenti et segments natifs",()=>window.openMotionLab());'},
  {id:'workshop-isolation',before:'#bestiaryStudio,#materialLab',after:'#bestiaryStudio,#materialLab,#motionLab'}
 ]});
 result.report.nativeJointTraceSites=2;
