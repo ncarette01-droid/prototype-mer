@@ -845,7 +845,7 @@
         if (mushrooms.length === (z === 3 ? 8 : 3)) break;
       }
     }
-    function drawMineMushrooms(c, p) {
+    function drawMineMushrooms(c, p, wild=!!window.__merLiveArtPreview&&isMainMine()) {
       for (const [dx, dy, size] of [
         [-5, 1, 1],
         [2, 0, 1.4],
@@ -854,6 +854,18 @@
         const x = p.x + dx,
           y = p.y + dy;
         iconOval(c, x, y, 3.5 * size, 1.4 * size, "#2b2926");
+        if(wild){
+          c.save();try{
+            c.translate(x,y);c.scale(size,size);
+            const stem=c.createLinearGradient(-.8,0,.8,0);stem.addColorStop(0,"#a69b80");stem.addColorStop(.55,"#e1d7b3");stem.addColorStop(1,"#8c8d75");
+            c.fillStyle=stem;c.beginPath();c.moveTo(-.7,0);c.quadraticCurveTo(-.4,-2,-.6,-4);c.lineTo(.65,-4);c.quadraticCurveTo(.4,-2,.75,0);c.fill();
+            const cap=c.createLinearGradient(-1,-6,1,-3.6);cap.addColorStop(0,"#d1d6ac");cap.addColorStop(.55,"#8ca88c");cap.addColorStop(1,"#4f7568");
+            c.fillStyle=cap;c.beginPath();c.moveTo(-3.5,-4);c.bezierCurveTo(-3.3,-6.8,2.4,-7.3,3.5,-4);c.quadraticCurveTo(0,-3.35,-3.5,-4);c.fill();
+            c.fillStyle="rgba(241,234,198,.72)";for(const [a,b,k] of [[-1.6,-5.3,.45],[.8,-5.9,.4],[2.1,-4.8,.26]]){c.beginPath();c.ellipse(a,b,k,k*.62,-.3,0,Math.PI*2);c.fill();}
+            c.strokeStyle="#c7c7a6";c.lineWidth=.35;for(const dx of [-2,-1,1,2]){c.beginPath();c.moveTo(0,-3.7);c.lineTo(dx,-4);c.stroke();}
+          }finally{c.restore();}
+          continue;
+        }
         c.fillStyle = "#d9c8a2";
         c.fillRect(x - 0.6 * size, y - 4 * size, 1.2 * size, 4 * size);
         c.fillStyle = "#b9c6a2";
@@ -1765,7 +1777,7 @@
       c.closePath();
       c.fill();
     }
-    function drawMineCrystal(c, x, y, k, colors) {
+    function drawMineCrystal(c, x, y, k, colors, wild=!!window.__merLiveArtPreview&&isMainMine()) {
       c.save();
       c.translate(x, y);
       c.scale(k, k);
@@ -1782,10 +1794,25 @@
         paintDecor(c, "M-5 1 Q-6 -6 -5 -15 L0 -25 Q1 -26 2 -24 L6 -17 L6 -1 L2 2Z", colors[0], colors[1], 1.1);
         paintDecor(c, "M2 -14L5 -17L5 -1L2 1Z", colors[1]);
         paintDecor(c, "M-4 -15L0 -23L1 -15L0 0L-4 -1Z", "rgba(255,250,226,.34)");
+        if(wild){
+          c.save();try{
+            c.clip(new Path2D("M-4.5 .4 Q-5.3 -6 -4.5 -14.8 L0 -24.3 Q1 -25 1.6 -23.8 L5.3 -16.7 L5.3 -1.3 L2 1.3Z"));
+            const shade=c.createLinearGradient(-3,-22,4,0);shade.addColorStop(0,"rgba(255,250,224,.43)");shade.addColorStop(.36,"rgba(255,255,255,.07)");shade.addColorStop(1,"rgba(34,58,66,.31)");c.fillStyle=shade;c.fillRect(-6,-26,13,29);
+            c.strokeStyle="rgba(236,250,239,.67)";c.lineWidth=.65;c.beginPath();c.moveTo(0,-22);c.lineTo(-2,-14);c.lineTo(-1,-5);c.stroke();
+            c.strokeStyle="rgba(42,72,76,.38)";c.lineWidth=.45;c.beginPath();c.moveTo(2,-11);c.lineTo(3,-9);c.lineTo(2,-5);c.stroke();
+          }finally{c.restore();}
+        }
         c.restore();
       }
       c.restore();
     }
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merMineMaterialPreview=(id,wild=false)=>{
+      const cv=document.createElement("canvas");cv.width=cv.height=260;const c=cv.getContext("2d");c.setTransform(6,0,0,6,130,148);
+      if(id==="mushroom")drawMineMushrooms(c,{x:0,y:0},wild);
+      else if(id==="crystal")drawMineCrystal(c,0,0,.85,["#70b7b1","#c5eee0"],wild);
+      else throw Error("Unknown mine material");
+      return cv;
+    };
     function buildMainMineScenery(c, width, height, g, R) {
       const S = mineScenePalette(),
         T = MT_TILE,

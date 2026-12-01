@@ -2663,7 +2663,7 @@ function wormSurface(m, a, r) {
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 0.16 + 0.6 * (lanternFlicker() - 1) + 0.02;
       ctx.drawImage(softDot(L), X - 110, Y - 110, 220, 220);
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = window.__merLiveArtPreview&&isMainMine() ? .18 : .22;
       for (const lp of mine.map.lamps || []) {
         const lx = lp.x + ox,
           ly = lp.y + oy;
@@ -2678,7 +2678,7 @@ function wormSurface(m, a, r) {
           const x = p.x + ox,
             y = p.y + oy;
           if (x < -48 || x > W + 48 || y < -48 || y > H + 48) continue;
-          ctx.globalAlpha = 0.27 + 0.06 * Math.sin(gameTime * 1.4 + p.ph);
+          ctx.globalAlpha = (window.__merLiveArtPreview&&isMainMine() ? .19 : .27) + .05 * Math.sin(gameTime * 1.4 + p.ph);
           ctx.drawImage(softDot(L), x - 34, y - 38, 68, 68);
         }
         ctx.restore();
