@@ -2,10 +2,10 @@ const fs=require('fs'),z=require('zlib'),vm=require('vm'),crypto=require('crypto
 const base='2.9.41',version='2.9.42',h=fs.readFileSync('Prototype-'+base+'.html','utf8'),m=h.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
 let t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();const report={base,version,patches:[]};
 function rep(a,b,n=1){const found=t.split(a).length-1;if(found!==n)throw Error('Anchor '+a.slice(0,120)+' found '+found+' expected '+n);t=t.split(a).join(b);report.patches.push(a.slice(0,100));}
-rep('    function openWorkshopHub(){','    function workshopIsOpen(){return !!document.querySelector("#workshopHub,#equipmentStudio,#islandComparison,#assetLibrary,#workshopDiagnostics,#bestiaryStudio");}\n'+fs.readFileSync('src/studio/bestiary.js','utf8')+'    function openWorkshopHub(){');
+rep('    function openWorkshopHub(){','    window.__merWorkshopIsOpen=function(){return !!document.querySelector("#workshopHub,#equipmentStudio,#islandComparison,#assetLibrary,#workshopDiagnostics,#bestiaryStudio");};\n'+fs.readFileSync('src/studio/bestiary.js','utf8')+'    function openWorkshopHub(){');
 rep('      entry("Diagnostic","Résolution, temps de rendu et état du moteur",()=>openWorkshopDiagnostics());','      entry("Bestiaire","Créatures marines et des mines · vues et animations",()=>openBestiaryStudio());\n      entry("Diagnostic","Résolution, temps de rendu et état du moteur",()=>openWorkshopDiagnostics());');
-rep('  function saveGame() {\n    if (resetting) return;','  function saveGame() {\n    if (resetting || workshopIsOpen()) return;');
-rep('    function loop(now) {\n      const cov =','    function loop(now) {\n      if(workshopIsOpen()){last=now;requestAnimationFrame(loop);return;}\n      const cov =');
+rep('  function saveGame() {\n    if (resetting) return;','  function saveGame() {\n    if (resetting || window.__merWorkshopIsOpen?.()) return;');
+rep('    function loop(now) {\n      const cov =','    function loop(now) {\n      if(window.__merWorkshopIsOpen?.()){last=now;requestAnimationFrame(loop);return;}\n      const cov =');
 rep('function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule(true);}','function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule(false);}');
 rep('const end=e=>{fingers.delete(e.pointerId);cv.style.cursor="grab";};','const end=e=>{fingers.delete(e.pointerId);cv.style.cursor="grab";if(!fingers.size)schedule(false);};');
 rep('range.oninput=()=>setZoom(Number(range.value));','range.oninput=()=>setZoom(Number(range.value));range.onchange=()=>setZoom(Number(range.value));');
