@@ -61,6 +61,8 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-home-art-finish.cjs
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
+      - run: node tools/qa-native-finish.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -95,3 +97,5 @@ jobs:
             audit/qa-checkpoint-visual.json
             audit/qa-home-art-finish.json
             previews/home-art-*.png
+            previews/native-finish-*.png
+            audit/qa-native-finish.json

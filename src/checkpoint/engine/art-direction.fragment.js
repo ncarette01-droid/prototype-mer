@@ -21,7 +21,14 @@ function openArtDirection(){
   const select=add("select","");select.setAttribute("aria-label","Référence artistique");select.style.cssText="width:100%;min-height:44px";
   for(const [id,name] of merArtReferences){const o=add("option",name,select);o.value=id;}
   const cv=add("canvas","");cv.width=720;cv.height=600;cv.style.cssText="display:block;width:min(100%,520px);height:auto;margin:10px auto;border-radius:8px;background:#d9cdb6";
+  const finishBar=add("div","");finishBar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0";finishBar.hidden=true;finishBar.style.display="none";
+  const toggle=btn("Comparer la finition",()=>{finishActive=!finishActive;toggle.textContent=finishActive?"Masquer la finition":"Comparer la finition";paint();},finishBar);
+  const levelLabel=add("label","Intensité de la finition",finishBar),level=add("input","",levelLabel);level.type="range";level.min="0";level.max="1";level.step=".05";level.value=".65";level.setAttribute("aria-label","Intensité de finition de la matière");level.style.cssText="display:block;width:130px";
+  let finishActive=false,variant=null;
   const desc=add("p",""),status=add("p","");status.setAttribute("role","status");
+  const finishStatus=add("p","");finishStatus.hidden=true;
+  function showFinish(id){const eligible=Object.hasOwn(merConceptCore.surfaceProfiles,id);finishBar.hidden=!eligible;finishBar.style.display=eligible?"flex":"none";if(!eligible||!finishActive){if(variant){variant.parentElement.remove();variant.width=variant.height=1;variant=null;}finishStatus.hidden=true;return false;}if(!variant){const wrap=document.createElement("div");const h=add("strong","Après · finition expérimentale",wrap);h.style.display="block";variant=add("canvas","",wrap);variant.width=720;variant.height=600;variant.style.cssText=cv.style.cssText;cv.after(wrap);}finishStatus.hidden=false;return true;}
+  level.oninput=()=>{if(finishActive)paint();};
   const decisions=Object.fromEntries(merArtReferences.map(r=>[r[0],{status:"à examiner",note:""}]));
   const review=add("select","");review.setAttribute("aria-label","Avis sur la référence");review.style.cssText="min-height:44px;width:100%";
   for(const label of ["à examiner","retenir comme référence","à retravailler"]){const o=add("option",label,review);o.value=label;}
@@ -29,7 +36,7 @@ function openArtDirection(){
   const saveReview=()=>{decisions[select.value]={status:review.value,note:note.value};};review.onchange=note.oninput=saveReview;
   function paint(){
     if(!root.isConnected)return;
-    const id=select.value,ref=merArtReferences.find(r=>r[0]===id);desc.textContent=ref[2]+" · Aperçu agrandi, pas à l’échelle relative.";
+    const id=select.value,ref=merArtReferences.find(r=>r[0]===id),compare=showFinish(id);desc.textContent=ref[2]+" · Aperçu agrandi, pas à l’échelle relative.";
     const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#d9cdb6";g.fillRect(0,0,720,600);delete status.dataset.ready;delete status.dataset.error;
     const tmp=document.createElement("canvas");tmp.width=tmp.height=1024;const c=tmp.getContext("2d");let seed=127;
     const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),previous=BUILD_IS,random=Math.random;
@@ -52,6 +59,13 @@ function openArtDirection(){
       if(x1<x0||y1<y0)throw Error("Aperçu vide");
       if(x0<2||y0<2||x1>1021||y1>1021)throw Error("Aperçu coupé : réduire l’échelle de référence");
       const w=x1-x0+1,h=y1-y0+1,k=Math.min(620/w,500/h);g.drawImage(tmp,x0,y0,w,h,(720-w*k)/2,(600-h*k)/2,w*k,h*k);
+      if(compare){
+        c.setTransform(1,0,0,1,0,0);
+        const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id,Number(level.value));
+        c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,x0,y0,w,h,(720-w*k)/2,(600-h*k)/2,w*k,h*k);
+        finishStatus.textContent=merConceptCore.surfaceProfiles[id]+" · couleurs natives conservées · alpha inchangé · "+stats.changed+" pixels modifiés dans l’échantillon";
+        status.dataset.finishPixels=String(stats.changed);
+      }else delete status.dataset.finishPixels;
       status.textContent="Rendu natif · candidat à valider";status.dataset.ready="1";status.dataset.reference=id;
     }catch(error){status.textContent="Aperçu indisponible : "+error.message;status.dataset.error=error.message;}finally{BUILD_IS=previous;Math.random=random;tmp.width=tmp.height=1;}
   }
@@ -59,7 +73,7 @@ function openArtDirection(){
   const tools=add("div","");tools.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
   btn("Actualiser l’aperçu",paint,tools);
   const out=add("textarea","");out.hidden=true;out.readOnly=true;out.setAttribute("aria-label","Fiche artistique à copier");out.style.cssText="width:100%;min-height:150px;box-sizing:border-box;font:14px monospace;margin:10px 0";
-  btn("Exporter mes avis",()=>{saveReview();out.value=JSON.stringify({bible:"1.0",base:"3.1.8",references:merArtReferences.map(r=>({id:r[0],name:r[1],...decisions[r[0]]})),palette:merArtPalettes.find(p=>p[0]===biome.value)},null,2);out.hidden=false;out.focus();out.select();},tools);
+  btn("Exporter mes avis",()=>{saveReview();out.value=JSON.stringify({bible:"1.0",base:"3.1.8",references:merArtReferences.map(r=>({id:r[0],name:r[1],...decisions[r[0]]})),palette:merArtPalettes.find(p=>p[0]===biome.value),finishProposal:finishActive&&Object.hasOwn(merConceptCore.surfaceProfiles,select.value)?{reference:select.value,intensity:Number(level.value),approval:"candidate"}:null},null,2);out.hidden=false;out.focus();out.select();},tools);
   add("p","Avis temporaires, sans écriture de sauvegarde. Exporte-les avant de fermer.");
   document.body.append(root);requestAnimationFrame(paint);
 }

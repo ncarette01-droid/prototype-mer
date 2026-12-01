@@ -11,4 +11,8 @@ const d={schema:'mer-botany-concept-1',biomeId:'0',botany:{family:'palm'},approv
 const disposed=[],cache=core.ownedCache(2,v=>disposed.push(v));assert.equal(cache.get('a',()=>1),1);cache.get('b',()=>2);assert.equal(cache.get('a',()=>99),1);cache.get('c',()=>3);assert.deepEqual(disposed,[2]);assert.equal(cache.stats().entries,2);assert.equal(cache.stats().hits,1);cache.clear();assert.deepEqual(disposed,[2,1,3]);assert.equal(cache.stats().entries,0);
 const gate=core.frameGate(15);assert.equal(gate.allow(0,true),true);assert.equal(gate.allow(16,true),false);assert.equal(gate.allow(70,true),true);for(let i=0;i<20;i++)gate.record(60);assert.ok(gate.stats().targetFps<15);gate.reset();assert.equal(gate.allow(71,true),true);assert.equal(gate.allow(72,false),true);
 assert.equal(core.targetHeight('creature',90),72);assert.ok(Math.abs(core.targetHeight('architecture',90)-198)<1e-9);assert.equal(core.silhouetteScale('botany',{h:378,clipped:false}),1);assert.throws(()=>core.silhouetteScale('botany',{h:12,clipped:true}));
-console.log('Concept core, measured preview proportions, owned cache, animation gate and isolated content library: checks passed');
+for(const [id,rgb] of [['palm',[81,125,61]],['rock',[130,125,112]],['house',[165,111,75]]]){
+ const src=new Uint8ClampedArray(16*16*4);for(let i=0;i<src.length;i+=4){src.set([...rgb,255],i);}src[3]=0;src[7]=120;
+ const image={data:new Uint8ClampedArray(src),width:16,height:16};const result=core.surfaceFinish(image,id,1);assert.ok(result.changed>0);for(let i=3;i<src.length;i+=4)assert.equal(image.data[i],src[i]);const repeat={data:new Uint8ClampedArray(src),width:16,height:16};core.surfaceFinish(repeat,id,1);assert.deepEqual(image.data,repeat.data);const zero={data:new Uint8ClampedArray(src),width:16,height:16};core.surfaceFinish(zero,id,0);assert.deepEqual(zero.data,src);
+}
+console.log('Concept core, proportions, surface alpha, owned cache, animation gate and content library: checks passed');
