@@ -6,3 +6,5 @@ The module-contract audit rejects hidden free dependencies, missing entries, dif
 Once the consolidation workflow succeeds and archives the checkpoint, edits can be compiled directly from src/checkpoint with tools/checkpoint.cjs and pinned parser dependencies. No reconstruction from 2.9.42 onward is needed for routine edits. Existing synthetic save fixtures and browser-specific visual reference hashes are reused. The initial workflow remains the reproducibility/rollback path. Neither workflow modifies main or publishes the game.
 
 The source checkpoint retains version 3.1.8 intentionally; 3.1.9 is an engineering milestone, not a new game release. Full mobile performance and real iPhone review remain separate checks.
+
+Correction: the verified 3.1.8 contains exactly two declarations of each of the five combat functions but only one native adapter call for each. The consolidation audit explicitly preserves that structure and verifies the adapter's name, arity and occurrence count. It does not confuse declaration copies with call counts.

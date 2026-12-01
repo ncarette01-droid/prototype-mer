@@ -7,6 +7,7 @@ on:
       - '.github/workflows/verify-consolidation.yml'
       - 'tools/checkpoint.cjs'
       - 'tools/module-contracts.cjs'
+      - 'tools/check-module-contracts.cjs'
   workflow_dispatch:
 permissions:
   contents: write
@@ -49,6 +50,8 @@ jobs:
           node tools/checkpoint.cjs build Prototype-3.1.8-reassembled.html
           node -e "const f=require('fs'),a=require('assert/strict'),d=require('./tools/build-core.cjs').decode;a.equal(d(f.readFileSync('Prototype-3.1.8.html','utf8')).source,d(f.readFileSync('Prototype-3.1.8-reassembled.html','utf8')).source)"
           node tools/checkpoint.cjs check-edits
+      - name: Confirm direct build also rejects module regressions
+        run: node tools/check-module-contracts.cjs
       - name: Archive source for review before browser setup
         uses: actions/upload-artifact@v4
         with:

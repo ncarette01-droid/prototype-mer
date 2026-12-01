@@ -41,7 +41,14 @@ function auditModules(source,ast){
  assert.deepEqual(Object.keys(entries).sort(),[...names.keys()].sort(),'Missing or unexpected extracted module entry');
  for(const [name,e] of Object.entries(entries)){
   e.calls=calls[name]||[];
-  assert.ok(e.calls.length>=e.copies,'Missing native adapter for '+name);
+  // The combat build deliberately embeds the same five pure functions in both
+  // lexical owners. Only the original owning wrapper calls each function.
+  // Verify that exact structure instead of demanding a call for unused copies.
+  if(e.group==='combat'){
+   assert.equal(e.copies,2,'Combat definition count changed: '+name);
+   assert.equal(e.calls.length,1,'Combat adapter count changed: '+name);
+   const caller=name.slice(3);assert.equal(e.calls[0].caller,caller[0].toLowerCase()+caller.slice(1),'Combat adapter identity changed: '+name);
+  }else assert.ok(e.calls.length>=e.copies,'Missing native adapter for '+name);
   assert.ok(e.calls.every(c=>!c.spread&&c.arity===e.params.length),'Module call arity mismatch: '+name);
  }
  return {entries,ranges:ranges.sort((a,b)=>a.start-b.start)};
@@ -50,7 +57,8 @@ function checkCompatibility(current,baseline){
  assert.deepEqual(Object.keys(current).sort(),Object.keys(baseline).sort(),'Extracted module entry removed/added without contract update');
  for(const [name,old] of Object.entries(baseline)){
   const next=current[name];assert.deepEqual(next.params,old.params,'Module parameter contract changed: '+name);
-  assert.equal(next.copies,old.copies,'Module lexical owner count changed: '+name);
+  assert.equal(next.copies,old.copies,'Module declaration count changed: '+name);
+  assert.deepEqual(next.calls.map(c=>[c.caller,c.arity,c.spread]).sort(),old.calls.map(c=>[c.caller,c.arity,c.spread]).sort(),'Native adapter contract changed: '+name);
   assert.deepEqual(next.globals.filter(x=>!old.globals.includes(x)),[],'Module builtin dependency changed: '+name);
  }
 }
