@@ -6,7 +6,7 @@
       const root=document.createElement("section");root.id="caveDecorReview";root.setAttribute("aria-label","Décors souterrains");
       root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#142b36;color:#fff4df;overflow:auto;box-sizing:border-box;padding:16px;padding-bottom:max(24px,env(safe-area-inset-bottom));font:15px system-ui";
       const add=(tag,txt,parent=root)=>{const e=document.createElement(tag);e.textContent=txt;parent.append(e);return e;};
-      add("h2","Décors souterrains");const close=add("button","Fermer");close.style.cssText="min-height:44px";close.onclick=()=>{for(const cv of cvs)cv.width=cv.height=1;root.remove();};
+      const imageCache=new Map();add("h2","Décors souterrains");const close=add("button","Fermer");close.style.cssText="min-height:44px";close.onclick=()=>{imageCache.clear();for(const cv of cvs)cv.width=cv.height=1;root.remove();};
       add("p","Comparaison du motif rocheux commun et de la finition proposée. Les motifs sont issus du peintre utilisé en jeu; la composition complète reste illustrative.");
       const select=add("select","");select.setAttribute("aria-label","Décor de grotte");select.style.cssText="display:block;width:100%;min-height:44px;margin:12px 0";
       for(const [id,n] of [["strata","Strates rocheuses"],["roots","Racines anciennes"],["seep","Ruissellement"],["crystal","Cristaux"],["ruin","Vestige ancien"],["fungi","Champignons"],["cascade","Grande cascade"],["rootHall","Sanctuaire de racines"],["geode","Géode monumentale"],["vestige","Vestige ancien monumental"],["ensemble","Composition souterraine"]]){const o=add("option",n,select);o.value=id;}
@@ -15,14 +15,15 @@
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
       const cvs=["Roche de référence","Décor proposé"].map(n=>{const box=add("div","",grid);add("strong",n,box);const cv=add("canvas","",box);cv.width=480;cv.height=420;cv.style.cssText="width:100%;height:auto;display:block;background:#263a36";return cv;});
       const status=add("p","");status.setAttribute("role","status");
-      function render(){delete status.dataset.ready;try{for(let i=0;i<2;i++){
-        const cv=cvs[i];cv.width=480;cv.height=420;const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#263a36";g.fillRect(0,0,480,420);g.save();try{
+      function render(){delete status.dataset.ready;delete status.dataset.error;try{for(let i=0;i<2;i++){
+        const cv=cvs[i];cv.width=480;cv.height=420;const g=cv.getContext("2d",{willReadFrequently:true});const key=[i,select.value,zoom.value].join(":");if(imageCache.has(key)){const pixels=imageCache.get(key);imageCache.delete(key);imageCache.set(key,pixels);g.putImageData(pixels,0,0);continue;}g.setTransform(1,0,0,1,0,0);g.fillStyle="#263a36";g.fillRect(0,0,480,420);g.save();try{
           g.translate(240,205);g.scale(Number(zoom.value),Number(zoom.value));
           if(select.value==="ensemble"){
             g.fillStyle="#746e57";g.beginPath();g.ellipse(0,67,180,60,0,0,Math.PI*2);g.fill();
             for(const [id,x,y,s] of [["strata",-95,-45,110],["roots",0,-72,135],["seep",95,-45,110],["fungi",-115,32,70],["crystal",115,38,78],["ruin",0,-4,92]])window.__merCaveMotif(g,i?id:"strata",x,y,s,1);
           }else if(["cascade","rootHall","geode","vestige"].includes(select.value)){if(i)window.__merCaveLandmark(g,select.value,0,0,230,147);else window.__merCaveMotif(g,"strata",0,0,135,1);}else window.__merCaveMotif(g,i?select.value:"strata",0,0,135,1);
         }finally{g.restore();}
+        const pixels=g.getImageData(0,0,480,420);g.putImageData(pixels,0,0);imageCache.set(key,pixels);while(imageCache.size>6)imageCache.delete(imageCache.keys().next().value);
       }status.textContent="Aperçu natif · sans modification de la carte";status.dataset.ready="1";}catch(e){status.textContent=e.message;status.dataset.error=e.message;}}
       select.oninput=select.onchange=zoom.oninput=zoom.onchange=render;document.body.append(root);render();
     }
