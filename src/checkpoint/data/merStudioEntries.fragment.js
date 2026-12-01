@@ -1,4 +1,5 @@
 const merStudioEntries=Object.freeze([
+      ["Personnages","Forge d’armes","Lames fantastiques, composants et matières","weaponForge",()=>openWeaponForge()],
       ["Décors","Créateur de décors","Compositions natives, matières et plans","decorDesigner",()=>openDecorDesigner()],
       ["Décors","Créateur de biomes","Palettes, matières du terrain et concepts","biomeDesigner",()=>openBiomeDesigner()],
       ["Personnages","Créateur de monstres","Variantes natives, silhouettes, matières et fiche de concept","creatureDesigner",()=>openCreatureDesigner()],
