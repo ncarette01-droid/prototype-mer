@@ -1,0 +1,29 @@
+name: Archive verified playable 2.9.48
+on:
+  push:
+    branches:
+      - dev/2.9.48-performance
+    paths:
+      - '.github/workflows/archive-playable-2.9.48.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: prototype-2.9.48-performance
+          run-id: 46599182199
+          github-token: ${{ github.token }}
+          path: /tmp/mer-verified
+      - name: Verify and archive only the playable HTML
+        run: |
+          node -e "const fs=require('fs'),assert=require('assert/strict'),crypto=require('crypto'),{decode}=require('./tools/build-core.cjs');const root='/tmp/mer-verified/';const qa=JSON.parse(fs.readFileSync(root+'audit/qa-2.9.48.json'));assert.equal(qa.length,2);assert.ok(qa.every(x=>x.saveUnchanged&&x.errors.length===0));const a=JSON.parse(fs.readFileSync(root+'audit/build-2.9.48.json'));const h=fs.readFileSync(root+'Prototype-2.9.48.html','utf8');assert.equal(crypto.createHash('sha256').update(decode(h).source).digest('hex'),a.sha256);fs.writeFileSync('Prototype-2.9.48.html',h,{flag:'wx'});"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Prototype-2.9.48.html
+          git commit -m "Archive verified playable 2.9.48"
+          git push
