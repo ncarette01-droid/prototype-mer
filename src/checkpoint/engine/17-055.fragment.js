@@ -3418,6 +3418,51 @@
         (o) => !pts.some(([x, y]) => Math.hypot((x + 0.5) * T - o.x, (y + 0.5) * T - o.y) < o.r + 18),
       );
     }
+    // Art32: material pass on native cells, no generated obstacles or resources.
+    // The local hash is independent of the map and combat random streams.
+    function merWildMineSurface(c,g,T,floor,ent){
+      const rows=g.length,cols=g[0].length,shallow=floor<=4,counts={walls:0,roots:0,wet:0};
+      const h=(x,y,n=0)=>{const a=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return a-Math.floor(a);};
+      c.save();try{
+        c.lineCap=c.lineJoin="round";
+        for(let y=1;y<rows-1;y++)for(let x=1;x<cols-1;x++){
+          const X=x*T,Y=y*T,open=g[y][x]===0;
+          if(open){
+            // Fine damp pigment on floor edges only, away from entry and exits.
+            if(Math.hypot(x-ent.x,y-ent.y)<3||sortieProche(x,y,1.3)||eauDonjonT(x,y)||h(x,y,9)>.24)continue;
+            const side=[[0,-1],[-1,0],[1,0],[0,1]].find(([dx,dy])=>g[y+dy][x+dx]!==0);
+            if(!side)continue;
+            const px=X+T*(.5+side[0]*.32),py=Y+T*(.5+side[1]*.32),r=T*.25;
+            c.save();c.beginPath();c.rect(X+1,Y+1,T-2,T-2);c.clip();
+            const wet=c.createRadialGradient(px,py,.3,px,py,r);wet.addColorStop(0,shallow?"rgba(96,148,121,.30)":"rgba(115,155,158,.23)");wet.addColorStop(1,"rgba(81,123,111,0)");c.fillStyle=wet;c.fillRect(px-r,py-r,2*r,2*r);
+            c.strokeStyle="rgba(179,207,181,.25)";c.lineWidth=.55;c.beginPath();c.moveTo(px-r*.55,py);c.quadraticCurveTo(px,py-r*.3,px+r*.38,py+.5);c.stroke();c.restore();counts.wet++;continue;
+          }
+          if(![g[y-1][x],g[y+1][x],g[y][x-1],g[y][x+1]].includes(0))continue;
+          c.save();try{
+            // Clip each material layer to the wall cell. Never extend into the walkable passage.
+            c.beginPath();c.rect(X+.25,Y+.25,T-.5,T-.5);c.clip();
+            const shade=c.createLinearGradient(X,Y,X+T,Y+T);shade.addColorStop(0,"rgba(213,205,172,.17)");shade.addColorStop(.52,"rgba(98,132,110,.06)");shade.addColorStop(1,"rgba(23,39,35,.27)");
+            c.fillStyle=shade;c.fillRect(X,Y,T,T);counts.walls++;
+            for(let j=0;j<2;j++){
+              const px=X+T*(.18+.32*h(x,y,j+1)),py=Y+T*(.22+j*.38+.12*h(x,y,j+3)),w=T*(.32+.24*h(x,y,j+5));
+              c.strokeStyle="rgba(24,36,32,.34)";c.lineWidth=1;c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px+w*.45,py-2,px+w,py+1);c.stroke();
+              c.strokeStyle="rgba(219,219,182,.24)";c.lineWidth=.5;c.beginPath();c.moveTo(px,py-1);c.quadraticCurveTo(px+w*.45,py-3,px+w,py);c.stroke();
+            }
+            if(shallow&&g[y+1][x]===0&&h(x,y,13)<.27){
+              const px=X+T*(.28+.44*h(x,y,14)),py=Y+T*.13;
+              const moss=c.createRadialGradient(px,py,0,px,py,T*.46);moss.addColorStop(0,"rgba(116,155,80,.48)");moss.addColorStop(1,"rgba(65,102,58,0)");c.fillStyle=moss;c.fillRect(X,Y,T,T);
+              for(let j=0;j<3;j++){
+                const k=px+(j-1)*T*.12,len=T*(.52+.22*h(x,y,j+20)),b=(j-1)*T*.10;
+                c.strokeStyle="#6a5942";c.lineWidth=1.5;c.beginPath();c.moveTo(k,py);c.bezierCurveTo(k+b,py+len*.28,k-b,py+len*.68,k+b,py+len);c.stroke();
+                c.strokeStyle="rgba(183,165,112,.65)";c.lineWidth=.45;c.beginPath();c.moveTo(k-.6,py);c.bezierCurveTo(k+b-.6,py+len*.28,k-b-.6,py+len*.68,k+b-.6,py+len);c.stroke();
+              }
+              counts.roots++;
+            }
+          }finally{c.restore();}
+        }
+      }finally{c.restore();}
+      return counts;
+    }
     function buildMineCache() {
       const C = mine.cols,
         Rw = mine.rows,

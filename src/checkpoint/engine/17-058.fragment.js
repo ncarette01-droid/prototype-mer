@@ -2729,13 +2729,16 @@ function wormSurface(m, a, r) {
     function drawMineGlints(c, ox, oy) {
       const nearby = (p) => Math.hypot(p.x - foot.x, p.y - foot.y) < 105;
       c.save();
+      let shown=0;
       for (const p of mine.scenery?.life || []) {
         if (!nearby(p) || mine.floor > 4) continue;
+        if(window.__merLiveArtPreview&&shown>=8)break;
         const pulse = Math.max(0, Math.sin(gameTime * 0.77 + p.ph));
         if (pulse < 0.78) continue;
         const x = p.x + ox + Math.sin(gameTime * 0.65 + p.ph) * 11,
           y = p.y + oy - 9 + Math.cos(gameTime * 1.1 + p.ph) * 6;
-        c.globalAlpha = (pulse - 0.78) * 2.8;
+        shown++;
+        c.globalAlpha = (pulse - 0.78) * (window.__merLiveArtPreview?2.2:2.8);
         c.drawImage(softDot("230,241,152"), x - 6, y - 6, 12, 12);
         c.fillStyle = "#f7f1bb";
         c.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);

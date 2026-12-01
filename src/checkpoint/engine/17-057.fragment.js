@@ -3448,7 +3448,7 @@ c.fillStyle="#3d3c3e";
         col = Z.mist;
       c.save();
       for (const m of A.mist) {
-        c.globalAlpha = (0.055 + 0.025 * Math.sin(gameTime * 0.4 + m.ph)) * Z.mk;
+        c.globalAlpha = (0.055 + 0.025 * Math.sin(gameTime * 0.4 + m.ph)) * Z.mk * (window.__merLiveArtPreview&&isMainMine() ? .72 : 1);
         c.drawImage(softDot(col), m.x - m.r, m.y - m.r * 0.45, m.r * 2, m.r * 0.9);
       }
       c.restore();
@@ -3494,7 +3494,7 @@ c.fillStyle="#3d3c3e";
           a = Math.max(0, 1 - d / 130) * (0.5 + 0.5 * Math.sin(gameTime * 2 + m.ph));
         if (a <= 0.02) continue;
         c.globalAlpha = a;
-        c.fillStyle = "#ffe6b8";
+        c.fillStyle = window.__merLiveArtPreview&&isMainMine()&&mine.floor<=4?"#dce7aa":"#ffe6b8";
         c.beginPath();
         c.arc(m.x, m.y, m.s / 2, 0, 7);
         c.fill();
