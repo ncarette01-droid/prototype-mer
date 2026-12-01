@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.51.1-noble
+      options: --ipc=host
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -19,24 +20,45 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
       - run: node tools/checkpoint.cjs check-edits Prototype-3.1.8.html
+        id: build
       - run: node tools/qa-concept-core.cjs
+        id: core
+      - run: node tools/qa-concept-geometry.cjs
+        id: geometry
       - run: mkdir -p previews audit /tmp/mer-baseline && cp audit/qa-checkpoint-visual.json /tmp/mer-baseline/visual.json
+        id: fixtures
       - run: node -e "const {chromium,webkit}=require('playwright'); (async()=>{for(const t of [chromium,webkit]){const b=await t.launch();await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})"
+        id: browsers
       - run: node tools/qa-art-direction.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-creature-designer.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-biome-designer.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-decor-designer.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-weapon-forge.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-outfit-designer.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-art-board.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-anatomy-lab.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-botany-lab.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-architecture-lab.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-garment-light.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-scene-suite.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: node tools/qa-fresh-save-fixtures.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: MER_TEST_HTML=Prototype-3.1.8.html MER_VISUAL_REFERENCE=/tmp/mer-baseline/visual.json node tools/qa-checkpoint-visual.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-2.9.49-gameplay.cjs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.core.outcome == 'success' && steps.geometry.outcome == 'success' && steps.fixtures.outcome == 'success' && steps.browsers.outcome == 'success' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
