@@ -45,7 +45,7 @@ function openArtDirection(){
       else if(id==="blade"){c.translate(350,512);c.scale(14,14);drawBlade(c,FIELD_GEAR.deckBlade);}
       else if(id==="hero"){
         const look={skin:"#dda98b",ear:"#d39c80",nose:"#cf947a",width:1,baseShirt:true,basePants:true,baseShoes:true,shirt:"#ead6ab",shirtShade:"#cdb287",pants:"#77765a",boots:"#5b3d2b",belt:"#a45442",hair:"#594137",hairStage:1,beard:1,band:"#80343f",hat:null,bootKind:null,cape:false,amulet:null,rings:[null,null],utility:null};
-        drawRigHero(c,512,840,0,0,false,7/RIG_K,look,{noWeapon:true},0);
+        window.__merArtHeroReference(c,look);
       }
       const pixels=c.getImageData(0,0,1024,1024).data;let x0=1024,y0=1024,x1=-1,y1=-1;
       for(let y=0;y<1024;y++)for(let x=0;x<1024;x++)if(pixels[(y*1024+x)*4+3]>5){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}

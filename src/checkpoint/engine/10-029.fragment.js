@@ -7,7 +7,7 @@
       const header=document.createElement("div");header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px";panel.append(header);
       const h=document.createElement("h2");h.textContent="Atelier";header.append(h);
       const back=document.createElement("button");back.type="button";back.textContent="Retour";back.style.cssText="min-height:44px;padding:8px 16px";back.onclick=()=>root.remove();header.append(back);
-      const p=document.createElement("p");p.textContent="Studio graphique · 3.1.8 · 13 outils indépendants de ta partie";panel.append(p);
+      const p=document.createElement("p");p.textContent="Studio graphique · 3.1.8 · "+merStudioEntries.length+" outils indépendants de ta partie";panel.append(p);
       const search=document.createElement("input");search.type="search";search.placeholder="Rechercher un outil…";search.setAttribute("aria-label","Rechercher un outil");search.style.cssText="box-sizing:border-box;width:100%;min-height:44px;padding:10px;margin-bottom:12px";panel.append(search);
       const groups=document.createElement("div");panel.append(groups);
       const empty=document.createElement("p");empty.textContent="Aucun outil trouvé.";empty.hidden=true;panel.append(empty);

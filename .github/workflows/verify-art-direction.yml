@@ -21,6 +21,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
         timeout-minutes: 10
       - run: node tools/qa-art-direction.cjs
+      - run: node tools/qa-creature-designer.cjs
       - run: MER_TEST_HTML=Prototype-3.1.8.html MER_VISUAL_REFERENCE=/tmp/mer-baseline/visual.json node tools/qa-checkpoint-visual.cjs
       - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-2.9.49-gameplay.cjs
       - uses: actions/upload-artifact@v4
@@ -31,4 +32,6 @@ jobs:
             Prototype-3.1.8.html
             audit/qa-art-direction.json
             previews/art-*.png
+            previews/creature-*.png
+            audit/qa-creature-designer.json
             audit/qa-checkpoint-visual.json

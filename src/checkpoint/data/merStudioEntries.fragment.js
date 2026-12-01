@@ -1,4 +1,5 @@
 const merStudioEntries=Object.freeze([
+      ["Personnages","Créateur de monstres","Variantes natives, silhouettes, matières et fiche de concept","creatureDesigner",()=>openCreatureDesigner()],
       ["Rendu","Direction artistique","Références natives et palettes de la bible","artDirection",()=>openArtDirection()],
       ["Personnages","Personnage","Silhouette, coiffures et équipements","equipmentStudio",()=>window.openEquipmentStudio()],
       ["Personnages","Animations","Marche, ralenti et articulations","motionLab",()=>window.openMotionLab()],
