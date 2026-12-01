@@ -1,0 +1,18 @@
+const fs=require('fs'),z=require('zlib'),vm=require('vm'),crypto=require('crypto');
+const base='2.9.41',version='2.9.42',h=fs.readFileSync('Prototype-'+base+'.html','utf8'),m=h.match(/<script[^>]*id="merCode"[^>]*>([\s\S]*?)<\/script>/);
+let t=z.gunzipSync(Buffer.from(m[1],'base64')).toString();const report={base,version,patches:[]};
+function rep(a,b,n=1){const found=t.split(a).length-1;if(found!==n)throw Error('Anchor '+a.slice(0,120)+' found '+found+' expected '+n);t=t.split(a).join(b);report.patches.push(a.slice(0,100));}
+rep('    function openWorkshopHub(){','    function workshopIsOpen(){return !!document.querySelector("#workshopHub,#equipmentStudio,#islandComparison,#assetLibrary,#workshopDiagnostics,#bestiaryStudio");}\n'+fs.readFileSync('src/studio/bestiary.js','utf8')+'    function openWorkshopHub(){');
+rep('      entry("Diagnostic","Résolution, temps de rendu et état du moteur",()=>openWorkshopDiagnostics());','      entry("Bestiaire","Créatures marines et des mines · vues et animations",()=>openBestiaryStudio());\n      entry("Diagnostic","Résolution, temps de rendu et état du moteur",()=>openWorkshopDiagnostics());');
+rep('  function saveGame() {\n    if (resetting) return;','  function saveGame() {\n    if (resetting || workshopIsOpen()) return;');
+rep('    function loop(now) {\n      const cov =','    function loop(now) {\n      if(workshopIsOpen()){last=now;requestAnimationFrame(loop);return;}\n      const cov =');
+rep('function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule(true);}','function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule(false);}');
+rep('const end=e=>{fingers.delete(e.pointerId);cv.style.cursor="grab";};','const end=e=>{fingers.delete(e.pointerId);cv.style.cursor="grab";if(!fingers.size)schedule(false);};');
+rep('range.oninput=()=>setZoom(Number(range.value));','range.oninput=()=>setZoom(Number(range.value));range.onchange=()=>setZoom(Number(range.value));');
+rep('    function drawSideMonster(c, s, x, y, scale, flash, profile = SEA_MONSTER_TYPES[s.type].profile) {',"    window.__merMarineStudio=()=>SEA_MONSTER_TYPES.flatMap((D,i)=>D.profile?[{id:\"sea:\"+i,name:D.name,category:\"Mer\",scale:5,draw(c,a,time){const old=gameTime;try{gameTime=time;drawSideMonster(c,{type:i,h:a,wob:0,naval:null},0,0,1,false,D.profile);}finally{gameTime=old;}}}]:[]);\n"+'    function drawSideMonster(c, s, x, y, scale, flash, profile = SEA_MONSTER_TYPES[s.type].profile) {');
+rep('    function paintMineCreature(c, m) {',"    window.__merMineStudio=()=>Object.entries(MINE_CREATURES).map(([k,D])=>({id:\"mine:\"+k,name:D.name,category:\"Mines\",scale:Math.min(14,150/Math.max(10,D.r*(D.big||1))),draw(c,a,time){const old=gameTime,off=mineOffscreenDraw;try{gameTime=time;mineOffscreenDraw=true;paintMineCreature(c,{k,x:0,y:0,a,ph:0,flash:0,armorBroken:false,st:0,hp:D.hp});}finally{gameTime=old;mineOffscreenDraw=off;}}}));\n"+'    function paintMineCreature(c, m) {');
+rep('      const D = mine.map.dungeon;\n      if (!D || D.creature !== m.k) return false;','      const D = mine.map?.dungeon;\n      if (!D || D.creature !== m.k) return false;');
+new vm.Script(t);const packed=z.gzipSync(Buffer.from(t));if(z.gunzipSync(packed).toString()!==t)throw Error('roundtrip');
+const output=h.replace(m[1],packed.toString('base64')).replaceAll(base,version);
+fs.writeFileSync('Prototype-'+version+'.html',output);fs.mkdirSync('src/generated',{recursive:true});fs.writeFileSync('src/generated/engine-'+version+'.js',t);
+report.syntax='pass';report.roundtrip='pass';report.sha256=crypto.createHash('sha256').update(t).digest('hex');fs.mkdirSync('audit',{recursive:true});fs.writeFileSync('audit/build-'+version+'.json',JSON.stringify(report,null,2));
