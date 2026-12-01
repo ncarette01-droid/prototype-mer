@@ -7,3 +7,7 @@
 - Validate native drawing against actual source; isolated previews must not mutate play state. Preserve padding, anchors, collision geometry, and DPR caps.
 - Gate releases with Chromium and WebKit, save compatibility, visual reference checks, gameplay and workshop regressions. Real iPhone testing is distinct from CI. Do not equate passing tests with improved FPS.
 - Record changes, limitations, affected modules and exact test results. A failed or pending workflow is not a verified release.
+
+## Integrated checkpoint (after verified 3.1.8 archive)
+- The 8 extracted rule groups live in src/checkpoint/systems/<group>. Read their signatures and native adapter locations in docs/code-map.json. Edit the canonical module fragment, not old generated engine files or archived build scripts. Identical combat declarations in separate native lexical owners intentionally share one canonical fragment.
+- Direct command: node tools/checkpoint.cjs check-edits Prototype-3.1.8.html, then use the integrated-edits QA workflow. Never silently update compatibility or visual baselines. Version bumps must be deliberate. The old source archive remains a rollback reference.

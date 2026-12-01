@@ -1,0 +1,42 @@
+name: Validate changes from integrated checkpoint
+on:
+  push:
+    branches:
+      - dev/3.1-consolidation
+    paths:
+      - 'src/checkpoint/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  direct:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message != 'Archive integrated 3.1.8 checkpoint and regression baselines'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: test -f src/checkpoint/manifest.json
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
+      - run: node tools/checkpoint.cjs check-edits Prototype-3.1.8.html
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 8
+      - run: mkdir -p /tmp/mer-baseline && cp audit/qa-checkpoint-visual.json /tmp/mer-baseline/visual.json
+      - run: MER_TEST_HTML=Prototype-3.1.8.html MER_VISUAL_REFERENCE=/tmp/mer-baseline/visual.json node tools/qa-checkpoint-visual.cjs
+      - run: MER_SAVE_CANDIDATE=3.1.8 MER_SAVE_FIXTURES=audit/checkpoint-synthetic-saves.json node tools/qa-checkpoint-saves.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-2.9.49-gameplay.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html MER_EXPECTED_VERSION=3.1.8 node tools/qa-2.9.49-workshops.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.7-trees.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.8-world-depth.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.7-depth.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.7-dynamic-bounds.cjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: integrated-edits-verified
+          path: |
+            Prototype-3.1.8.html
+            audit/qa-checkpoint*.json
+            audit/qa-3.1.8*.json

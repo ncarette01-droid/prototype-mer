@@ -1,0 +1,8 @@
+# Integrated maintenance base (3.1.8, technical consolidation stage 3.1.9)
+The eight extracted groups provide 22 named module declarations. They retain their original adapters and scopes. This stage introduces no new runtime API or gameplay: it extracts the already integrated definitions into canonical editable source fragments, records signatures, free builtins, native caller locations and declaration counts, and reassembles them byte for byte with the rest of the engine. Duplicate identical combat declarations share a source file but are reinserted at every original lexical location.
+
+The module-contract audit rejects hidden free dependencies, missing entries, differing duplicate definitions, inconsistent call arity and changed parameter signatures or occurrence counts. Existing checkpoint validations protect known registry IDs, new literal resource references and unresolved identifiers. This is a static contract, not proof of full runtime isolation or all dynamically dispatched callers. The remaining legacy engine still shares scope; do not describe it as entirely modular.
+
+Once the consolidation workflow succeeds and archives the checkpoint, edits can be compiled directly from src/checkpoint with tools/checkpoint.cjs and pinned parser dependencies. No reconstruction from 2.9.42 onward is needed for routine edits. Existing synthetic save fixtures and browser-specific visual reference hashes are reused. The initial workflow remains the reproducibility/rollback path. Neither workflow modifies main or publishes the game.
+
+The source checkpoint retains version 3.1.8 intentionally; 3.1.9 is an engineering milestone, not a new game release. Full mobile performance and real iPhone review remain separate checks.

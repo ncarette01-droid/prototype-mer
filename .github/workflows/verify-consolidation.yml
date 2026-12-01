@@ -1,15 +1,19 @@
-name: Validate consolidated candidate 2.9.50
+name: Consolidate eight native system modules
 on:
   push:
     branches:
-      - dev/2.9.50-consolidation
+      - dev/3.1-consolidation
+    paths:
+      - '.github/workflows/verify-consolidation.yml'
+      - 'tools/checkpoint.cjs'
+      - 'tools/module-contracts.cjs'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
+  consolidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,30 +25,67 @@ jobs:
       - run: node tools/build-2.9.45.cjs
       - run: node tools/build-2.9.46.cjs
       - run: node tools/build-2.9.47.cjs
-      - name: Reproduce verified 2.9.48
-        run: |
-          mv Prototype-2.9.48.html /tmp/mer-archived.html
-          node tools/build-2.9.48.cjs
-          node -e "const f=require('fs'),a=require('assert/strict'),d=require('./tools/build-core.cjs').decode;a.equal(d(f.readFileSync('/tmp/mer-archived.html','utf8')).source,d(f.readFileSync('Prototype-2.9.48.html','utf8')).source)"
+      - run: mv Prototype-2.9.48.html /tmp/mer-archived.html && node tools/build-2.9.48.cjs
       - run: node tools/build-2.9.49.cjs
       - run: node tools/build-2.9.50.cjs
-      - run: npm install --no-save playwright@1.51.1
-      - run: npx playwright install --with-deps chromium webkit
-      - run: node tools/qa-2.9.50-studio.cjs
-      - run: MER_TEST_HTML=Prototype-2.9.50.html node tools/qa-2.9.49-gameplay.cjs
-        if: success() || failure()
-      - run: MER_TEST_HTML=Prototype-2.9.50.html MER_EXPECTED_VERSION=2.9.50 node tools/qa-2.9.49-workshops.cjs
-        if: success() || failure()
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: node tools/build-3.0.0.cjs
+      - name: Reproduce archived A1
+        run: |
+          mv Prototype-3.0.1.html /tmp/mer-a1.html
+          node tools/build-3.0.1.cjs
+          node -e "const f=require('fs'),a=require('assert/strict'),d=require('./tools/build-core.cjs').decode;a.equal(d(f.readFileSync('/tmp/mer-a1.html','utf8')).source,d(f.readFileSync('Prototype-3.0.1.html','utf8')).source)"
+      - run: node tools/build-3.0.2.cjs
+      - run: node tools/build-3.0.3.cjs
+      - run: node tools/build-3.0.4.cjs
+      - run: node tools/build-3.0.5.cjs
+      - run: node tools/build-3.0.5.1.cjs
+      - run: node tools/build-3.0.6.cjs
+      - run: node tools/check-depth.cjs && node tools/build-3.0.7.cjs && node tools/build-3.0.8.cjs && node tools/check-render-components.cjs && node tools/build-3.0.9.cjs && node tools/check-adaptive-resolution.cjs && node tools/build-3.0.10.cjs && node tools/build-3.0.11.cjs
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
+      - run: node tools/build-3.1.1-save-codec.cjs && node tools/build-3.1.2-inventory.cjs && node tools/build-3.1.3-resources.cjs && node tools/build-3.1.4-craft.cjs && node tools/build-3.1.5-fishing.cjs && node tools/build-3.1.6-combat.cjs && node tools/build-3.1.7-navigation.cjs && node tools/build-3.1.8-world.cjs
+      - name: Create integrated source checkpoint and verify byte parity
+        run: |
+          node tools/checkpoint.cjs init Prototype-3.1.8.html
+          node tools/checkpoint.cjs build Prototype-3.1.8-reassembled.html
+          node -e "const f=require('fs'),a=require('assert/strict'),d=require('./tools/build-core.cjs').decode;a.equal(d(f.readFileSync('Prototype-3.1.8.html','utf8')).source,d(f.readFileSync('Prototype-3.1.8-reassembled.html','utf8')).source)"
+          node tools/checkpoint.cjs check-edits
+      - name: Archive source for review before browser setup
+        uses: actions/upload-artifact@v4
         with:
-          name: prototype-2.9.50-consolidated
+          name: consolidated-source-3.1.8-candidate
           path: |
-            Prototype-2.9.50.html
-            audit/build-2.9.50.json
-            audit/qa-2.9.50*.json
+            src/checkpoint/
+            docs/code-map.json
+            audit/build-3.1.*.json
+            Prototype-3.1.8-reassembled.html
+          if-no-files-found: error
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 8
+      - run: MER_SAVE_CANDIDATE=3.1.8-reassembled node tools/qa-checkpoint-saves.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8-reassembled.html node tools/qa-checkpoint-visual.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8-reassembled.html node tools/qa-2.9.49-gameplay.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8-reassembled.html MER_EXPECTED_VERSION=3.1.8 node tools/qa-2.9.49-workshops.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.7-trees.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.8-world-depth.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.7-depth.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-3.0.7-dynamic-bounds.cjs
+      - name: Store verified checkpoint only on development branch
+        if: success() && github.ref == 'refs/heads/dev/3.1-consolidation'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/checkpoint docs/code-map.json audit/qa-checkpoint-visual.json audit/qa-checkpoint-saves.json audit/checkpoint-synthetic-saves.json
+          git commit -m "Archive integrated 3.1.8 checkpoint and regression baselines"
+          git push origin HEAD:dev/3.1-consolidation
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: verified-integrated-checkpoint-3.1.8
+          path: |
+            src/checkpoint/
+            docs/code-map.json
+            Prototype-3.1.8-reassembled.html
+            audit/qa-checkpoint*.json
+            audit/checkpoint-synthetic-saves.json
+            audit/qa-3.1.8*.json
             audit/qa-2.9.49*.json
-            audit/regression-qa-*.json
-            previews/2.9.50-*.png
-            previews/regression-*.png
-          if-no-files-found: warn
