@@ -32,6 +32,8 @@ const entry='["Décors","Inspecteur graphique","Dimensions et transformations","
 add('village-menu',entry,entry+'\n      ["Décors","Village","Comparaison native des bâtiments","villageReview",()=>openVillageReview()],');
 add('studio-version','Studio graphique · 3.0.2 · 10 outils','Studio graphique · 3.0.3 · 11 outils');
 add('diagnostic-version','version:"3.0.2",jeu:','version:"3.0.3",jeu:');
+// The profiler must count slow foreground frames instead of hiding them.
+add('profiler-foreground-long-frames','if(dt>0&&dt<250){work[pos]=elapsed;intervals[pos]=dt;', 'if(Number.isFinite(dt)&&dt>0){work[pos]=elapsed;intervals[pos]=dt;');
 const result=compile(html,{base,version,expectedHash:audit.sha256,patches});
 for(const [file,data] of [['Prototype-'+version+'.html',result.html],['src/generated/engine-'+version+'.js',result.source],['audit/build-'+version+'.json',JSON.stringify(result.report,null,2)+'\n']])fs.writeFileSync(file,data,{flag:'wx'});
 console.log(result.report);

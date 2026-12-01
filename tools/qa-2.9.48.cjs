@@ -38,6 +38,17 @@ const {chromium,webkit}=require('playwright');
     throw e;
    }
    const perf=await page.evaluate(()=>window.__merLastGameplayPerf);
+   assert.ok(perf.samples>=10,'Insufficient measured gameplay frames');
+   // The old profiler skipped foreground intervals >=250ms. Exercise the corrected
+   // collector without altering the recorded live gameplay report.
+   if((process.env.MER_EXPECTED_VERSION||'')==='3.0.3'){
+     const slow=await page.evaluate(()=>{
+       const p=window.__merPerf48;
+       try{p.reset('test');p.record(1000,15,'jeu',false);p.record(1400,20,'jeu',false);p.record(1800,25,'jeu',false);return p.snapshot();}
+       finally{p.reset('test-finished');}
+     });
+     assert.equal(slow.samples,2);assert.equal(slow.fps,2.5);assert.equal(slow.framesOver33ms,2);
+   }
    assert.ok(perf.fps>0&&perf.cpuFrameMeanMs>=0&&perf.cpuFrameP95Ms>=perf.cpuFrameMeanMs*.5);
    assert.equal(perf.errors,0);assert.deepEqual(errors,[]);
    results.push({browser:name,cache,atlas,report,gameplay:perf,saveUnchanged:true,errors});
