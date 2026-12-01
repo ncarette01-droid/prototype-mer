@@ -1,0 +1,15 @@
+'use strict';
+const fs=require('node:fs'),{compile,decode}=require('./build-core.cjs');
+const base='3.0.6',version='3.0.7',html=fs.readFileSync('Prototype-'+base+'.html','utf8'),audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8'));
+const patches=[],add=(id,before,after)=>patches.push({id,before,after});
+const anchor='  const canvas = document.getElementById("c");';
+add('depth-queue',anchor,anchor+'\n'+fs.readFileSync('src/graphics/depth-queue.js','utf8'));
+const studio='    function openGraphicInspector(){';
+add('depth-review',studio,fs.readFileSync('src/studio/depth-review.js','utf8')+'\n'+studio);
+const entry='["Décors","Inspecteur graphique","Dimensions et transformations","graphicInspector",()=>openGraphicInspector()],';
+add('depth-review-entry',entry,entry+'\n      ["Décors","Profondeur graphique","Ordre de rendu et ancrages au sol","depthReview",()=>openDepthReview()],');
+add('studio-version','Studio graphique · 3.0.6 · 12 outils','Studio graphique · 3.0.7 · 13 outils');
+add('diagnostic-version','version:"3.0.6",jeu:','version:"3.0.7",jeu:');
+const result=compile(html,{base,version,expectedHash:audit.sha256,patches});
+for(const [file,data] of [['Prototype-'+version+'.html',result.html],['src/generated/engine-'+version+'.js',result.source],['audit/build-'+version+'.json',JSON.stringify(result.report,null,2)+'\n']])fs.writeFileSync(file,data,{flag:'wx'});
+console.log(result.report);
