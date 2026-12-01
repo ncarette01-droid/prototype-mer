@@ -2422,6 +2422,8 @@
         c.strokeStyle="rgba(231,195,139,.55)";c.lineWidth=1.1;c.beginPath();c.moveTo(-101,49);c.lineTo(101,49);c.stroke();
       }finally{c.restore();}
     }
+    // Only the world-sprite builder opts in; studio reference sprites remain unchanged.
+    let merLiveBuildingFinish=0;
     function isleHouse(c, v) {
       const sh = v.sh || "#4a9f9a",
         wall = v.wall || "#e2c89a";
@@ -2506,7 +2508,7 @@
         drawIconRect(c, 40, -96, 18, 34, "#a7a297", 3);
       }
       merVillageHouse(c,v);
-      if(v.architectureFinish)merHouseArchitecture(c,v,v.architectureFinish);
+      const artFinish=v.architectureFinish??merLiveBuildingFinish;if(artFinish)merHouseArchitecture(c,v,artFinish);
     }
     // refuge niveau 0 : abri de voile rapiécée tendue sur une perche
     function isleTent(c) {
@@ -3109,7 +3111,7 @@
       c.lineTo(150, -20);
       c.stroke();
       drawIconRect(c, 143, -22, 14, 12, "#845d3b", 2);
-      if(finish)merYardFinish(c,finish);
+      if(finish||merLiveBuildingFinish)merYardFinish(c,finish||merLiveBuildingFinish);
     }
     const ISLE_S = {
       house: 0.3,
@@ -3366,7 +3368,7 @@
         c.fillRect(0, 23, 34, 2);
       }
       merVillageBench(c,lvl);
-      if(finish)merWorkshopFinish(c,lvl,finish);
+      if(finish||merLiveBuildingFinish)merWorkshopFinish(c,lvl,finish||merLiveBuildingFinish);
     }
     // camp du naufragé : abri de voile, pierres de foyer, bûches
     function isleCastCamp(c) {
@@ -3408,11 +3410,14 @@
     };
     function isleSprite(key, w, h, fn, s) {
       const frame=merSpriteFrame(w,h,MER_BUILDING_PAD);
-      const c = spriteOf("isle_padded_" + key, frame.w, frame.h, () => {
+      const art=window.__merLiveArtPreview&&/^(house|yard|etabli)(:|$)/.test(key);
+      const c = spriteOf("isle_padded_" + key+(art?"_art32":""), frame.w, frame.h, () => {
         ctx.save();
         ctx.scale(s, s);
         iShRec = null;
-        fn(ctx);
+        const previous=merLiveBuildingFinish;merLiveBuildingFinish=art ? .85 : 0;
+        try{fn(ctx);}finally{merLiveBuildingFinish=previous;}
+        if(art&&new URLSearchParams(location.search).get("test")==="1"){const seen=window.__merLiveArtBuildings||(window.__merLiveArtBuildings={});seen[key]=true;}
         if (iShRec)
           isleShadowCache[key] = {
             x: iShRec.x * s,

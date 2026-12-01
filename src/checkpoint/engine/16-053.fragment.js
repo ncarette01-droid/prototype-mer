@@ -2106,10 +2106,11 @@
       ctx.beginPath();
       ctx.ellipse(X + 8 * k, Y + 14 * k, 48 * k, 10 * k, 0, 0, 7);
       ctx.fill();
-      const spr = outlinedSprite("shop-hull-relief", 150, 120, paintShoreWreckRelief, 4.2);
+      const art=!!window.__merLiveArtPreview;
+      const spr = outlinedSprite("shop-hull-relief"+(art?"-art32":""), 150, 120, art?()=>{paintShoreWreckRelief(0,0);merShopArchitecture(ctx,.85);if(new URLSearchParams(location.search).get("test")==="1"){const seen=window.__merLiveArtBuildings||(window.__merLiveArtBuildings={});seen.shop=true;}}:paintShoreWreckRelief, 4.2);
       // relief : une silhouette sombre décalée en bas à droite (épaisseur) et un liseré clair en haut à gauche
       const teinte = (col) => {
-        const key = "shop-teinte-" + col;
+        const key = "shop-teinte-" + col+(art?"-art32":"");
         let cached=SPR.get(key);
         if (!cached) {
           const t = document.createElement("canvas");
