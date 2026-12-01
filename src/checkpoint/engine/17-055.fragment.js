@@ -3512,6 +3512,60 @@
       }
       return {count:placed.length,solid:placed.every(p=>[0,1,2].every(j=>valid(p.x+j,p.y))),types:placed.map(p=>p.id)};
     }
+    // Art32: original hand-painted-style scenic recesses, confined to existing solid rock.
+    function merCaveLandmark(c,id,x,y,w,h){
+      c.save();try{
+        c.translate(x,y);c.scale(w/100,h/64);c.beginPath();c.rect(-50,-32,100,64);c.clip();c.lineJoin=c.lineCap="round";
+        const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+        const line=(d,col,width)=>{c.strokeStyle=col;c.lineWidth=width;c.stroke(new Path2D(d));};
+        const stone=c.createLinearGradient(-24,-30,20,30);stone.addColorStop(0,"#a3a18a");stone.addColorStop(.45,"#607568");stone.addColorStop(1,"#303f39");
+        shape("M-48 24 Q-48 -4 -36 -18 Q-24 -30 -5 -29 Q16 -34 37 -17 Q49 -4 48 24 L36 29 -36 29Z",stone);
+        shape("M-33 23 Q-39 4 -26 -12 Q-9 -27 12 -22 Q32 -17 34 3 L33 23Z","#283f39");
+        shape("M-46 12 Q-39 -8 -29 -14 L-25 -5 -33 12 -42 19Z","#858b75");
+        shape("M-31 -16 Q-18 -29 -4 -27 L3 -20 -10 -16 -22 -8Z","#a7a48a");
+        shape("M15 -24 Q35 -20 43 -2 L34 4 25 -11 11 -16Z","#748475");
+        line("M-44 10 Q-34 -21 -7 -27 M15 -26 Q37 -21 44 2","rgba(210,210,172,.6)",1.4);
+        line("M-47 21 Q-24 13 -15 20 M22 17 Q36 10 46 16","#52675b",1.3);
+        if(id==="cascade"){
+          const water=c.createLinearGradient(-8,0,9,0);water.addColorStop(0,"#4e8c89");water.addColorStop(.45,"#b5dfcd");water.addColorStop(1,"#467c78");
+          shape("M-11 -22 Q-7 -10 -10 -1 Q-13 9 -20 17 L15 19 Q9 4 9 -8 L13 -22Z",water);
+          for(let j=0;j<4;j++)line("M"+(-8+j*4)+" -20 Q"+(-7+j*4)+" -2 "+(-12+j*5)+" 12","rgba(223,247,228,.55)",.9);
+          const pool=c.createRadialGradient(-5,17,1,0,20,31);pool.addColorStop(0,"#9bc7a9");pool.addColorStop(.42,"#508e85");pool.addColorStop(1,"#294e49");
+          c.fillStyle=pool;c.beginPath();c.ellipse(0,20,32,8,0,0,Math.PI*2);c.fill();
+          for(let j=0;j<3;j++){c.beginPath();c.ellipse(0,19,8+j*8,2+j*1.6,0,0,Math.PI*2);c.strokeStyle="rgba(200,239,220,.53)";c.lineWidth=.65;c.stroke();}
+        }else if(id==="rootHall"){
+          for(let j=0;j<5;j++){const a=-28+j*14;line("M"+a+" -26 C"+(a+10)+" -13 "+(a-8)+" -1 "+(a+4)+" 23","#80684a",4.4-j*.4);line("M"+(a-1)+" -25 Q"+(a+6)+" -9 "+(a+3)+" 18","#b2a170",.85);}
+          for(let j=0;j<12;j++){const a=-31+j*5.5,b=19+Math.sin(j*3)*3;shape("M"+a+" "+b+" q-7 -10 1 -13 q6 5 -1 13Z",j%2?"#719451":"#91a968");}
+        }else if(id==="geode"){
+          for(const [a,b,k] of [[-21,23,.64],[-10,25,.82],[4,24,1.3],[19,24,.92],[27,25,.53]]){c.save();c.translate(a,b);c.scale(k,k);shape("M-8 0 L-10 -20 0 -35 10 -21 8 0Z","#689fa6");shape("M0 -35 L10 -21 8 0 1 -2Z","#b6e0d1");line("M0 -31 L-4 -18 -2 -5","#d9efdf",1);c.restore();}
+        }else if(id==="vestige"){
+          for(const a of [-24,21]){shape("M"+(a-6)+" 23 l2 -34 10 -2 2 36Z","#8d8268");line("M"+(a-3)+" -9 l0 28","#c0af87",1.2);for(let y=-4;y<20;y+=8)line("M"+(a-4)+" "+y+" h9","#655f4e",.8);}
+          shape("M-36 -12 L-29 -22 -12 -25 -3 -20 9 -25 28 -21 36 -11 29 -7 -29 -7Z","#a39a7c");
+          line("M-26 -18 L-11 -20 -6 -15 M6 -18 L15 -20 25 -15","#d1c29b",1.1);
+          for(let j=0;j<6;j++)shape("M"+(-30+j*11)+" 25 l-3 -5 5 -2 6 6Z","#746b55");
+        }
+      }finally{c.restore();}
+    }
+    function merCaveLandmarks(c,g,T,floor,ent){
+      const R=g.length,C=g[0].length,placed=[];
+      const kinds=["cascade","rootHall","geode","vestige"];
+      const valid=(x,y)=>x>0&&x<C-1&&y>0&&y<R-1&&g[y][x]!==0&&Math.hypot(x-ent.x,y-ent.y)>3&&!sortieProche(x,y,1.5);
+      const safe=(x,y)=>[0,1,2].every(j=>[0,1].every(k=>valid(x+j,y+k)))&&[0,1,2].some(j=>g[y+2]?.[x+j]===0);
+      const candidates=[];
+      for(let y=1;y<R-3;y++)for(let x=1;x<C-3;x++)if(safe(x,y))candidates.push({x,y,key:(x*31+y*47+floor*19)%113});
+      candidates.sort((a,b)=>a.key-b.key||a.y-b.y||a.x-b.x);
+      for(const p of candidates){
+        if(placed.length>=Math.min(4,Math.max(1,Math.floor(R*C/300))))break;
+        if(placed.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<7))continue;
+        const room=(mine.map.rooms||[]).find(r=>p.x+1>=r.x0-2&&p.x+1<=r.x1+2&&p.y+1>=r.y0-2&&p.y+1<=r.y1+2);
+        const themed={inondee:"cascade",lagune:"cascade",mousse:"rootHall",champignons:"rootHall",cristaux:"geode",recif:"geode",abandonnee:"vestige",forge:"vestige"}[room?.theme];
+        const id=themed||kinds[(placed.length+(floor<=4?0:2))%4];
+        merCaveLandmark(c,id,(p.x+1.5)*T,(p.y+1)*T,T*3,T*2);
+        placed.push({x:p.x,y:p.y,id});
+      }
+      return {count:placed.length,solid:placed.every(p=>safe(p.x,p.y)),types:placed.map(p=>p.id)};
+    }
+    window.__merCaveLandmark=merCaveLandmark;
     function merCaveFrontAlpha(o,x,y){
       const d=Math.max(Math.abs(x-o.x)/(o.w+12),Math.abs(y-(o.y+o.h*.45))/(o.h*.55+12));
       const t=Math.max(0,Math.min(1,(d-.65)/.55));return .22+.78*t*t*(3-2*t);

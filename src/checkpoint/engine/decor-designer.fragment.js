@@ -9,7 +9,7 @@
       add("h2","Décors souterrains");const close=add("button","Fermer");close.style.cssText="min-height:44px";close.onclick=()=>{for(const cv of cvs)cv.width=cv.height=1;root.remove();};
       add("p","Comparaison du motif rocheux commun et de la finition proposée. Les motifs sont issus du peintre utilisé en jeu; la composition complète reste illustrative.");
       const select=add("select","");select.setAttribute("aria-label","Décor de grotte");select.style.cssText="display:block;width:100%;min-height:44px;margin:12px 0";
-      for(const [id,n] of [["strata","Strates rocheuses"],["roots","Racines anciennes"],["seep","Ruissellement"],["crystal","Cristaux"],["ruin","Vestige ancien"],["fungi","Champignons"],["ensemble","Composition souterraine"]]){const o=add("option",n,select);o.value=id;}
+      for(const [id,n] of [["strata","Strates rocheuses"],["roots","Racines anciennes"],["seep","Ruissellement"],["crystal","Cristaux"],["ruin","Vestige ancien"],["fungi","Champignons"],["cascade","Grande cascade"],["rootHall","Sanctuaire de racines"],["geode","Géode monumentale"],["vestige","Vestige ancien monumental"],["ensemble","Composition souterraine"]]){const o=add("option",n,select);o.value=id;}
       select.value="roots";
       const label=add("label","Zoom");const zoom=add("input","",label);zoom.type="range";zoom.min="1";zoom.max="2.5";zoom.step=".25";zoom.value="1";zoom.setAttribute("aria-label","Zoom grotte");zoom.style.cssText="width:100%;display:block";
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
@@ -21,7 +21,7 @@
           if(select.value==="ensemble"){
             g.fillStyle="#746e57";g.beginPath();g.ellipse(0,67,180,60,0,0,Math.PI*2);g.fill();
             for(const [id,x,y,s] of [["strata",-95,-45,110],["roots",0,-72,135],["seep",95,-45,110],["fungi",-115,32,70],["crystal",115,38,78],["ruin",0,-4,92]])window.__merCaveMotif(g,i?id:"strata",x,y,s,1);
-          }else window.__merCaveMotif(g,i?select.value:"strata",0,0,135,1);
+          }else if(["cascade","rootHall","geode","vestige"].includes(select.value)){if(i)window.__merCaveLandmark(g,select.value,0,0,230,147);else window.__merCaveMotif(g,"strata",0,0,135,1);}else window.__merCaveMotif(g,i?select.value:"strata",0,0,135,1);
         }finally{g.restore();}
       }status.textContent="Aperçu natif · sans modification de la carte";status.dataset.ready="1";}catch(e){status.textContent=e.message;status.dataset.error=e.message;}}
       select.onchange=zoom.oninput=render;document.body.append(root);render();
