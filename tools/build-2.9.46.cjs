@@ -5,7 +5,7 @@ const base='2.9.45',version='2.9.46';
 const html=fs.readFileSync('Prototype-'+base+'.html','utf8');
 const audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8'));
 const anchor='    function openWorkshopHub(){';
-const entry='      entry("Animations","Marche, ralenti et segments natifs",()=>openMotionLab());';
+const entry='      entry("Animations","Marche, ralenti et segments natifs",()=>window.openMotionLab());';
 const result=compile(html,{base,version,expectedHash:audit.sha256,patches:[
  {id:'lighting-module',before:anchor,after:fs.readFileSync('src/studio/lighting-lab.js','utf8')+anchor},
  {id:'workshop-entry',before:entry,after:entry+'\n      entry("Éclairage","Ambiances, ombres et effets visuels",()=>openLightingLab());'},
