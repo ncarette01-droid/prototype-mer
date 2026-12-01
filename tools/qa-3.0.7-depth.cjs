@@ -12,6 +12,7 @@ try{await page.goto('http://127.0.0.1:'+server.address().port+'/?test=1');await 
 await page.locator('#tWorkshop').click();await page.locator('#workshopHub').waitFor();
 const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
 await page.getByRole('button',{name:/^Profondeur graphique/}).click();const lab=page.locator('#depthReview'),status=lab.getByRole('status'),slider=lab.getByRole('slider');
+await lab.waitFor({timeout:15000});assert.equal(await status.getAttribute('data-error'),null,await status.textContent());
 const frames=[];
 for(const y of [135,170,199,200,201,235,265,170]){
 await slider.evaluate((e,y)=>{e.value=y;e.dispatchEvent(new Event('input',{bubbles:true}));},y);

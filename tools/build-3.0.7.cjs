@@ -4,6 +4,8 @@ const base='3.0.6',version='3.0.7',html=fs.readFileSync('Prototype-'+base+'.html
 const patches=[],add=(id,before,after)=>patches.push({id,before,after});
 const anchor='  const canvas = document.getElementById("c");';
 add('depth-queue',anchor,anchor+'\n'+fs.readFileSync('src/graphics/depth-queue.js','utf8'));
+const nativeFolk='    function drawFolk2(f, X, Y, name) {';
+add('native-folk-preview-bridge',nativeFolk,'    window.__merDepthFolkPreview=(g,x,y)=>{const name="Habitant du port";g.translate(x,y-16*1.35);g.scale(1.35,1.35);folkBody(g,OUTFIT[name],name,0,0);};\n'+nativeFolk);
 const studio='    function openGraphicInspector(){';
 add('depth-review',studio,fs.readFileSync('src/studio/depth-review.js','utf8')+'\n'+studio);
 const entry='["Décors","Inspecteur graphique","Dimensions et transformations","graphicInspector",()=>openGraphicInspector()],';

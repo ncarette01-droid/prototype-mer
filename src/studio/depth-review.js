@@ -14,11 +14,11 @@
       for(const name of ["Ordre fixe (référence)","Tri par ancrage (candidat)"]){const panel=add("div","",grid);add("strong",name,panel);const cv=add("canvas","",panel);cv.width=480;cv.height=340;cv.style.cssText="display:block;width:100%;border-radius:8px";views.push(cv);}
       const status=add("p");status.setAttribute("role","status");
       const treeY=200,treeX=230,actorX=242;
-      const tree=window.__merHomeTreePreviewA4b(0,0,false,true,true);
-      const [folkName,folkOutfit]=Object.entries(OUTFIT)[0];
+      let tree=null;
       function render(){
         delete status.dataset.ready;delete status.dataset.error;
         try{
+          if(!tree)tree=window.__merHomeTreePreviewA4b(0,0,false,true,true);
           const y=Number(slider.value),orders=[];
           for(let index=0;index<2;index++){
             const g=views[index].getContext("2d"),q=merCreateDepthQueue();
@@ -28,7 +28,7 @@
             q.add("ombre-arbre","shadow",treeY,shadow(treeX,treeY,29));
             q.add("ombre-villageois","shadow",y,shadow(actorX,y,12));
             q.add("arbre","world",treeY,c=>c.drawImage(tree,treeX-240*.65,treeY-360*.65,480*.65,440*.65));
-            q.add("villageois","world",index===0?treeY+1:y,c=>{c.translate(actorX,y-33);c.scale(1.35,1.35);folkBody(c,folkOutfit,folkName,0,0);});
+            q.add("villageois","world",index===0?treeY+1:y,c=>window.__merDepthFolkPreview(c,actorX,y));
             if(check.checked)q.add("reperes","overlay",0,c=>{for(const [x,yy,col] of [[treeX,treeY,"#145b50"],[actorX,y,"#a84432"]]){c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(x-9,yy);c.lineTo(x+9,yy);c.moveTo(x,yy-5);c.lineTo(x,yy+5);c.stroke();}});
             orders.push(q.flush(g));
           }
