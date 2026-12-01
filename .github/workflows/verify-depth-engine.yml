@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +55,10 @@ jobs:
       - run: MER_TEST_HTML=Prototype-3.0.6.html MER_EXPECTED_VERSION=3.0.6 node tools/qa-2.9.49-workshops.cjs
         if: success() || failure()
       - run: node tools/qa-3.0.7-depth.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.7-trees.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.7-dynamic-bounds.cjs
         if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.7.html node tools/qa-2.9.49-gameplay.cjs
         if: success() || failure()
