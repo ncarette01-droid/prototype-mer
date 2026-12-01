@@ -1,0 +1,112 @@
+name: Validate adaptive mobile rendering 3.0.10
+on:
+  push:
+    branches:
+      - dev/3.0.10-mobile-adaptive
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/check-materials.mjs && node tools/check-motion.mjs && node tools/build-core.cjs --self-test
+      - run: node tools/build-core.cjs 2.9.42 2.9.43
+      - run: node tools/build-2.9.44.cjs
+      - run: node tools/build-2.9.45.cjs
+      - run: node tools/build-2.9.46.cjs
+      - run: node tools/build-2.9.47.cjs
+      - run: mv Prototype-2.9.48.html /tmp/mer-archived.html && node tools/build-2.9.48.cjs
+      - run: node tools/build-2.9.49.cjs
+      - run: node tools/build-2.9.50.cjs
+      - run: node tools/build-3.0.0.cjs
+      - name: Reproduce archived A1
+        run: |
+          mv Prototype-3.0.1.html /tmp/mer-a1.html
+          node tools/build-3.0.1.cjs
+          node -e "const f=require('fs'),a=require('assert/strict'),d=require('./tools/build-core.cjs').decode;a.equal(d(f.readFileSync('/tmp/mer-a1.html','utf8')).source,d(f.readFileSync('Prototype-3.0.1.html','utf8')).source)"
+      - run: node tools/build-3.0.2.cjs
+      - run: node tools/build-3.0.3.cjs
+      - run: node tools/build-3.0.4.cjs
+      - run: node tools/build-3.0.5.cjs
+      - run: node tools/build-3.0.5.1.cjs
+      - run: node tools/build-3.0.6.cjs
+      - run: node tools/check-depth.cjs && node tools/build-3.0.7.cjs && node tools/build-3.0.8.cjs && node tools/check-render-components.cjs && node tools/build-3.0.9.cjs && node tools/check-adaptive-resolution.cjs && node tools/build-3.0.10.cjs
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tools/qa-3.0.10-mobile.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.8-world-depth.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.7-depth.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.7-trees.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.10.html node tools/qa-3.0.7-dynamic-bounds.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.3-village.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.2-port.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.4-flora.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.5-trees.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.5.1-trees.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.6.html node tools/qa-3.0.5.1-object-bounds.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.6.html node tools/qa-2.9.49-gameplay.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.6.html MER_EXPECTED_VERSION=3.0.6 node tools/qa-2.9.49-workshops.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.10.html node tools/qa-2.9.49-gameplay.cjs
+        if: success() || failure()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prototype-3.0.10-mobile-adaptive
+          path: |
+            Prototype-3.0.10.html
+            audit/build-3.0.10.json
+            audit/qa-3.0.10*.json
+            Prototype-3.0.9.html
+            audit/build-3.0.9.json
+            audit/qa-3.0.9*.json
+            Prototype-3.0.8.html
+            audit/build-3.0.8.json
+            audit/qa-3.0.8*.json
+            previews/3.0.8*.png
+            Prototype-3.0.7.html
+            audit/build-3.0.7.json
+            audit/qa-3.0.7*.json
+            previews/3.0.7*.png
+            Prototype-3.0.6.html
+            audit/build-3.0.6.json
+            audit/qa-3.0.6*.json
+            Prototype-3.0.5.1.html
+            audit/build-3.0.5.1.json
+            audit/qa-3.0.5.1*.json
+            previews/3.0.5.1-*.png
+            Prototype-3.0.5.html
+            audit/build-3.0.5.json
+            audit/qa-3.0.5*.json
+            previews/3.0.5-*.png
+            Prototype-3.0.4.html
+            audit/build-3.0.4.json
+            audit/qa-3.0.4*.json
+            previews/3.0.4-*.png
+            Prototype-3.0.3.html
+            audit/build-3.0.3.json
+            audit/qa-3.0.3*.json
+            audit/qa-3.0.2*.json
+            previews/3.0.2-*.png
+            audit/qa-2.9.49*.json
+            audit/regression-qa-*.json
+            previews/3.0.3-*.png
+          if-no-files-found: warn
