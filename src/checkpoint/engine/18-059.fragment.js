@@ -502,16 +502,51 @@
         }
       }
     }
-    function drawMine(ox, oy) {
-      const X = MINE.x + ox,
-        Y = MINE.y + oy;
-      if (X < -105 || X > W + 105 || Y < -105 || Y > H + 105) {
-        MINE.scr = { x: -999, y: -999 };
-        return;
-      }
-      MINE.scr = { x: X + 9, y: Y + 12 };
-      drawAtDepth(MINE.x, MINE.y + 15, 50, () => {
-        const c = ctx;
+    // Surface and vegetation details at the real cave mouth. Keep the centre of the passage clear.
+    function merWildMineEntrance(c){
+      c.save();try{
+        c.lineCap=c.lineJoin="round";
+        // Layers of weathered stone; confined to the existing silhouette.
+        c.save();try{
+          c.clip(new Path2D("M-37 11 L-39 2 -33 -14 -25 -23 -16 -34 -1 -33 9 -29 18 -24 23 -14 33 -7 35 6 25 11 26 0 21 -11 13 -19 3 -20 -6 -13 -13 -2 -15 12 -19 15Z"));
+          const g=c.createLinearGradient(-24,-32,23,14);
+          g.addColorStop(0,"rgba(223,211,167,.44)");g.addColorStop(.42,"rgba(114,136,104,.14)");g.addColorStop(1,"rgba(29,55,43,.43)");
+          c.fillStyle=g;c.fillRect(-42,-39,84,59);
+          for(const [x,y,w] of [[-30,-6,9],[-27,-18,8],[-14,-28,9],[-3,-30,10],[14,-22,6],[28,-5,7],[-25,8,7]]){
+            c.strokeStyle="rgba(38,53,43,.62)";c.lineWidth=1.1;c.beginPath();c.moveTo(x-w/2,y);c.quadraticCurveTo(x,y-2,x+w/2,y+.8);c.stroke();
+            c.strokeStyle="rgba(206,211,168,.53)";c.lineWidth=.55;c.beginPath();c.moveTo(x-w/2,y-.8);c.quadraticCurveTo(x,y-2.8,x+w/2,y);c.stroke();
+          }
+        }finally{c.restore();}
+        // Moss follows the ridge, roots cling to the sides rather than crossing the door.
+        for(const [x,y,k] of [[-31,-12,1],[-22,-25,.9],[-10,-32,.8],[5,-29,.8],[18,-22,.75],[30,4,.85],[-29,9,1]]){
+          const m=c.createRadialGradient(x-1,y-1,.2,x,y,6*k);m.addColorStop(0,"rgba(130,163,86,.88)");m.addColorStop(.55,"rgba(75,117,60,.75)");m.addColorStop(1,"rgba(45,76,45,0)");
+          c.fillStyle=m;c.fillRect(x-6*k,y-6*k,12*k,12*k);
+          for(let j=0;j<4;j++){c.fillStyle=j%2?"#9bb76a":"#557f48";c.beginPath();c.ellipse(x+(j-1.5)*1.6*k,y+Math.sin(j*2.7)*1.2*k,1.35*k,.65*k,-.3,0,Math.PI*2);c.fill();}
+        }
+        for(const [x,y,len,bend] of [[-26,-25,17,-4],[-19,-31,15,-5],[18,-22,10,5],[29,-9,11,3]]){
+          c.strokeStyle="#604a32";c.lineWidth=2.15;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+bend*.2,y+len*.35,x+bend,y+len*.65,x+bend*.5,y+len);c.stroke();
+          c.strokeStyle="#a18b5c";c.lineWidth=.55;c.beginPath();c.moveTo(x-.6,y);c.bezierCurveTo(x+bend*.2-.6,y+len*.35,x+bend-.6,y+len*.65,x+bend*.5-.6,y+len);c.stroke();
+          for(let j=1;j<=3;j++){const px=x+bend*Math.sin(j*.6)*.6,py=y+j*len/4;c.fillStyle=j%2?"#739b59":"#9dbe72";c.beginPath();c.ellipse(px+2,py,2.4,1.1,-.65,0,Math.PI*2);c.fill();}
+        }
+        // Ferns and leaf litter flank the existing rails and never cover their centre.
+        for(const [x,y,k] of [[-36,12,.85],[-24,16,.72],[34,10,.75],[-33,-5,.55]]){
+          c.save();c.translate(x,y);c.scale(k,k);
+          for(let j=-2;j<=2;j++){
+            c.save();c.rotate(j*.45);const h=9+Math.abs(j);
+            const leaf=c.createLinearGradient(0,0,0,-h);leaf.addColorStop(0,"#365c3b");leaf.addColorStop(1,"#a4c47a");
+            c.fillStyle=leaf;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-3,-h*.6,0,-h);c.quadraticCurveTo(3,-h*.5,0,0);c.fill();
+            c.strokeStyle="#c6d393";c.lineWidth=.45;c.beginPath();c.moveTo(0,-1);c.lineTo(0,-h+1);c.stroke();c.restore();
+          }c.restore();
+        }
+        for(const [x,y,k] of [[-21,23,1],[-17,27,.7],[27,24,.8],[32,17,.9],[-30,18,.75]]){
+          c.fillStyle="#766d55";c.beginPath();c.ellipse(x,y,2.4*k,1.4*k,-.25,0,Math.PI*2);c.fill();
+          c.strokeStyle="#bcb08b";c.lineWidth=.55;c.beginPath();c.moveTo(x-1.4*k,y-.6);c.lineTo(x+.8*k,y-1);c.stroke();
+        }
+        // Existing timber supports: chipped highlights and darker grain.
+        for(const x of [-9,21]){c.strokeStyle="rgba(43,35,25,.75)";c.lineWidth=.55;c.beginPath();c.moveTo(x,-7);c.quadraticCurveTo(x+1,-1,x,8);c.stroke();}
+      }finally{c.restore();}
+    }
+    function paintHomeMineEntrance(c,X,Y,wild=false,phase=gameTime){
         c.save();
         c.translate(X, Y);
         c.scale(1.26, 1.26);
@@ -763,6 +798,7 @@
             "#657143",
           );
         }
+        if(wild)merWildMineEntrance(c);
         // 2.6.295 : pont vers la mine — l'entrée devient plus inquiétante (souffle froid, yeux dans le noir, ossements)
         if (REGLAGES.mine.entreeSombre) {
           // le fond de l'ouverture s'enfonce dans le noir
@@ -774,10 +810,10 @@
           c.ellipse(9, -1, 12, 12, 0, 0, 7);
           c.fill();
           // deux yeux qui s'allument parfois au fond
-          const cy = (gameTime % 7.3) / 7.3;
+          const cy = (phase % 7.3) / 7.3;
           if (cy > 0.82 && cy < 0.95) {
             const k = Math.sin(((cy - 0.82) / 0.13) * Math.PI),
-              cligne = Math.abs(Math.sin(gameTime * 9)) > 0.15 ? 1 : 0.1;
+              cligne = Math.abs(Math.sin(phase * 9)) > 0.15 ? 1 : 0.1;
             c.save();
             c.globalAlpha = k * cligne;
             c.fillStyle = "#ff5a3a";
@@ -792,11 +828,11 @@
           }
           // souffle froid qui sort de la mine
           for (let n = 0; n < 3; n++) {
-            const k = (gameTime * 0.16 + n / 3) % 1;
+            const k = (phase * 0.16 + n / 3) % 1;
             c.fillStyle = `rgba(200,220,230,${0.22 * Math.sin(k * Math.PI)})`;
             c.beginPath();
             c.ellipse(
-              9 + Math.sin(gameTime * 0.7 + n * 2) * 4 + k * 6,
+              9 + Math.sin(phase * 0.7 + n * 2) * 4 + k * 6,
               8 + k * 16,
               5 + k * 9,
               2 + k * 3,
@@ -837,8 +873,23 @@
           c.stroke();
         }
         c.restore();
+    }
+    function drawMine(ox, oy) {
+      const X = MINE.x + ox,
+        Y = MINE.y + oy;
+      if (X < -105 || X > W + 105 || Y < -105 || Y > H + 105) {
+        MINE.scr = { x: -999, y: -999 };
+        return;
+      }
+      MINE.scr = { x: X + 9, y: Y + 12 };
+      drawAtDepth(MINE.x, MINE.y + 15, 50, () => {
+        paintHomeMineEntrance(ctx,X,Y,!!window.__merLiveArtPreview,gameTime);
       });
     }
+
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merMineEntrancePreview=(wild=false,phase=0)=>{
+      const cv=document.createElement("canvas");cv.width=420;cv.height=380;const g=cv.getContext("2d");g.setTransform(3,0,0,3,210,175);paintHomeMineEntrance(g,0,0,wild,phase);return cv;
+    };
 
     // ================= VILLAGE QUI GRANDIT (île de départ) =================
 
