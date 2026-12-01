@@ -247,17 +247,37 @@
     }
     // Small ambient motion over the frozen candidate scene. No world actors,
     // collision objects, timers in the game loop, or regeneration of native sprites.
-    function merVillageAmbience(g,w,h,zoom,phase,profile){
+    function merVillageAmbience(g,w,h,zoom,phase,profile,windStrength=1){
       const k=Math.min(w/720,h/600)*1.65*zoom;
       g.save();try{
         g.setTransform(k,0,0,k,w/2,h/2);g.lineCap="round";
         // Small roadside grass clusters, away from building entrances.
         for(const [x,y,offset] of [[-156,48,0],[-46,112,1.4],[67,114,2.1],[150,48,3.8]]){
-          const wind=Math.sin(phase*1.35+offset)*1.9;
+          const wind=Math.sin(phase*1.35+offset)*1.9*windStrength;
           for(let j=-2;j<=2;j++){
             g.strokeStyle=j%2?"#547e42":"#839d57";g.lineWidth=.85;g.beginPath();g.moveTo(x+j*.8,y);g.quadraticCurveTo(x+j*1.6+wind*.4,y-4,x+j*2+wind,y-7-Math.abs(j)*.4);g.stroke();
           }
         }
+        // Standalone maritime props in the open foreground: fixed anchors, soft wind.
+        const breeze=Math.sin(phase*1.15)*windStrength;
+        // Fishing net drying between posts: both endpoints stay fixed.
+        g.save();try{
+          const x=-150,y=92,w=25,h=14;
+          g.strokeStyle="#786044";g.lineWidth=2;for(const dx of [0,w]){g.beginPath();g.moveTo(x+dx,y+4);g.lineTo(x+dx,y-18);g.stroke();}
+          const net=(u,v)=>[x+w*u,y-15+v*h+Math.sin(Math.PI*u)*(2+1.6*breeze)*v];
+          g.strokeStyle="rgba(111,91,60,.75)";g.lineWidth=.55;
+          for(let i=0;i<=7;i++){const u=i/7;g.beginPath();for(let j=0;j<=5;j++){const p=net(u,j/5);j?g.lineTo(...p):g.moveTo(...p);}g.stroke();}
+          for(let j=0;j<=5;j++){g.beginPath();for(let i=0;i<=14;i++){const p=net(i/14,j/5);i?g.lineTo(...p):g.moveTo(...p);}g.stroke();}
+          g.strokeStyle="#9f8050";g.lineWidth=1.1;g.beginPath();g.moveTo(x,y-15);g.lineTo(x+w,y-15);g.stroke();
+        }finally{g.restore();}
+        // A small cloth pennant on its own mast, tethered at the leading edge.
+        g.save();try{
+          const x=151,y=101,bend=2.1*breeze;
+          g.strokeStyle="#805c3b";g.lineWidth=1.8;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-27);g.stroke();
+          g.fillStyle="#b86d51";g.beginPath();g.moveTo(x,y-25);g.quadraticCurveTo(x+9,y-27+bend,x+16,y-22+bend);g.lineTo(x+12,y-18+bend*.7);g.quadraticCurveTo(x+6,y-21+bend*.6,x,y-19);g.closePath();g.fill();
+          g.strokeStyle="#e1a47c";g.lineWidth=.55;g.beginPath();g.moveTo(x+1,y-24);g.quadraticCurveTo(x+9,y-25+bend,x+14,y-22+bend);g.stroke();
+          g.strokeStyle="#c2a477";g.beginPath();g.moveTo(x-3,y-25);g.lineTo(x-3,y-20);g.stroke();
+        }finally{g.restore();}
         // Two independent fishing-village lanterns with gently moving flame.
         for(const [x,y,offset] of [[-44,48,0],[64,47,1.6]]){
           const flicker=.8+.2*Math.sin(phase*3+offset),glow=profile==="evening"?.28:.12;
@@ -280,6 +300,7 @@
       const lighting=add("select","",row);lighting.setAttribute("aria-label","Éclairage de la composition");lighting.style.minHeight="44px";for(const [id,p] of Object.entries(window.__merPreviewLighting.profiles)){const option=add("option",p.name,lighting);option.value=id;}lighting.hidden=true;
       const groundLabel=add("label","",row),groundToggle=add("input","",groundLabel);groundToggle.type="checkbox";groundToggle.checked=true;groundToggle.setAttribute("aria-label","Finitions au sol");groundLabel.append(document.createTextNode(" Finitions au sol"));groundLabel.hidden=true;
       const motionLabel=add("label","",row),motion=add("input","",motionLabel);motion.type="checkbox";motion.setAttribute("aria-label","Ambiance animée");motionLabel.append(document.createTextNode(" Ambiance animée"));motionLabel.hidden=true;
+      const windControl=add("select","",row);windControl.setAttribute("aria-label","Vent de la composition");windControl.style.minHeight="44px";for(const [v,n] of [["0","Vent calme"],["1","Brise légère"],["1.6","Vent soutenu"]]){const opt=add("option",n,windControl);opt.value=v;}windControl.value="1";windControl.hidden=true;
       const zoom=add("input","",row);zoom.type="range";zoom.min="1";zoom.max="3";zoom.step=".25";zoom.value="1";zoom.setAttribute("aria-label","Zoom bâtiment");
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px";
       const cvs=["Avant · modèle actuel","Après · finition proposée"].map(name=>{const box=add("div","",grid);add("h3",name,box);const cv=add("canvas","",box);cv.width=720;cv.height=600;cv.style.cssText="width:100%;display:block;border-radius:8px;background:#d8d0b4";return cv;});
@@ -293,14 +314,14 @@
       function stopMotion(){cancelAnimationFrame(frame);frame=0;lastPaint=-Infinity;frozen.width=frozen.height=1;}
       function tick(now){
         frame=0;if(!root.isConnected||!motion.checked||select.value!=="ensemble"||document.hidden){stopMotion();return;}
-        if(now-lastPaint>=1000/15){const c=cvs[1],g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.drawImage(frozen,0,0);merVillageAmbience(g,c.width,c.height,Number(zoom.value),(now-started)/1000,lighting.value);lastPaint=now;status.dataset.motionFrames=String(Number(status.dataset.motionFrames||0)+1);}
+        if(now-lastPaint>=1000/15){const c=cvs[1],g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.drawImage(frozen,0,0);merVillageAmbience(g,c.width,c.height,Number(zoom.value),(now-started)/1000,lighting.value,Number(windControl.value));lastPaint=now;status.dataset.motionFrames=String(Number(status.dataset.motionFrames||0)+1);}
         frame=requestAnimationFrame(tick);
       }
       function startMotion(){if(!motion.checked||select.value!=="ensemble"||document.hidden)return;const c=cvs[1];frozen.width=c.width;frozen.height=c.height;frozen.getContext("2d").drawImage(c,0,0);started=performance.now();status.dataset.motionFrames="0";frame=requestAnimationFrame(tick);}
       function visibility(){if(!document.hidden&&root.isConnected&&motion.checked&&select.value==="ensemble")render();else stopMotion();}
       document.addEventListener("visibilitychange",visibility);
       function render(){stopMotion();delete status.dataset.motionFrames;delete status.dataset.ready;delete status.dataset.error;try{
-        lighting.hidden=groundLabel.hidden=motionLabel.hidden=select.value!=="ensemble";if(lighting.value!==lastLighting){for(const cache of caches)cache.clear();lastLighting=lighting.value;}
+        lighting.hidden=groundLabel.hidden=motionLabel.hidden=select.value!=="ensemble";windControl.hidden=select.value!=="ensemble"||!motion.checked;if(lighting.value!==lastLighting){for(const cache of caches)cache.clear();lastLighting=lighting.value;}
         explanation.textContent=select.value==="ensemble"?"Composition de contrôle : positions illustratives, modèles natifs, échelle commune et même lumière. Ce n’est pas la carte jouable.":"";
         for(let i=0;i<2;i++){
           const cv=cvs[i],g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#d8d0b4";g.fillRect(0,0,cv.width,cv.height);
@@ -315,7 +336,7 @@
         status.textContent="Aperçu natif · "+labels.find(x=>x[0]===select.value)[1]+" · "+zoom.value+"×"+(select.value==="well"?" · comparaison historique 3.0.2/3.0.3":" · candidat 3.2");status.dataset.ready="1";if(select.value==="ensemble"){status.dataset.cacheHits=String(caches.reduce((n,c)=>n+c.stats().hits,0));status.dataset.cacheEntries=String(caches.reduce((n,c)=>n+c.stats().entries,0));}else{delete status.dataset.cacheHits;delete status.dataset.cacheEntries;}startMotion();
       }catch(e){stopMotion();status.dataset.error=e.message;status.textContent="Erreur : "+e.message;console.error(e);}}
       const close=add("button","Fermer",row);close.style.minHeight="44px";close.onclick=()=>{stopMotion();document.removeEventListener("visibilitychange",visibility);for(const cache of caches)cache.clear();for(const cv of cvs)cv.width=cv.height=1;root.remove();};
-      select.onchange=zoom.oninput=lighting.onchange=groundToggle.onchange=motion.onchange=render;document.body.append(root);render();
+      select.onchange=zoom.oninput=lighting.onchange=groundToggle.onchange=motion.onchange=windControl.onchange=render;document.body.append(root);render();
     }
 
   let ctx = canvas.getContext("2d");
