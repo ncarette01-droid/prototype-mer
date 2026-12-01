@@ -1157,7 +1157,9 @@ function openEquipmentStudio(){
       raf=requestAnimationFrame(frame);
     }
     window.openEquipmentStudio=openEquipmentStudio;
-    window.__merArtHeroReference=(c,look)=>drawRigHero(c,512,840,0,0,false,7/RIG_K,look,{noWeapon:true},0);
+    window.__merArtHeroReference=(c,look,angle=0,phase=0,walking=false)=>drawRigHero(c,512,840,angle,phase,walking,7/RIG_K,look,{noWeapon:true},walking?1:0);
+    // Canonical visual choices from the existing equipment registry; copies only.
+    window.__merArtEquipmentChoices=()=>Object.entries(MAGIC_GEAR).filter(([,v])=>["amulet","ring"].includes(v.slot)).map(([id,v])=>({id,name:v.name,slot:v.slot,color:v.color}));
     function installEquipmentStudio(){
       if(!new URLSearchParams(location.search).has("studio"))return;
       const b=document.createElement("button");b.textContent="Atelier";b.style.cssText="position:fixed;right:10px;bottom:110px;z-index:99999;padding:12px;background:#344850;color:white;border:1px solid #bca77d;border-radius:8px";b.onclick=openEquipmentStudio;document.body.append(b);
