@@ -10,6 +10,20 @@
       function gradient(g,x0,y0,x1,y1,col){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,shade(col,1.17));gr.addColorStop(.52,col);gr.addColorStop(1,shade(col,.74));return gr;}
       function bounds(g,w,h){const a=g.getImageData(0,0,w,h).data;let l=w,t=h,r=-1,b=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}return r<l?null:{l,t,r,b,w:r-l+1,h:b-t+1,clipped:l<2||t<2||r>w-3||b>h-3};}
       function clock(){let phase=0,previous=null,weight=0;return {reset(){phase=0;previous=null;weight=0;},step(now,active,speed=1){const dt=previous===null?0:clamp(now-previous,0,100);previous=now;weight+=(Number(active)-weight)*(1-Math.exp(-dt/130));phase=(phase+dt*.006*bounded(speed,.25,2,1)*weight)%(Math.PI*2);return {phase,weight,dt};}};}
+      // Rate gate for animated previews, not the live game loop.
+      function frameGate(fps=15){
+        const normal=1000/bounded(fps,5,30,15);let interval=normal,last=-Infinity,mean=0,frames=0,skips=0;
+        return {reset(){last=-Infinity;},allow(now,active){if(!active||now-last>=interval-1){last=now;return true;}skips++;return false;},
+          record(ms){const n=bounded(ms,0,500,0);mean=frames?mean*.85+n*.15:n;frames++;interval=Math.max(normal,Math.min(200,mean*2.5));},
+          stats(){return {frames,skips,meanMs:Math.round(mean*100)/100,targetFps:Math.round(1000/interval*10)/10};}};
+      }
+      // Small, owned LRU. Eviction and disposal must release canvas backing stores.
+      function ownedCache(limit=6,dispose=()=>{}){
+        const map=new Map(),cap=Math.round(bounded(limit,1,16,6));let hits=0,misses=0;
+        return {get(key,make){if(map.has(key)){const value=map.get(key);map.delete(key);map.set(key,value);hits++;return value;}
+          misses++;const value=make();map.set(key,value);while(map.size>cap){const k=map.keys().next().value;dispose(map.get(k));map.delete(k);}return value;},
+          clear(){for(const v of map.values())dispose(v);map.clear();},stats(){return {entries:map.size,limit:cap,hits,misses};}};
+      }
       const components=Object.freeze([
         {id:"anatomy.stalker",category:"Anatomie",name:"Quadrupède",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"stalker"}},
         {id:"anatomy.shell",category:"Anatomie",name:"Crustacé",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"shell",armor:"shell"}},
@@ -17,5 +31,5 @@
         ...["palm","banana","mangrove","conifer","dragon"].map(id=>({id:"botany."+id,category:"Végétation",name:id,kind:"decor",schema:"mer-botany-concept-1",params:{family:id}})),
         ...["cottage","stilt","shop","ruin","temple"].map(id=>({id:"architecture."+id,category:"Architecture",name:id,kind:"decor",schema:"mer-architecture-concept-1",params:{family:id}}))
       ].map(x=>Object.freeze({...x,params:Object.freeze(x.params)})));
-      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,bounds,clock,components});
+      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,bounds,clock,frameGate,ownedCache,components});
     })();

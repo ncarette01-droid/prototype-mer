@@ -8,4 +8,6 @@ assert.equal(core.components.length,13);assert.equal(core.shade('#abcdef',1),'#a
 assert.equal(core.order([{id:3,plane:1,y:5},{id:2,plane:0,y:8},{id:1,plane:1,y:5}]).map(x=>x.id).join(','),'2,1,3');
 const clock=core.clock();clock.step(0,true);const t=clock.step(100,true);assert.ok(t.weight>0&&t.weight<1&&t.phase>0);
 const d={schema:'mer-botany-concept-1',biomeId:'0',botany:{family:'palm'},approval:'candidate'},r=lib.create([],d,'Palmier');lib.save([r]);assert.equal(lib.load()[0].name,'Palmier');assert.equal(storage.size,1);assert.throws(()=>lib.clean({schema:'bad',biomeId:'0'}));assert.throws(()=>lib.clean({...d,biomeId:'99'}));assert.throws(()=>lib.validate([r,r]));
-console.log('Concept core and isolated content library: checks passed');
+const disposed=[],cache=core.ownedCache(2,v=>disposed.push(v));assert.equal(cache.get('a',()=>1),1);cache.get('b',()=>2);assert.equal(cache.get('a',()=>99),1);cache.get('c',()=>3);assert.deepEqual(disposed,[2]);assert.equal(cache.stats().entries,2);assert.equal(cache.stats().hits,1);cache.clear();assert.deepEqual(disposed,[2,1,3]);assert.equal(cache.stats().entries,0);
+const gate=core.frameGate(15);assert.equal(gate.allow(0,true),true);assert.equal(gate.allow(16,true),false);assert.equal(gate.allow(70,true),true);for(let i=0;i<20;i++)gate.record(60);assert.ok(gate.stats().targetFps<15);gate.reset();assert.equal(gate.allow(71,true),true);assert.equal(gate.allow(72,false),true);
+console.log('Concept core, owned cache, animation gate and isolated content library: checks passed');

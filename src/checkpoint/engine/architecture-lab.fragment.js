@@ -121,9 +121,7 @@
         try{
           const cv=cvs[1],g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,640,500);g.save();let q;
           try{g.translate(320,432);g.scale(2.6,2.6);q=merArchitecture.draw(g,config(),guides.checked);}finally{g.restore();}
-          const data=g.getImageData(0,0,640,500).data;let l=640,t=500,r=-1,b=-1;
-          for(let y=0;y<500;y++)for(let x=0;x<640;x++)if(data[(y*640+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
-          if(r<l||l<2||t<2||r>637||b>497)throw Error("Bâtiment vide ou coupé");
+          const bounds=merConceptCore.bounds(g,640,500);if(!bounds||bounds.clipped)throw Error("Bâtiment vide ou coupé");
           status.textContent=merArchitecture.defs[q.config.family].name+" · fondations, façade, ouvertures et toiture · cadre intact";status.dataset.ready="1";status.dataset.family=q.config.family;
         }catch(e){status.dataset.error=e.message;status.textContent="Erreur aperçu : "+e.message;}
       }

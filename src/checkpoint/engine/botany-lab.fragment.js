@@ -115,21 +115,21 @@
       family.onchange=preset;biome.onchange=()=>{const p=merArtPalettes.find(p=>p[0]===biome.value)[2];bark.value=p[3];leaf.value=p[2];accent.value=p[4];schedule();};
       const out=add("textarea","");out.hidden=true;out.readOnly=true;out.setAttribute("aria-label","Fiche botanique à copier");out.style.cssText="width:100%;min-height:150px;box-sizing:border-box;font:14px monospace";
       function config(){return merBotany.config({family:family.value,seed:Number(seed.value),height:Number(height.value),spread:Number(spread.value),thickness:Number(thickness.value),density:Number(density.value),lean:Number(lean.value),wind:Number(wind.value),bark:bark.value,leaf:leaf.value,accent:accent.value});}
+      let lastBoundsAt=-Infinity,checkedBounds=null;
       function render(now=0){raf=0;if(!root.isConnected)return;if(playing&&last&&now-last<66){raf=requestAnimationFrame(render);return;}if(playing)phase=(phase+Math.min(100,last?now-last:0)*.003)%(Math.PI*2);last=now;
         delete status.dataset.ready;delete status.dataset.error;
         try{
           const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,720,600);g.save();let q;
           try{g.translate(360,510);g.scale(2.7,2.7);q=merBotany.draw(g,config(),phase,guides.checked);}finally{g.restore();}
-          const data=g.getImageData(0,0,720,600).data;let l=720,t=600,r=-1,b=-1;
-          for(let y=0;y<600;y++)for(let x=0;x<720;x++)if(data[(y*720+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
-          if(r<l||l<2||t<2||r>717||b>597)throw Error("Végétation vide ou coupée");
+          if(!playing||!checkedBounds||now-lastBoundsAt>=250){checkedBounds=merConceptCore.bounds(g,720,600);lastBoundsAt=now;
+            if(!checkedBounds||checkedBounds.clipped)throw Error("Végétation vide ou coupée");}
           status.textContent=merBotany.defs[q.config.family].name+" · "+q.roots.length+" racines · "+q.branches.length+" branches · cadre intact";status.dataset.ready="1";status.dataset.family=q.config.family;
         }catch(e){playing=false;anim.textContent="Animer le vent";status.dataset.error=e.message;status.textContent="Erreur aperçu : "+e.message;}
         if(playing)raf=requestAnimationFrame(render);
       }
-      function schedule(){cancelAnimationFrame(raf);last=0;raf=requestAnimationFrame(render);}
+      function schedule(){cancelAnimationFrame(raf);last=0;checkedBounds=null;delete status.dataset.ready;raf=requestAnimationFrame(render);}
       for(const ctrl of [height,spread,thickness,density,lean,wind,seed,bark,leaf,accent,guides])ctrl.oninput=schedule;
-      button("Exporter le concept",()=>{if(status.dataset.ready!=="1")return;const d={schema:"mer-botany-concept-1",bible:"1.0",base:"3.1.8",biomeId:biome.value,botany:config(),approval:"candidate",scope:"seeded botanical preview; no collision, world placement or existing tree changes"};out.value=JSON.stringify(d,null,2);merArtBoardCapture("decor",d,cv);out.hidden=false;out.focus();out.select();});
+      button("Exporter le concept",()=>{if(status.dataset.ready!=="1")return;const b=merConceptCore.bounds(cv.getContext("2d"),720,600);if(!b||b.clipped){status.textContent="Export refusé : végétation coupée";delete status.dataset.ready;return;}const d={schema:"mer-botany-concept-1",bible:"1.0",base:"3.1.8",biomeId:biome.value,botany:config(),approval:"candidate",scope:"seeded botanical preview; no collision, world placement or existing tree changes"};out.value=JSON.stringify(d,null,2);merArtBoardCapture("decor",d,cv);out.hidden=false;out.focus();out.select();});
       add("p","Le rendu est vectoriel et déterministe pour une même graine et une même phase. Les modèles restent à valider artistiquement et à adapter à la taille réelle du jeu.");
       document.body.append(root);preset();
     }
