@@ -9,13 +9,13 @@ const parse=s=>acorn.parse(s,{ecmaVersion:'latest',ranges:true});
 walk(parse(source));assert.deepEqual(found.map(n=>n.id.name).sort(),[...names].sort(),'Native navigation boundary changed');
 const patches=[],modules=[],native=[];
 for(const n of found){
- const name=n.id.name,params=n.params.map(p=>p.name),deps=specs[name],newName='merNav_'+name,body=source.slice(n.body.start,n.body.end),original=source.slice(n.start,n.end);
+ const name=n.id.name,params=n.params.map(p=>p.name),deps=specs[name],builtins=name==='wxWindStrength'?[]:['Math'],newName='merNav_'+name,body=source.slice(n.body.start,n.body.end),original=source.slice(n.start,n.end);
  assert.ok(params.every(x=>typeof x==='string'),'Only simple native parameters are supported');
  const refs=scope.analyze(parse('(function(){'+original+'})'),{ecmaVersion:2022,sourceType:'script'}).globalScope.through;
- assert.deepEqual([...new Set(refs.map(r=>r.identifier.name))].sort(),['Math',...deps].sort(),'Native dependencies changed: '+name);
+ assert.deepEqual([...new Set(refs.map(r=>r.identifier.name))].sort(),[...builtins,...deps].sort(),'Native dependencies changed: '+name);
  const definition='function '+newName+'('+[...params,...deps].join(', ')+') '+body;
  const nextRefs=scope.analyze(parse('(function(){'+definition+'})'),{ecmaVersion:2022,sourceType:'script'}).globalScope.through;
- assert.deepEqual([...new Set(nextRefs.map(r=>r.identifier.name))],['Math']);
+ assert.deepEqual([...new Set(nextRefs.map(r=>r.identifier.name))].sort(),builtins);
  modules.push(definition);native.push(original);
  patches.push({id:'navigation-'+name,before:original,after:definition+'\nfunction '+name+'('+params.join(', ')+'){return '+newName+'('+[...params,...deps].join(', ')+');}'});
 }
