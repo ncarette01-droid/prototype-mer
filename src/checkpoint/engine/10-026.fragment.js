@@ -2631,10 +2631,10 @@ c.save();for(let j=0;j<48;j++){const a=j*2.399963,rr=is.r*(.82+.09*(.5+.5*Math.s
     ].map(a=>Object.freeze(a)));
     function paintBiomeSurface(c,is,cx,cy,extent=.89){
       if(merSurfaceBefore||islandPreviewLegacy)return;
-      const [kind,light,dark,accent]=merBiomeSurfaces[is.kind==="maudite"?8:is.b]||merBiomeSurfaces[0];
+      const [kind,light,dark,accent]=is.previewArtSurface?.colors||(merBiomeSurfaces[is.kind==="maudite"?8:is.b]||merBiomeSurfaces[0]);
       let seed=(Math.abs(Math.floor(is.x*181+is.y*277))>>>0)||113;
       const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-      const n=Math.min(100,Math.max(28,Math.round(is.r*.34)));
+      const n=Math.min(130,Math.max(1,Math.round(Math.min(100,Math.max(28,Math.round(is.r*.34)))*(is.previewArtSurface?.density??1))));
       c.save();
       try{
         blob(c,is,cx,cy,extent);c.clip();

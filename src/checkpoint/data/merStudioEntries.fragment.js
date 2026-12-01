@@ -1,4 +1,5 @@
 const merStudioEntries=Object.freeze([
+      ["Décors","Créateur de biomes","Palettes, matières du terrain et concepts","biomeDesigner",()=>openBiomeDesigner()],
       ["Personnages","Créateur de monstres","Variantes natives, silhouettes, matières et fiche de concept","creatureDesigner",()=>openCreatureDesigner()],
       ["Rendu","Direction artistique","Références natives et palettes de la bible","artDirection",()=>openArtDirection()],
       ["Personnages","Personnage","Silhouette, coiffures et équipements","equipmentStudio",()=>window.openEquipmentStudio()],
