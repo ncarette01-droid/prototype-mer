@@ -15,7 +15,7 @@
       const row=add("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center";
       const button=(name,action)=>{const b=add("button",name,row);b.type="button";b.style.minHeight="44px";b.onclick=action;return b;};
       const select=(name,opts)=>{const s=add("select","",row);s.setAttribute("aria-label",name);s.style.minHeight="44px";for(const [v,label] of opts){const o=add("option",label,s);o.value=v;}return s;};
-      const facing=select("Orientation",[[String(Math.PI/2),"Face"],["0","Profil droit"],[String(3*Math.PI/2),"Dos"],[String(Math.PI),"Profil gauche"]]);facing.value="0";
+      const facing=select("Orientation",[["0","Face"],[String(Math.PI/2),"Profil droit"],[String(Math.PI),"Dos"],[String(3*Math.PI/2),"Profil gauche"]]);facing.value=String(Math.PI/2);
       const mode=select("Mouvement",[["walk","Marche"],["idle","Repos"]]);
       const speed=select("Vitesse",[["0.25","×0,25"],["0.5","×0,5"],["1","×1"],["1.5","×1,5"]]);speed.value="0.5";
       const controls=add("div");controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0";
@@ -38,7 +38,7 @@
           b.drawImage(cvs[0],0,0);b.fillStyle="rgba(20,43,54,.40)";b.fillRect(0,0,480,520);b.lineWidth=2.5;b.lineCap="round";
           for(const s of segments){b.strokeStyle="#ffe28b";b.beginPath();b.moveTo(...s.a);b.lineTo(...s.b);b.stroke();for(const p of [s.a,s.b]){b.beginPath();b.arc(p[0],p[1],3.2,0,Math.PI*2);b.fillStyle="#46e7d5";b.fill();}}
           status.textContent="Image "+(Number(frame.value)+1)+"/60 · "+segments.length+" segments natifs";status.dataset.ready="1";status.dataset.segments=String(segments.length);
-        }catch(e){status.textContent="Erreur de rendu : "+e.message;stop();}
+        }catch(e){status.textContent="Erreur de rendu : "+e.message;console.error("Motion lab:",e);stop();}
         finally{merMotionTrace=old;gameTime=oldTime;}
       }
       function tick(now){if(!playing||!root.isConnected)return;if(previous)position=(position+Math.min(100,now-previous)*.06*Number(speed.value))%60;previous=now;frame.value=Math.floor(position);render();if(playing)raf=requestAnimationFrame(tick);}
