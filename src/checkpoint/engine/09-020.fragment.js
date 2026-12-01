@@ -175,6 +175,44 @@
       const close=add("button","Fermer",row);close.style.minHeight="44px";close.onclick=()=>root.remove();select.onchange=zoom.oninput=render;document.body.append(root);render();
     }
 
+    // Shared presentation scene, not a reconstruction of world positions.
+    // Native sprite ratios, same lighting and camera for both variants.
+    function merVillageComposition(g,width,height,finish=0,zoom=1){
+      g.save();try{
+        g.setTransform(1,0,0,1,0,0);g.fillStyle="#e0d1ad";g.fillRect(0,0,width,height);
+        const scale=Math.min(width/720,height/600)*2.12*zoom;
+        g.translate(width/2,height/2);g.scale(scale,scale);
+        const ground=g.createLinearGradient(-150,-110,145,120);ground.addColorStop(0,"#b5c28a");ground.addColorStop(.52,"#a4b37b");ground.addColorStop(1,"#e2cb98");g.fillStyle=ground;g.fillRect(-width/scale,-height/scale,2*width/scale,2*height/scale);
+        g.fillStyle="#d6bf8e";g.beginPath();g.moveTo(-170,12);g.bezierCurveTo(-85,-8,-38,30,18,18);g.bezierCurveTo(85,7,111,30,170,15);g.lineTo(170,59);g.bezierCurveTo(112,70,42,38,-8,54);g.bezierCurveTo(-77,62,-104,28,-170,48);g.closePath();g.fill();
+        // x/y are scene coordinates, not game placements. Baselines and native scale
+        // are identical between before and after; sort by depth, then stable index.
+        const items=[
+          {id:"palm",x:-123,y:-37,v:1,shadow:17},{id:"palm",x:123,y:-28,v:2,shadow:17},
+          {id:"house0",x:-69,y:-24,foot:28.8,shadow:35},{id:"house1",x:41,y:-32,foot:28.8,shadow:35},
+          {id:"rock",x:-141,y:22,shadow:9},{id:"banana",x:98,y:10,shadow:10},
+          {id:"shop",x:-106,y:74,foot:25,shadow:34},{id:"bench3",x:2,y:69,foot:19.2,shadow:32},
+          {id:"yard",x:104,y:95,foot:23.8,shadow:38},{id:"banana",x:-25,y:110,shadow:10}
+        ].map((o,i)=>({...o,i})).sort((a,b)=>a.y-b.y||a.i-b.i);
+        for(const o of items){
+          g.save();try{
+            // Same projected light from upper left; shadows stay below all sprites.
+            const shadow=g.createRadialGradient(o.x+6,o.y+2,1,o.x+6,o.y+2,o.shadow);
+            shadow.addColorStop(0,"rgba(49,58,35,.29)");shadow.addColorStop(1,"rgba(49,58,35,0)");
+            g.translate(o.x+6,o.y+2);g.scale(1,.35);g.translate(-o.x-6,-o.y-2);g.fillStyle=shadow;g.fillRect(o.x+6-o.shadow,o.y+2-o.shadow,2*o.shadow,2*o.shadow);
+          }finally{g.restore();}
+        }
+        for(const o of items){
+          let cv,unit,ax,ay;
+          if(o.id==="palm"){cv=window.__merHomeTreePreviewA4b(o.v,0,false,true,true,finish);unit=3.5;ax=240;ay=360;}
+          else if(o.id==="rock"||o.id==="banana"){cv=window.__merVillageGroundSprite(o.id,finish);unit=3;ax=180;ay=180;}
+          else{cv=o.id==="shop"?window.__merVillageShopSprite(false,finish):window.__merVillageBuildingSprite(o.id,false,finish);unit=3;ax=cv.width/2;ay=cv.height/2+o.foot*unit;}
+          if(!cv||!cv.width||!cv.height)throw Error("Modèle absent : "+o.id);
+          g.drawImage(cv,o.x-ax/unit,o.y-ay/unit,cv.width/unit,cv.height/unit);
+          // Palm preview can own cached internals, but its returned composite is temporary.
+          cv.width=cv.height=1;
+        }
+      }finally{g.restore();}
+    }
     function openVillageReview(){
       if(document.getElementById("villageReview"))return;
       const root=document.createElement("section");root.id="villageReview";root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#142b36;color:#fff4df;overflow:auto;box-sizing:border-box;padding:16px;padding-bottom:max(24px,env(safe-area-inset-bottom));font:15px system-ui";
@@ -182,22 +220,25 @@
       add("h2","Village · comparaison native");add("p","3.2 · modèles natifs et finitions expérimentales. Aucun bâtiment n'est construit par cet aperçu.");
       const row=add("div","");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center";
       const select=add("select","",row);select.setAttribute("aria-label","Bâtiment");select.style.minHeight="44px";
-      const labels=[["house0","Maison de pêcheur"],["house1","Maison du village"],["well","Puits"],["bench1","Établi niveau 1"],["bench2","Établi niveau 2"],["bench3","Établi niveau 3"],["shop","Épave-boutique"],["yard","Chantier naval"]];
+      const labels=[["house0","Maison de pêcheur"],["house1","Maison du village"],["well","Puits"],["bench1","Établi niveau 1"],["bench2","Établi niveau 2"],["bench3","Établi niveau 3"],["shop","Épave-boutique"],["yard","Chantier naval"],["ensemble","Composition · village et nature"]];
       for(const [id,name] of labels){const opt=add("option",name,select);opt.value=id;}
       const zoom=add("input","",row);zoom.type="range";zoom.min="1";zoom.max="3";zoom.step=".25";zoom.value="1";zoom.setAttribute("aria-label","Zoom bâtiment");
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px";
       const cvs=["Avant · modèle actuel","Après · finition proposée"].map(name=>{const box=add("div","",grid);add("h3",name,box);const cv=add("canvas","",box);cv.width=720;cv.height=600;cv.style.cssText="width:100%;display:block;border-radius:8px;background:#d8d0b4";return cv;});
       const status=add("p","");
       status.setAttribute("role","status");
+      const explanation=add("p","");
       function render(){delete status.dataset.ready;delete status.dataset.error;try{
+        explanation.textContent=select.value==="ensemble"?"Composition de contrôle : positions illustratives, modèles natifs, échelle commune et même lumière. Ce n’est pas la carte jouable.":"";
         for(let i=0;i<2;i++){
           const cv=cvs[i],g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#d8d0b4";g.fillRect(0,0,cv.width,cv.height);
+          if(select.value==="ensemble"){merVillageComposition(g,cv.width,cv.height,i,Number(zoom.value));continue;}
           const adapter=select.value==="shop"?window.__merVillageShopSprite:window.__merVillageBuildingSprite;
           if(typeof adapter!=="function")throw Error("Adaptateur de rendu natif indisponible : "+select.value);
           const legacy=select.value==="well";
           const sprite=select.value==="shop"?adapter(false,i):adapter(select.value,legacy&&i===0,i);
           const k=Math.min(620/sprite.width,500/sprite.height)*Number(zoom.value);
-          g.drawImage(sprite,(cv.width-sprite.width*k)/2,(cv.height-sprite.height*k)/2,sprite.width*k,sprite.height*k);
+          g.drawImage(sprite,(cv.width-sprite.width*k)/2,(cv.height-sprite.height*k)/2,sprite.width*k,sprite.height*k);sprite.width=sprite.height=1;
         }
         status.textContent="Aperçu natif · "+labels.find(x=>x[0]===select.value)[1]+" · "+zoom.value+"×"+(select.value==="well"?" · comparaison historique 3.0.2/3.0.3":" · candidat 3.2");status.dataset.ready="1";
       }catch(e){status.dataset.error=e.message;status.textContent="Erreur : "+e.message;console.error(e);}}

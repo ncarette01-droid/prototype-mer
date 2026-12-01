@@ -2,6 +2,23 @@
 // Prototype Mer — Bible v1.0, native reference candidates. No gameplay or save writes.
 const merArtPalettes=Object.freeze([["0","Mers tropicales",["#459BA8","#E7CA8F","#688F49","#9D7549","#D77D63"]],["1","Mangrove",["#426D69","#826B4B","#667F46","#A7AD5C","#D9C46F"]],["2","Mers glacées",["#477D9A","#A8D8E0","#E4EBE4","#456C65","#B17F58"]],["3","Mers volcaniques",["#424348","#777168","#A38C76","#E27F40","#F4BF61"]],["4","Récif corallien",["#53B5B5","#E6DFC3","#DB8791","#E2A16F","#856C9C"]],["5","Archipel des tempêtes",["#3B657D","#53646B","#9D8464","#73926E","#E4D47C"]],["6","Mer des brumes",["#A5B9B0","#526E75","#776C60","#8A928B","#E1B66A"]],["7","Abysses",["#304854","#596674","#728C82","#7BD3C5","#A99BC4"]]].map(x=>Object.freeze([x[0],x[1],Object.freeze(x[2])])));
 const merArtReferences=Object.freeze([["hero","Héros · tenue de départ","Silhouette adulte, proportions, contours et matières. Comparer les personnages et équipements.","Personnage"],["palm","Palmier de l’île principale","Tronc organique, volumes des feuilles et douceur des ombres. Référence de végétation.","Arbres"],["banana","Plante tropicale à grandes feuilles","Feuilles larges et nervures. Référence du sous-bois tropical.","Végétation"],["rock","Roche","Volumes érodés, ombrage coloré, détail modéré. Référence des minéraux et terrains.","Bibliothèque graphique"],["house","Maison de pêcheur","Bois, assemblages, toit et ancrage. Référence de l’architecture.","Village"],["crab","Crabe de roche","Carapace, pinces, anatomie identifiable. Référence de créature terrestre.","Bestiaire"],["blade","Lame de matelot","Fer, manche, garde et silhouette. Référence de la forge et des armes.","Personnage"]].map(x=>Object.freeze(x)));
+// Native terrain props for the village composition preview; no game registration.
+window.__merVillageGroundSprite=(id,finish=0)=>{
+  if(id!=="rock"&&id!=="banana")throw Error("Décor inconnu");
+  const cv=document.createElement("canvas");cv.width=cv.height=360;
+  const c=cv.getContext("2d");c.setTransform(3,0,0,3,180,180);
+  let seed=127;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),previous=BUILD_IS,random=Math.random;
+  try{
+    BUILD_IS=null;Math.random=rand;
+    if(id==="rock"&&finish)boulder(c,0,0,1,rand,undefined,finish);
+    else if(id==="banana"&&finish)bigLeaf(c,0,0,1,rand,1);
+    else merStudioDraw(id==="rock"?"rock":"leaf",c,rand);
+    c.setTransform(1,0,0,1,0,0);
+    if(finish){const im=c.getImageData(0,0,360,360);const stat=merConceptCore.surfaceFinish(im,id==="rock"?"rock":"palm",finish);if(stat.changed)c.putImageData(im,0,0);}
+    const b=merConceptCore.bounds(c,360,360);if(!b||b.clipped)throw Error("Décor coupé dans la composition");
+    return cv;
+  }finally{BUILD_IS=previous;Math.random=random;}
+};
 function openArtDirection(){
   if(document.getElementById("artDirection"))return;
   const root=document.createElement("section");root.id="artDirection";root.setAttribute("aria-label","Direction artistique");root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#142b36;color:#fff4df;overflow:auto;box-sizing:border-box;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));font:15px system-ui;touch-action:pan-y";

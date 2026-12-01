@@ -18,5 +18,13 @@ const html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
   await lab.getByRole('slider',{name:'Intensité de finition de la matière'}).evaluate(e=>{e.value='.65';e.dispatchEvent(new Event('input',{bubbles:true}));});
   await lab.getByRole('button',{name:'Masquer la finition',exact:true}).tap();assert.equal(await cs.count(),1);
  }
- assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);assert.deepEqual(errors,[]);await lab.getByRole('button',{name:'Fermer',exact:true}).tap();report.push({browser:name,assets:4,referenceUnchanged:true,zeroIdentity:true,saveUnchanged:true});
+ assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);assert.deepEqual(errors,[]);await lab.getByRole('button',{name:'Fermer',exact:true}).tap();
+ await p.getByRole('button',{name:/^Village/}).tap();const village=p.locator('#villageReview'),choice=village.getByRole('combobox',{name:'Bâtiment'});
+ await choice.selectOption('ensemble');await p.waitForFunction(()=>document.querySelector('#villageReview [data-ready="1"]'));
+ const snapshots=()=>village.locator('canvas').evaluateAll(a=>a.map(c=>c.toDataURL()));const [origScene,newScene]=await snapshots();assert.notEqual(origScene,newScene);
+ for(const [phase,uri] of [['before',origScene],['after',newScene]])fs.writeFileSync('previews/native-finish-village-composition-'+phase+'-'+name+'.png',Buffer.from(uri.split(',')[1],'base64'));
+ await choice.selectOption('house0');await choice.selectOption('ensemble');assert.deepEqual(await snapshots(),[origScene,newScene]);
+ await village.getByRole('slider',{name:'Zoom bâtiment'}).evaluate(e=>{e.value='2';e.dispatchEvent(new Event('input',{bubbles:true}));});assert.notEqual((await snapshots())[0],origScene);
+ await village.getByRole('button',{name:'Fermer',exact:true}).tap();assert.equal(await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);assert.deepEqual(errors,[]);
+ report.push({browser:name,assets:4,buildings:7,composition:true,referenceUnchanged:true,zeroIdentity:true,saveUnchanged:true});
  }finally{await b.close();}}}finally{server.close();fs.writeFileSync('audit/qa-native-finish.json',JSON.stringify(report,null,2));}assert.equal(report.length,2);})().catch(e=>{console.error(e);process.exitCode=1;});
