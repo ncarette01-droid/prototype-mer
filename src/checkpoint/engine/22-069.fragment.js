@@ -3454,6 +3454,27 @@
       }
       return true;
     }
+    // Test-only isolated exercise of the actual world sprite and foundation paths.
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merAuditLiveArchitecture=()=>{
+      if(!window.__merLiveArtPreview)throw Error("Live art preview required");
+      const models=[
+        ["house:audit0",86,88,.3,c=>isleHouse(c,{sh:"#578d87",seed:9,net:1,roof:"#cbad66"})],
+        ["house:audit1",86,88,.3,c=>isleHouse(c,{sh:"#af7858",wall:"#d9b98e",gable:1,seed:5,roof:"#bc965a"})],
+        ...[1,2,3].map(l=>["etabli:audit"+l,84,74,.3,c=>isleEtab(c,l)]),
+        ["yard:audit",118,96,.34,c=>isleYard(c)]
+      ];
+      const cv=document.createElement("canvas");cv.width=720;cv.height=600;
+      const old=ctx,shadow=iShRec,out=[];ctx=cv.getContext("2d");
+      try{
+        for(const [id,w,h,k,fn] of models){
+          const sprite=isleSprite(id,w,h,fn,k),bounds=window.__merConceptBounds(sprite.getContext("2d"),sprite.width,sprite.height),G=isleShadowCache[id];
+          ctx.clearRect(0,0,cv.width,cv.height);const foundation=G?merLiveFoundation(G,360,300):false;
+          const groundBounds=foundation?window.__merConceptBounds(ctx,cv.width,cv.height):null;
+          out.push({id,bounds,foundation,groundBounds,rx:G?.rx,ry:G?.ry});
+        }
+      }finally{ctx=old;iShRec=shadow;cv.width=cv.height=1;}
+      return out;
+    };
     // terre battue irrégulière + ombre portée qui tourne avec le soleil (comme celle des arbres)
     function isleGround(G, x, y) {
       const rx = G.rx,

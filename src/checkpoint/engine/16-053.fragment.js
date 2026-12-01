@@ -1846,6 +1846,7 @@
     const SHOP_STALL = MARKET.stalls[0],
       SHOP_HULL_SCALE = 1.3; // (2.6.265 : un peu plus grande, 1,16 avant)
     const SHOP_ENTRANCE = { x: SHOP_STALL.x + 2 * SHOP_HULL_SCALE, y: SHOP_STALL.y + 27 * SHOP_HULL_SCALE };
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merArtShopAnchor=()=>({...SHOP_ENTRANCE});
     const MK_WP = [
       [-0.05, -0.12],
       [0.05, 0.1],
