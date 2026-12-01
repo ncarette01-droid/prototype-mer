@@ -9,6 +9,7 @@
         stats(){return {entries:map.size,estimatedBytes:bytes,maxBytes,maxEntries,hits,misses,evictions};}
       };
     }
+    window.__merBoundedCache=merBoundedCache;
     const merPerf48=(()=>{
       const limit=180,work=new Float64Array(limit),intervals=new Float64Array(limit);let pos=0,n=0,prev=0,mode="initialisation",errors=0;
       const round=x=>Math.round(x*100)/100;
