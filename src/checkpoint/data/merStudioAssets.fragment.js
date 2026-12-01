@@ -1,0 +1,14 @@
+const merStudioAssets=Object.freeze([
+      ["palm","Palmier",(g,r)=>coco(g,0,0,1,.6,-1.2)],
+      ["fern","Fougère",(g,r)=>fern(g,0,0,1,r)],
+      ["leaf","Plante tropicale",(g,r)=>bigLeaf(g,0,0,1,r)],
+      ["bush","Buisson",(g,r)=>roundBush(g,0,0,1,r)],
+      ["grass","Herbes",(g,r)=>grassClump(g,0,0,1)],
+      ["flower","Fleur",(g,r)=>flower5(g,0,0,5,"#f7a2b9")],
+      ["rock","Roche",(g,r)=>boulder(g,0,0,1,r)],
+      ["pool","Bassin",(g,r)=>pool(g,0,0,1)],
+      ["column","Colonne ancienne",(g,r)=>column(g,0,0,1,false,.3)],
+      ["wall","Mur de ruines",(g,r)=>wall(g,0,0,1,.15,40)],
+      ["crate","Caisse",(g,r)=>crate(g,0,0,1,.2)],
+      ["barrel","Tonneau",(g,r)=>barrel(g,0,0,1)]
+    ].map(a=>Object.freeze(a)));

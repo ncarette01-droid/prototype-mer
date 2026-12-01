@@ -1,0 +1,15 @@
+const merStudioEntries=Object.freeze([
+      ["Personnages","Personnage","Silhouette, coiffures et équipements","equipmentStudio",()=>window.openEquipmentStudio()],
+      ["Personnages","Animations","Marche, ralenti et articulations","motionLab",()=>window.openMotionLab()],
+      ["Personnages","Bestiaire","Créatures et animations","bestiaryStudio",()=>openBestiaryStudio()],
+      ["Décors","Îles","Comparaisons, zoom HD et export","islandComparison",()=>openIslandComparison()],
+      ["Décors","Bibliothèque graphique","Objets natifs, échelle et fonds","assetLibrary",()=>openAssetLibrary()],
+      ["Décors","Inspecteur graphique","Dimensions et transformations","graphicInspector",()=>openGraphicInspector()],
+      ["Décors","Profondeur graphique","Ordre de rendu et ancrages au sol","depthReview",()=>openDepthReview()],
+      ["Décors","Village","Comparaison native des bâtiments","villageReview",()=>openVillageReview()],
+      ["Décors","Arbres","Comparaison des arbres et palmiers","homeTreeReview",()=>openHomeTreeReview()],
+      ["Rendu","Matériaux","Couleurs, textures et comparaison","materialLab",()=>openMaterialLab()],
+      ["Rendu","Éclairage","Ambiances, ombres et effets","lightingLab",()=>openLightingLab()],
+      ["Technique","Performances","FPS, mémoire et résolution","performanceLab",()=>openPerformanceLab()],
+      ["Technique","Diagnostic","État du moteur et résolution","workshopDiagnostics",()=>openWorkshopDiagnostics()]
+    ].map(a=>Object.freeze(a)));

@@ -1,0 +1,82 @@
+const COOKING_RECIPES = [
+    {
+      id: "r:confiture",
+      name: "Confiture",
+      eff: "À vendre au comptoir",
+      need: { "r:fruit": 3, "r:miel": 1 },
+    },
+    {
+      id: "r:omelette",
+      name: "Omelette",
+      eff: "Répare 20 % de la coque",
+      need: { "r:oeuf": 2, "r:herbe": 1 },
+    },
+    {
+      id: "r:poissonbraise",
+      name: "Poisson braisé",
+      eff: "Pêche plus facile pendant 2 min",
+      need: { fish: 1, "r:herbe": 1 },
+    },
+    {
+      id: "r:baiesgrillees",
+      name: "Brochette de baies grillées",
+      eff: "Pêche plus facile pendant 3 min",
+      need: { "r:baie": 2 },
+    },
+    {
+      id: "r:potfr",
+      name: "Potion fraîche",
+      eff: "Protège de la chaleur des galeries de lave pendant 3 min",
+      need: { "r:givre": 1, "r:herbe": 1 },
+    },
+    {
+      id: "r:tarte",
+      name: "Tarte aux fruits",
+      eff: "+15 % de vitesse et pêche plus facile pendant 3 min",
+      need: { "r:fruit": 2, "r:oeuf": 1, "r:miel": 1 },
+      cuis: 1,
+    },
+    {
+      id: "r:beignet",
+      name: "Beignets de poisson",
+      eff: "Répare 35 % de la coque",
+      need: { fish: 1, "r:oeuf": 1 },
+      cuis: 1,
+    },
+    {
+      id: "r:ragout",
+      name: "Ragoût de champignons",
+      eff: "+25 % de dégâts pendant 3 min",
+      need: { "r:champi": 3, "r:herbe": 1 },
+    },
+    {
+      id: "r:brochette",
+      name: "Brochette de fruits",
+      eff: "+15 % de vitesse du bateau pendant 3 min",
+      need: { "r:fruit": 2, "r:herbe": 1 },
+    },
+    {
+      id: "r:soupe",
+      name: "Soupe de poisson",
+      eff: "Répare 30 % de la coque",
+      need: { fish: 1, "r:herbe": 1 },
+    },
+    {
+      id: "r:brochette",
+      name: "Brochettes grillées",
+      eff: "+15 % de vitesse du bateau pendant 3 min",
+      need: { fish: 2 },
+    },
+    {
+      id: "r:infusion",
+      name: "Infusion de fleurs",
+      eff: "Pêche plus facile pendant 3 min (zone verte plus grande)",
+      need: { "r:fleur": 2, "r:fruit": 1 },
+    },
+    {
+      id: "r:infusion",
+      name: "Infusion aux herbes",
+      eff: "Pêche plus facile pendant 3 min · recette alternative",
+      need: { "r:herbe": 2, "r:fruit": 1 },
+    },
+  ];
