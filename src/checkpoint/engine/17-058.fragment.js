@@ -514,6 +514,31 @@
         }
       }
     }
+    // Art32: explicit room travel on the same generated floor; state is retained by reference.
+    function merRoomMode(){return !!window.__merLiveArtPreview&&isMainMine()&&(mine.map?.rooms?.length||0)>1;}
+    function merRoomContains(r,x,y,margin=0){
+      const T=MT_TILE;return !!r&&x>=r.x0*T+margin&&x< (r.x1+1)*T-margin&&y>=r.y0*T+margin&&y<(r.y1+1)*T-margin;
+    }
+    function merRoomAllows(x,y){
+      if(!merRoomMode()||!mine.room)return true;
+      if(merRoomContains(mine.room,x,y,3))return true;
+      const s=mine.secret,T=MT_TILE;
+      return !!(s?.open&&merRoomContains(mine.room,s.crack.x,s.crack.y,-T)&&Math.abs(x-(s.x+.5)*T)<1.6*T&&y>=(s.y-2)*T&&y<(s.y+1)*T);
+    }
+    function merRoomDoor(e){const T=MT_TILE;return{x:(e.i+.5-e.dx*.75)*T,y:(e.j+.5-e.dy*.75)*T};}
+    function merRoomTravel(e){
+      if(!merRoomMode()||mine.map.rooms[e.from]!==mine.room||sortieFermee(e))return false;
+      const door=merRoomDoor(e);if(Math.hypot(foot.x-door.x,foot.y-door.y)>14)return false;
+      const T=MT_TILE,r=mine.map.rooms[e.to],candidates=[[e.ai,e.aj],[e.ai+e.dx,e.aj+e.dy],[r.cx,r.cy]];
+      for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)candidates.push([x,y]);
+      const dest=candidates.map(([x,y])=>({x:(x+.5)*T,y:(y+.5)*T})).find(p=>merRoomContains(r,p.x,p.y,5)&&!isMineBlocked(p.x,p.y,6));
+      if(!dest){popText(foot.x,foot.y-24,"Passage encombré","255,220,180");return false;}
+      mine.room=r;foot.x=dest.x;foot.y=dest.y;foot.goal=null;mine.target=null;mine.cibleAuto=null;mine.musket=null;mine.shots.length=0;mine.parts.length=0;
+      cam.x=foot.x;cam.y=foot.y;mine.slide=null;mine.roomFade=gameTime;mine.roomArrival=gameTime;
+      toast.textContent="Salle "+(e.to+1)+" / "+mine.map.rooms.length+" · "+(MINE_THEMES[r.theme]?.nom||"Grotte sauvage");toast.style.color="#ffe2b8";biomeBannerT=2.2;
+      return true;
+    }
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merRoomTest={mode:merRoomMode,contains:merRoomContains,allows:merRoomAllows,door:merRoomDoor,travel:merRoomTravel};
     function mineLoad(floor) {
       mine.target = null;
       mine.musket = null;
@@ -580,7 +605,7 @@
       mine.fg = null;
       mine.air2 = null;
       mine.room = null;
-      mine.slide = null;
+      mine.slide = null;mine.roomFade=null;mine.roomArrival=-10;
       placeMineDiscoveries(floor);
       placeMineSurprises(floor);
       placeMineMushrooms();
@@ -596,6 +621,7 @@
       foot.y -= 6;
       cam.x = foot.x;
       cam.y = foot.y;
+      if(merRoomMode())mine.room=mine.map.rooms[0];
       mine.flood = 0;
       mine.floodSaid = false;
       mine.drained = false;
@@ -782,6 +808,11 @@
       const z = mine.z || MINE_ZOOM,
         wx = e.clientX / z - mine.ox,
         wy = e.clientY / z - mine.oy;
+      if(merRoomMode()){
+        if(!merRoomAllows(wx,wy))return;
+        const e=(mine.map.exits||[]).find(q=>mine.map.rooms[q.from]===mine.room&&Math.hypot(wx-(q.i+.5)*MT_TILE,wy-(q.j+.5)*MT_TILE)<MT_TILE*1.35);
+        if(e){if(sortieFermee(e)){popText(foot.x,foot.y-24,"Élimine les créatures pour ouvrir le passage","255,220,180");return;}const p=merRoomDoor(e);foot.goal={k:"room",e,x:p.x,y:p.y};return;}
+      }
       if (Math.hypot(wx - mine.up.x, wy - mine.up.y) < 22) {
         foot.goal = { k: "up", x: mine.up.x, y: mine.up.y - 6 };
         return;
@@ -957,7 +988,8 @@
             }
           } else {
             foot.goal = null;
-            if (g.k === "up") mineExit(false);
+            if (g.k === "room") merRoomTravel(g.e);
+            else if (g.k === "up") mineExit(false);
             else if (g.k === "objective") finishMineObjective(g.o);
             else if (g.k === "mushroom" && !g.o.picked) {
               if (spaceFor("r:champi", 1)) {
@@ -1012,11 +1044,11 @@
       if (mx || my) foot.a = Math.atan2(my, mx);
       // (si le héros se retrouve dans un objet solide, il peut toujours en sortir)
       const coince = isMineBlocked(foot.x, foot.y, 6) && !isMineWall(nx, ny);
-      if (coince || !isMineBlocked(nx, ny, 6)) {
+      if (merRoomAllows(nx,ny)&&(coince || !isMineBlocked(nx, ny, 6))) {
         foot.x = nx;
         foot.y = ny;
-      } else if (!isMineBlocked(nx, foot.y, 6)) foot.x = nx;
-      else if (!isMineBlocked(foot.x, ny, 6)) foot.y = ny;
+      } else if (merRoomAllows(nx,foot.y)&&!isMineBlocked(nx, foot.y, 6)) foot.x = nx;
+      else if (merRoomAllows(foot.x,ny)&&!isMineBlocked(foot.x, ny, 6)) foot.y = ny;
       else if (g) foot.goal = null;
       advanceFootWalk(startX, startY, dt);
       majPiecesFermees();
@@ -1293,7 +1325,14 @@
     function drawMineSorties(c) {
  const T=MT_TILE;
  for(const e of mine.map.exits||[]){
+ if(merRoomMode()&&mine.map.rooms[e.from]!==mine.room)continue;
  const cx=(e.i+.5)*T,cy=(e.j+.5)*T;
+ if(merRoomMode()){
+ c.save();c.translate(cx,cy);c.rotate(Math.atan2(e.dy,e.dx));c.fillStyle="#23302b";c.strokeStyle="#8d8a6e";c.lineWidth=1.5;
+ c.beginPath();c.moveTo(-T*.42,-T*.42);c.quadraticCurveTo(T*.28,-T*.58,T*.38,0);c.quadraticCurveTo(T*.28,T*.58,-T*.42,T*.42);c.closePath();c.fill();c.stroke();
+ c.fillStyle=sortieFermee(e)?"#695445":"#d4b37b";for(let j=-2;j<=2;j++)c.fillRect(-T*.33,j*T*.14,T*.65,1.4);
+ c.restore();continue;
+ }
  c.save();c.translate(cx,cy);c.rotate(Math.atan2(e.dy,e.dx));
  const g=c.createLinearGradient(-T*.85,0,T*.9,0);
  g.addColorStop(0,"rgba(35,29,24,0)");g.addColorStop(.45,"rgba(58,49,39,.32)");g.addColorStop(1,"rgba(28,30,29,.48)");
@@ -1340,7 +1379,7 @@ function mineSortiePiece() {
       const T=MT_TILE, rooms=mine.map.rooms;
       if(!rooms)return;
       const r=rooms.find(q=>foot.x/T>=q.x0&&foot.x/T<q.x1+1&&foot.y/T>=q.y0&&foot.y/T<q.y1+1);
-      if(r)mine.room=r;
+      if(r&&!merRoomMode())mine.room=r;
     }
 function wormSurface(m, a, r) {
       for (const distance of [36, 24, 48]) {
@@ -2170,9 +2209,9 @@ function wormSurface(m, a, r) {
             cur = RM.find(
               (r) => fx >= r.x0 - 0.2 && fx <= r.x1 + 1.2 && fy >= r.y0 - 0.2 && fy <= r.y1 + 1.2,
             );
-          if (cur) mine.room = cur;
+          if (cur&&!merRoomMode()) mine.room = cur;
           // dans un passage entre deux pièces, la caméra suit le personnage : elle glisse d'une pièce à l'autre
-          const r = null;
+          const r = merRoomMode()?mine.room:null;
           if (!r) {
             /* tx, ty : suivi libre, déjà bornés à l'étage */
           } else {
@@ -2194,7 +2233,8 @@ function wormSurface(m, a, r) {
           }
         }
       }
-      if (mine.slide) {
+      if(merRoomMode()){cam.x=tx;cam.y=ty;}
+      else if (mine.slide) {
         // glissement façon Zelda : la caméra va d'une pièce à l'autre à vitesse régulière
         const S = mine.slide;
         S.t += frameDt;
@@ -2222,6 +2262,7 @@ function wormSurface(m, a, r) {
       lastOY = oy;
       ctx.save();
       ctx.translate(ox, oy);
+      if(merRoomMode()&&mine.room){const r=mine.room,T=MT_TILE;ctx.beginPath();ctx.rect((r.x0-1)*T,(r.y0-1)*T,(r.x1-r.x0+3)*T,(r.y1-r.y0+3)*T);const s=mine.secret;if(s?.open&&merRoomContains(r,s.crack.x,s.crack.y,-T))ctx.rect((s.x-2)*T,(s.y-3)*T,5*T,5*T);ctx.clip();}
       ctx.drawImage(mine.cache, 0, 0, mw, mh);
       drawMineSorties(ctx);
       drawMinePools(ctx);
@@ -2724,6 +2765,7 @@ function wormSurface(m, a, r) {
           ctx.fillRect(-10, -10, W + 20, H + 20);
         }
       }
+      if(merRoomMode()&&mine.roomFade!=null){const u=(gameTime-mine.roomFade)/.36;if(u>=1)mine.roomFade=null;else{ctx.save();ctx.globalAlpha=Math.max(0,1-u);ctx.fillStyle="#14211e";ctx.fillRect(0,0,W,H);ctx.restore();}}
       mineHud();
     }
     function drawMineGlints(c, ox, oy) {

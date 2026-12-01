@@ -1563,6 +1563,7 @@
           x = (gx + 0.5) * MT_TILE,
           y = (gy + 0.5) * MT_TILE;
         if (
+          (!merRoomMode()||mine.map.rooms.some(r=>merRoomContains(r,x,y,8))) &&
           !isMineBlocked(x, y, 8) &&
           !mine.rocks.some((r) => r.lad && Math.hypot(r.x - x, r.y - y) < 36) &&
           findMinePath(foot.x, foot.y, x, y)
