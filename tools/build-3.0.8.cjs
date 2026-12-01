@@ -2,7 +2,7 @@
 const fs=require('node:fs'),{compile}=require('./build-core.cjs');
 const base='3.0.7',version='3.0.8',html=fs.readFileSync('Prototype-'+base+'.html','utf8'),audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8'));
 const patches=[],add=(id,before,after)=>patches.push({id,before,after});
-const anchor='    const portForeground = [];';
+const anchor='  const canvas = document.getElementById("c");';
 add('foreground-adapter',anchor,anchor+'\n'+fs.readFileSync('src/graphics/world-depth.js','utf8'));
 add('native-world-foreground','      portForeground.sort((a, b) => a.y - b.y);\n      for (const { draw } of portForeground) draw();','      merFlushWorldForeground(ctx,portForeground);');
 add('dungeon-studio-context','const D = mine.map?.dungeon;','const D = m.studioDungeon ? {creature:m.k,peaceful:!!MINE_CREATURES[m.k]?.peaceful} : mine.map?.dungeon;');

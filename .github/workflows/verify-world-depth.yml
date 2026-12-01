@@ -39,7 +39,16 @@ jobs:
       - run: node tools/check-depth.cjs && node tools/build-3.0.7.cjs && node tools/build-3.0.8.cjs
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium webkit
+      - run: node tools/qa-3.0.8-world-depth.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.7-depth.cjs
+        if: success() || failure()
+      - run: node tools/qa-3.0.7-trees.cjs
+        if: success() || failure()
+      - run: MER_TEST_HTML=Prototype-3.0.8.html node tools/qa-3.0.7-dynamic-bounds.cjs
+        if: success() || failure()
       - run: node tools/qa-3.0.3-village.cjs
+        if: success() || failure()
       - run: node tools/qa-3.0.2-port.cjs
         if: success() || failure()
       - run: node tools/qa-3.0.4-flora.cjs
@@ -53,14 +62,6 @@ jobs:
       - run: MER_TEST_HTML=Prototype-3.0.6.html node tools/qa-2.9.49-gameplay.cjs
         if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.6.html MER_EXPECTED_VERSION=3.0.6 node tools/qa-2.9.49-workshops.cjs
-        if: success() || failure()
-      - run: node tools/qa-3.0.7-depth.cjs
-        if: success() || failure()
-      - run: node tools/qa-3.0.7-trees.cjs
-        if: success() || failure()
-      - run: MER_TEST_HTML=Prototype-3.0.8.html node tools/qa-3.0.7-dynamic-bounds.cjs
-        if: success() || failure()
-      - run: node tools/qa-3.0.8-world-depth.cjs
         if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.8.html node tools/qa-2.9.49-gameplay.cjs
         if: success() || failure()

@@ -12,3 +12,5 @@ assert.throws(()=>q.add('bad','world',NaN,()=>{}));assert.throws(()=>q.add('bad'
 add('dup','world',0);assert.throws(()=>add('dup','world',0));q.flush(g);
 q.add('broken','world',0,()=>{throw Error('draw')});assert.throws(()=>q.flush(g),/draw/);assert.equal(q.size,0);assert.equal(balance,0);
 console.log('Depth queue: pass ordering, movement, ties, priorities, invalid inputs, frame reset and context cleanup passed');
+
+add('discard','world',0);q.clear();assert.equal(q.size,0);add('discard','world',1);assert.deepEqual(Array.from(q.flush(g,false)),[]);assert.equal(seen.at(-1),'discard');assert.equal(q.size,0);assert.equal(balance,0);
