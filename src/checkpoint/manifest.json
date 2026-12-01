@@ -274,6 +274,11 @@
       "bytes": 13379
     },
     {
+      "file": "engine/architecture-lab.fragment.js",
+      "sha256": "candidate-not-a-verified-baseline",
+      "bytes": 15015
+    },
+    {
       "file": "data/merStudioEntries.fragment.js",
       "sha256": "892c4e463d4bdcf61740959b2e4b65571c825ec9630a04f52b34224acc2fcd6f",
       "bytes": 1508

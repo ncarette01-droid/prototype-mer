@@ -1,0 +1,2 @@
+# Architecture concept generator
+Five original exterior profiles; bounded width, height, roof height, patina; shared foundations, facade materials, roof forms, openings and ornaments. Native house reference and normalized canvas previews, explicit ground anchor and door bounds. Geometry tests cover 1,080 combinations; browser tests cover five profiles, stable reference, export and save isolation. Export replaces the biome's temporary decor candidate. No actual structure, interiors, collisions, interactions, or world registration. New art must be reviewed before integration.
