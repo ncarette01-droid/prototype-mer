@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 47398fa3ca163c0f76e19ecc31c8c62aea64f793
+          ref: f6427bcf3efaa0133686381045ad02f3ae5ecacb
           path: candidate
       - uses: actions/setup-node@v4
         with:
