@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const {compile,decode}=require('./build-core.cjs');
+const base='2.9.48',version='2.9.49';
+const html=fs.readFileSync('Prototype-'+base+'.html','utf8');
+const digest=crypto.createHash('sha256').update(decode(html).source).digest('hex');
+const audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8'));assert.equal(digest,audit.sha256);
+const result=compile(html,{base,version,expectedHash:digest,patches:[{id:'diagnostic-version',before:'version:"2.9.48",jeu:',after:'version:"2.9.49",jeu:'}]});
+for(const [file,data] of [['Prototype-'+version+'.html',result.html],['src/generated/engine-'+version+'.js',result.source],['audit/build-'+version+'.json',JSON.stringify(result.report,null,2)+'\n']])fs.writeFileSync(file,data,{flag:'wx'});
+console.log(result.report);
