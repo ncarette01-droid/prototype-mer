@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const fake={createElement:()=>({width:0,height:0,getContext:()=>({})})};
+const src=fs.readFileSync('src/studio/performance-lab.js','utf8').split('    window.__merBoundedCache=')[0]+fs.readFileSync('src/graphics/render-components.js','utf8');
+const x=vm.runInNewContext(src+'\n({merCycle,merCreateSurface,merCreateSpriteStore,merBoundedCache})',{document:fake});
+const s=x.merCreateSpriteStore(32,2,x.merBoundedCache),a={width:2,height:2},b={width:2,height:2},c={width:2,height:2};
+s.put('a',a);s.put('b',b);assert.equal(s.get('a'),a);s.put('c',c);assert.equal(s.get('b'),undefined);assert.equal(s.get('a'),a);assert.equal(s.stats().estimatedBytes,32);assert.equal(s.stats().evictions,1);
+const oversized={width:9,height:9};assert.equal(s.put('big',oversized),oversized);assert.equal(s.get('big'),undefined);
+assert.equal(x.merCreateSurface(10,11,1.5).cv.height,17);assert.equal(x.merCreateSurface(10,11,1.5,Math.floor).cv.height,16);assert.throws(()=>x.merCreateSurface(0,10,1));
+assert.equal(x.merCycle(0,60),0);assert.equal(x.merCycle(60,60),0);assert.equal(x.merCycle(-15,60),Math.PI*1.5);assert.throws(()=>x.merCycle(0,0));
+console.log('Shared render components: surface geometry, byte limits, LRU and animation phase passed');
