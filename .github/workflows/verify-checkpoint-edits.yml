@@ -1,0 +1,35 @@
+name: Verify edits from maintainability checkpoint
+on:
+  push:
+    branches:
+      - dev/3.1-maintainability
+    paths:
+      - 'src/checkpoint/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: test -f src/checkpoint/manifest.json
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
+      - run: node tools/checkpoint.cjs check-edits Prototype-3.0.11-reassembled.html
+      - run: npx playwright install --with-deps chromium webkit
+      - run: mkdir -p /tmp/mer-baseline && cp audit/qa-checkpoint-visual.json /tmp/mer-baseline/visual.json
+      - run: MER_VISUAL_REFERENCE=/tmp/mer-baseline/visual.json node tools/qa-checkpoint-visual.cjs
+      - run: MER_SAVE_FIXTURES=audit/checkpoint-synthetic-saves.json node tools/qa-checkpoint-saves.cjs
+      - run: MER_TEST_HTML=Prototype-3.0.11-reassembled.html node tools/qa-2.9.49-gameplay.cjs
+      - run: MER_TEST_HTML=Prototype-3.0.11-reassembled.html MER_EXPECTED_VERSION=3.0.11 node tools/qa-2.9.49-workshops.cjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: checkpoint-edits-verified
+          path: |
+            Prototype-3.0.11-reassembled.html
+            audit/qa-checkpoint*.json

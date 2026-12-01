@@ -3,6 +3,11 @@ on:
   push:
     branches:
       - dev/3.1-maintainability
+    paths:
+      - '.github/workflows/verify-maintainability.yml'
+      - 'tools/checkpoint.cjs'
+      - 'tools/qa-checkpoint-visual.cjs'
+      - 'tools/qa-checkpoint-saves.cjs'
   workflow_dispatch:
 permissions:
   contents: write
@@ -52,7 +57,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/checkpoint docs/code-map.json audit/qa-checkpoint-visual.json audit/qa-checkpoint-saves.json
+          git add src/checkpoint docs/code-map.json audit/qa-checkpoint-visual.json audit/qa-checkpoint-saves.json audit/checkpoint-synthetic-saves.json
           git commit -m "Archive verified 3.0.11 source checkpoint and references"
           git push origin HEAD:dev/3.1-maintainability
       - uses: actions/upload-artifact@v4
@@ -63,4 +68,5 @@ jobs:
             src/checkpoint/
             docs/code-map.json
             audit/qa-checkpoint*.json
+            audit/checkpoint-synthetic-saves.json
             Prototype-3.0.11-reassembled.html
