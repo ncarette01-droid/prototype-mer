@@ -1,0 +1,22 @@
+[
+  {
+    "browser": "chromium",
+    "referenceStable": true,
+    "visibleChange": true,
+    "geometryUnchanged": true,
+    "zoom": true,
+    "saveUnchanged": true,
+    "liveHome": true,
+    "separateProgress": true
+  },
+  {
+    "browser": "webkit",
+    "referenceStable": true,
+    "visibleChange": true,
+    "geometryUnchanged": true,
+    "zoom": true,
+    "saveUnchanged": true,
+    "liveHome": true,
+    "separateProgress": true
+  }
+]
