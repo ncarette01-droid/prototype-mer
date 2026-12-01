@@ -46,6 +46,8 @@ jobs:
         if: success() || failure()
       - run: node tools/qa-3.0.5.1-trees.cjs
         if: success() || failure()
+      - run: node tools/qa-3.0.5.1-object-bounds.cjs
+        if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.5.1.html node tools/qa-2.9.49-gameplay.cjs
         if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.5.1.html MER_EXPECTED_VERSION=3.0.5.1 node tools/qa-2.9.49-workshops.cjs

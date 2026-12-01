@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const validVersion = v => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v);
+const validVersion = v => typeof v === 'string' && /^\d+\.\d+\.\d+(?:\.\d+)?$/.test(v);
 function decode(html) {
   const matches = [...html.matchAll(/<script\b[^>]*\bid=["']merCode["'][^>]*>([\s\S]*?)<\/script>/gi)];
   if (matches.length !== 1) throw Error('Expected exactly one merCode script; got '+matches.length);
