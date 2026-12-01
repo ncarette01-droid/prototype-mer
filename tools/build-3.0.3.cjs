@@ -2,7 +2,7 @@
 const fs=require('node:fs'),{compile,decode,replaceExact}=require('./build-core.cjs');
 const base='3.0.2',version='3.0.3',html=fs.readFileSync('Prototype-'+base+'.html','utf8'),audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8')),source=decode(html).source;
 const patches=[],add=(id,before,after)=>patches.push({id,before,after});
-const anchor='let islandPreviewLegacy=false;';
+const anchor='  const canvas = document.getElementById("c");';
 add('village-module',anchor,anchor+'\n'+fs.readFileSync('src/graphics/home-village-a3.js','utf8')+'\n'+fs.readFileSync('src/studio/village-review.js','utf8'));
 function tail(fn,statement){
  const start=source.indexOf(fn),end=source.indexOf('\n    function ',start+fn.length);
