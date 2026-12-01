@@ -1,0 +1,24 @@
+[
+  {
+    "browser": "chromium",
+    "versions": [
+      "3.0.10",
+      "3.0.11",
+      "3.0.11-reassembled"
+    ],
+    "quantity": 2,
+    "migration": true,
+    "corruptPrimaryRecovery": true
+  },
+  {
+    "browser": "webkit",
+    "versions": [
+      "3.0.10",
+      "3.0.11",
+      "3.0.11-reassembled"
+    ],
+    "quantity": 2,
+    "migration": true,
+    "corruptPrimaryRecovery": true
+  }
+]
