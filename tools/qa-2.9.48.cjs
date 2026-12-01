@@ -23,7 +23,7 @@ const {chromium,webkit}=require('playwright');
    assert.equal(atlas.sameCanvas,true);assert.equal(atlas.distinct,true);assert.ok(atlas.stats.hits>=1);assert.ok(atlas.stats.estimatedBytes<=16*1024*1024);
    await page.getByRole('button',{name:/^Performances/}).click();
    const lab=page.locator('#performanceLab'),ready=lab.locator('[data-ready="1"]');await ready.waitFor();
-   const report=JSON.parse(await ready.textContent());assert.equal(report.version,'2.9.48');assert.ok(report.resolution.largeur>0);assert.ok(report.iles.total>0);assert.ok(report.atlas.hits>=1);
+   const report=JSON.parse(await ready.textContent());assert.equal(report.version,process.env.MER_EXPECTED_VERSION||'2.9.48');assert.ok(report.resolution.largeur>0);assert.ok(report.iles.total>0);assert.ok(report.atlas.hits>=1);
    await page.screenshot({path:'previews/2.9.48-performance-'+name+'.png',fullPage:true});
    await lab.getByRole('button',{name:'Fermer',exact:true}).click();
    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
