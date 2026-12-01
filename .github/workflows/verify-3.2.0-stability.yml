@@ -1,0 +1,47 @@
+name: 3.2.0 consolidated stability and mobile audit
+on:
+  push:
+    branches:
+      - dev/3.2.0-stability-audit
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
+      - name: Direct compilation from verified checkpoint
+        run: |
+          node tools/checkpoint.cjs build Prototype-3.1.8-reassembled.html
+          node tools/checkpoint.cjs check-edits Prototype-3.1.8.html
+          node tools/check-module-contracts.cjs
+          node -e "const f=require('fs'),a=require('assert/strict'),d=require('./tools/build-core.cjs').decode;a.equal(d(f.readFileSync('Prototype-3.1.8.html','utf8')).source,d(f.readFileSync('Prototype-3.1.8-reassembled.html','utf8')).source)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-prototype-3.0.11
+          path: /tmp/mer-baseline
+          run-id: 46697101932
+          github-token: ${{ github.token }}
+      - run: |
+          echo 'e78c0809ed9e84bb4507e8a81ad09c8b39370d8b580d07aa319f5d29615b16db  /tmp/mer-baseline/Prototype-3.0.11.html' | sha256sum --check
+          cp /tmp/mer-baseline/Prototype-3.0.11.html .
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 10
+      - run: node tools/qa-3.2.0-stability.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.8.html MER_VISUAL_REFERENCE=audit/qa-checkpoint-visual.json node tools/qa-checkpoint-visual.cjs
+      - run: MER_SAVE_CANDIDATE=3.1.8 MER_SAVE_FIXTURES=audit/checkpoint-synthetic-saves.json node tools/qa-checkpoint-saves.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stability-audit-3.2.0
+          path: |
+            audit/qa-3.2.0-stability.json
+            audit/qa-checkpoint*.json
+            Prototype-3.1.8.html
