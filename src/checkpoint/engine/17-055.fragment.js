@@ -3574,13 +3574,17 @@
     function merWildMineSurface(c,g,T,floor,ent){
       const rows=g.length,cols=g[0].length,shallow=floor<=4,counts={walls:0,roots:0,wet:0,motifs:0,themes:{}};
       const h=(x,y,n=0)=>{const a=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return a-Math.floor(a);};
+      counts.floorDetail=0;
       c.save();try{
         c.lineCap=c.lineJoin="round";
         for(let y=1;y<rows-1;y++)for(let x=1;x<cols-1;x++){
           const X=x*T,Y=y*T,open=g[y][x]===0;
           if(open){
             // Fine damp pigment on floor edges only, away from entry and exits.
-            if(Math.hypot(x-ent.x,y-ent.y)<3||sortieProche(x,y,1.3)||eauDonjonT(x,y)||h(x,y,9)>.24)continue;
+            if(Math.hypot(x-ent.x,y-ent.y)<3||sortieProche(x,y,1.3)||eauDonjonT(x,y))continue;
+            // Low-contrast, non-interactive strata painted at the edge, never at the center of the corridor.
+            if(h(x,y,44)<.19){const edge=[[0,-1],[-1,0],[1,0],[0,1]].find(([dx,dy])=>g[y+dy][x+dx]!==0);if(edge){const a=X+T*(.5+edge[0]*.37),b=Y+T*(.5+edge[1]*.37);c.save();try{c.beginPath();c.rect(X+1,Y+1,T-2,T-2);c.clip();c.translate(a,b);c.rotate(Math.atan2(edge[1],edge[0])+Math.PI/2);for(let n=0;n<3;n++){const q=(n-1)*T*.14,k=T*(.05+.035*h(x,y,n+50));fillMineShape(c,[[q-k,1],[q-k*.5,-k],[q+k*.5,-k*.8],[q+k,0],[q+k*.2,k*.5]],"rgba(55,63,53,.28)");c.strokeStyle="rgba(190,178,142,.27)";c.lineWidth=.5;c.beginPath();c.moveTo(q-k*.5,-k);c.lineTo(q+k*.5,-k*.8);c.stroke();}}finally{c.restore();}counts.floorDetail++;}}
+            if(h(x,y,9)>.24)continue;
             const side=[[0,-1],[-1,0],[1,0],[0,1]].find(([dx,dy])=>g[y+dy][x+dx]!==0);
             if(!side)continue;
             const px=X+T*(.5+side[0]*.32),py=Y+T*(.5+side[1]*.32),r=T*.25;

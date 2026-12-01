@@ -16,7 +16,7 @@
       const cvs=["Roche de référence","Décor proposé"].map(n=>{const box=add("div","",grid);add("strong",n,box);const cv=add("canvas","",box);cv.width=480;cv.height=420;cv.style.cssText="width:100%;height:auto;display:block;background:#263a36";return cv;});
       const status=add("p","");status.setAttribute("role","status");
       function render(){delete status.dataset.ready;try{for(let i=0;i<2;i++){
-        const g=cvs[i].getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#263a36";g.fillRect(0,0,480,420);g.save();try{
+        const cv=cvs[i];cv.width=480;cv.height=420;const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#263a36";g.fillRect(0,0,480,420);g.save();try{
           g.translate(240,205);g.scale(Number(zoom.value),Number(zoom.value));
           if(select.value==="ensemble"){
             g.fillStyle="#746e57";g.beginPath();g.ellipse(0,67,180,60,0,0,Math.PI*2);g.fill();
@@ -24,7 +24,7 @@
           }else if(["cascade","rootHall","geode","vestige"].includes(select.value)){if(i)window.__merCaveLandmark(g,select.value,0,0,230,147);else window.__merCaveMotif(g,"strata",0,0,135,1);}else window.__merCaveMotif(g,i?select.value:"strata",0,0,135,1);
         }finally{g.restore();}
       }status.textContent="Aperçu natif · sans modification de la carte";status.dataset.ready="1";}catch(e){status.textContent=e.message;status.dataset.error=e.message;}}
-      select.onchange=zoom.oninput=render;document.body.append(root);render();
+      select.oninput=select.onchange=zoom.oninput=zoom.onchange=render;document.body.append(root);render();
     }
     function openDecorDesigner(){
       if(document.getElementById("decorDesigner"))return;
