@@ -1,4 +1,5 @@
 const merStudioEntries=Object.freeze([
+      ["Personnages","Générateur vestimentaire","Découpes articulées et éclairage partagé","garmentLab",()=>openGarmentLab()],
       ["Décors","Générateur architectural","Fondations, murs, toits et ouvertures","architectureLab",()=>openArchitectureLab()],
       ["Décors","Générateur botanique","Racines, troncs, branches et végétation inédite","botanyLab",()=>openBotanyLab()],
       ["Personnages","Générateur anatomique","Créatures inédites, membres et articulations","anatomyLab",()=>openAnatomyLab()],

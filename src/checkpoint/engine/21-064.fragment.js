@@ -1157,7 +1157,7 @@ function openEquipmentStudio(){
       raf=requestAnimationFrame(frame);
     }
     window.openEquipmentStudio=openEquipmentStudio;
-    window.__merArtHeroReference=(c,look,angle=0,phase=0,walking=false)=>drawRigHero(c,512,840,angle,phase,walking,7/RIG_K,look,{noWeapon:true},walking?1:0);
+    window.__merArtHeroReference=(c,look,angle=0,phase=0,walking=false,garment=null)=>drawRigHero(c,512,840,angle,phase,walking,7/RIG_K,look,{noWeapon:true,previewGarment:garment},walking?1:0);
     // Canonical visual choices from the existing equipment registry; copies only.
     window.__merArtEquipmentChoices=()=>Object.entries(MAGIC_GEAR).filter(([,v])=>["amulet","ring"].includes(v.slot)).map(([id,v])=>({id,name:v.name,slot:v.slot,color:v.color}));
     function installEquipmentStudio(){

@@ -99,6 +99,17 @@
             stitch([[-3.05,-22.1],[-2.75,-19],[-2.6,-14.5]]);
             stitch([[3.05,-22.1],[2.75,-19],[2.6,-14.5]]);
           }
+        } else if(opts?.previewGarment&&shirt){
+          const p=opts.previewGarment,hem=p.cut==="coat"?-8.8:p.cut==="vest"?-12.4:-11.4,flare=p.cut==="coat"?1.05:0;
+          const collar=p.collar==="high"?-24.2:-23.15;
+          const sideWidth=Math.abs(side)>.73?.72:1;
+          c.save();c.scale(sideWidth,1);
+          shape([[-3.5,-22.5],[0,collar],[3.8,-22.4],[4.45,-20.9],[3.25,-15],[3.7+flare,hem],[-3.85-flare,hem],[-3.2,-15.2],[-4.3,-20.65]],fabric(shirt,p.highlight,L.shirtShade,-4,4));
+          if(!back){shape([[-1.3,-23.1],[0,-20.6],[1.3,-23.1],[.75,-23.4],[0,-21.7],[-.75,-23.4]],p.trim,.2);line([[0,-21.0],[.12,hem+.35]],L.shirtShade,.22);}
+          if(p.stitches){stitch([[-3.0,-21.6],[-2.8,-17],[-3.1,hem+.4]]);stitch([[3.0,-21.6],[2.8,-17],[3.1,hem+.4]]);}
+          if(p.cut==="vest"){shape([[-3.5,-20.8],[-1.5,-20.6],[-1.1,-13],[-3.3,-12.6]],p.trim,.2);shape([[3.5,-20.8],[1.5,-20.6],[1.1,-13],[3.3,-12.6]],p.trim,.2);}
+          if(p.cut==="coat")line([[-3.6,-12.9],[3.5,-12.9]],p.trim,.8);
+          c.restore();
         } else {
           shape([[-3.5,-22.5],[0,-23.15],[3.8,-22.4],[4.45,-20.9],[3.25,-12.8],[3.7,-11.4],[-3.85,-11.4],[-3.2,-15.2],[-4.3,-20.65]],shirt||skin);
         }
@@ -143,11 +154,21 @@
         if (shirt) {
           c.save();c.translate(sh,shoulder[1]);c.rotate(Math.atan2(elbow[1]-shoulder[1],elbow[0]-sh)-Math.PI/2);
           const len=Math.hypot(elbow[0]-sh,elbow[1]-shoulder[1]);
+          const garment=opts?.previewGarment;
+          if(garment){
+            const sleeve=len*(garment.sleeve==="short"?.48:1);
+            shape([[-1.35,-1],[-.85,-1.48],[.85,-1.38],[1.55,0],[1.35,sleeve],[-1.45,sleeve],[-1.55,sleeve*.5]],fabric(shirt,garment.highlight,L.shirtShade,-1.8,1.8),.44);
+            shape([[-1.44,sleeve-.4],[1.35,sleeve-.4],[1.35,sleeve+.15],[-1.44,sleeve+.15]],garment.trim,.24);
+            if(garment.stitches)stitch([[-1.15,-.4],[-1.27,sleeve*.7]]);
+            c.restore();
+            if(garment.sleeve==="long"){c.save();c.translate(elbow[0],elbow[1]);c.rotate(Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0])-Math.PI/2);const n=Math.hypot(hand[0]-elbow[0],hand[1]-elbow[1])*.77;shape([[-1.2,0],[1.2,0],[.92,n],[-.92,n]],fabric(shirt,garment.highlight,L.shirtShade,-1.3,1.3),.38);shape([[-1,n-.4],[1,n-.4],[1,n+.15],[-1,n+.15]],garment.trim,.2);c.restore();}
+          }else{
           shape([[-1.35,-1.0],[-.85,-1.48],[.05,-1.65],[.85,-1.38],[1.42,-.7],[1.59,.12],[1.38,len],[-1.48,len],[-1.62,len*.53]],L.baseShirt?fabric("#62645d","#929184","#41433e",-1.8,1.7):shirt,.44);
           if(L.baseShirt){c.save();c.globalAlpha=detail;line([[-1.15,-.8],[-.8,len*.35],[-1.15,len*.75]],"#4e4e45",.20);line([[.5,-.9],[.8,len*.35],[.35,len*.65]],"#c1b8a0",.15);stitch([[-1.3,-.4],[-1.45,len*.7]]);c.restore();}
           shape([[-1.55,len-1.05],[1.44,len-1.02],[1.40,len+.28],[-1.55,len+.32]],L.baseShirt?fabric("#696964","#86877b","#44463e",-1.6,1.6):L.shirtShade,.32);
           if (L.baseShirt && Math.abs(side)>.73 && i===(side>0?0:1))shape([[-.98,-1.2],[.36,-1.52],[1.03,-.98],[.84,-.47],[1.12,-.05],[.62,.37],[.19,.22],[-.16,.66],[-.48,.25],[-1.02,.17],[-.84,-.39]],"#d49b4b",0);
           c.restore();
+          }
         } else {
           line([shoulder,elbow],ink,2.85);line([shoulder,elbow],skin,2.25);
         }

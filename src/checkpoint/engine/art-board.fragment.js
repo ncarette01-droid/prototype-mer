@@ -30,6 +30,8 @@
       const label=add("label","Univers à examiner"),select=add("select","",label);select.setAttribute("aria-label","Biome à comparer");select.style.cssText="width:100%;min-height:44px;display:block;margin:8px 0";
       for(const [id,n] of merArtPalettes){const o=add("option",n,select);o.value=id;}
       const swatches=add("div","");swatches.style.cssText="display:flex;gap:5px;margin:10px 0";
+      const lightLabel=add("label","Éclairage commun"),light=add("select","",lightLabel);light.setAttribute("aria-label","Éclairage de la planche");light.style.cssText="display:block;width:100%;min-height:44px;margin:8px 0";
+      for(const [id,p] of Object.entries(merArtLight.presets)){const o=add("option",p.name,light);o.value=id;}
       const summary=add("p","");summary.setAttribute("role","status");
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px";
       const heroBox=add("div","",grid);add("strong","Héros · référence commune",heroBox);
@@ -50,15 +52,16 @@
           box.replaceChildren();const rec=merArtBoard.records.get(current+":"+kind);
           if(!rec){add("p","Aucun concept exporté",box);continue;}
           count++;const im=add("img","",box);im.src=rec.image;im.alt=merArtBoard.labels[kind]+" proposé";im.style.cssText="display:block;width:100%;height:auto;border-radius:6px";
+          if(light.value!=="neutral"){const source=rec.image,selectedLight=light.value;im.onload=()=>{im.onload=null;if(!im.isConnected||light.value!==selectedLight)return;const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");g.drawImage(im,0,0);merArtLight.apply(g,256,256,selectedLight);im.src=c.toDataURL("image/jpeg",.9);c.width=c.height=1;};im.src=source;}
           add("p","Proposition à examiner",box);
           button("Retirer",()=>{merArtBoard.remove(current,kind);refresh();},box);
         }
         summary.textContent=count+" / 5 concepts pour "+palette[1];summary.dataset.count=String(count);
         const saved=reviewState.get(current);for(const [id,c] of checks)c.checked=!!saved?.criteria[id];note.value=saved?.note||"";
       }
-      select.onchange=()=>{keep();refresh();};for(const [,c] of checks)c.onchange=keep;note.oninput=keep;
+      select.onchange=()=>{keep();refresh();};light.onchange=()=>{keep();refresh();};for(const [,c] of checks)c.onchange=keep;note.oninput=keep;
       const out=add("textarea","");out.hidden=true;out.readOnly=true;out.setAttribute("aria-label","Dossier artistique à copier");out.style.cssText="width:100%;min-height:180px;box-sizing:border-box;font:14px monospace";
-      button("Exporter le dossier du biome",()=>{keep();const p=merArtPalettes.find(p=>p[0]===current);out.value=JSON.stringify({schema:"mer-biome-board-1",bible:"1.0",base:"3.1.8",biomeId:current,palette:p[2],concepts:merArtBoard.types.map(k=>merArtBoard.records.get(current+":"+k)?.descriptor).filter(Boolean),review:reviewState.get(current),approval:"candidate"},null,2);out.hidden=false;out.focus();out.select();});
+      button("Exporter le dossier du biome",()=>{keep();const p=merArtPalettes.find(p=>p[0]===current);out.value=JSON.stringify({schema:"mer-biome-board-1",bible:"1.0",base:"3.1.8",biomeId:current,palette:p[2],previewLighting:light.value,concepts:merArtBoard.types.map(k=>merArtBoard.records.get(current+":"+k)?.descriptor).filter(Boolean),review:reviewState.get(current),approval:"candidate"},null,2);out.hidden=false;out.focus();out.select();});
       add("p","Éléments agrandis séparément : pas d’échelle relative garantie. Les concepts restent en mémoire pendant la session ; exporte le dossier avant de recharger le jeu. Les avis n’approuvent pas automatiquement une intégration.");
       document.body.append(root);refresh();
     }
