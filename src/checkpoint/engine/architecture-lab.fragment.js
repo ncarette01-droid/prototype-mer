@@ -41,7 +41,7 @@
         function line(points,color,width=1){g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.strokeStyle=color;g.lineWidth=width;g.lineJoin=g.lineCap="round";g.stroke();}
         function polygon(points,color,width=1.2){g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fillStyle=color;g.fill();g.strokeStyle=ink;g.lineWidth=width;g.lineJoin="round";g.stroke();}
         function rect(a,b,c,d,fill,outline=true){g.fillStyle=fill;g.fillRect(a,b,c,d);if(outline){g.strokeStyle=ink;g.lineWidth=1;g.strokeRect(a,b,c,d);}}
-        function gradient(a,b,c,d,color){const gr=g.createLinearGradient(a,b,c,d);gr.addColorStop(0,shade(color,1.17));gr.addColorStop(.52,color);gr.addColorStop(1,shade(color,.74));return gr;}
+        function gradient(a,b,c,d,color){return merConceptCore.gradient(g,a,b,c,d,color);}
         g.save();try{
           // Ground contact, foundation, facade, openings and roof: stable order.
           g.fillStyle="rgba(57,48,38,.16)";g.beginPath();g.ellipse(0,-1,w*.61,5,0,0,Math.PI*2);g.fill();

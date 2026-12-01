@@ -4,7 +4,7 @@ const source=fs.readFileSync('src/checkpoint/engine/architecture-lab.fragment.js
 let cases=0;
 for(const family of Object.keys(arch.defs))for(const width of [.8,1,1.2])for(const height of [.8,1,1.2])for(const roofHeight of [.75,1.25])for(const roof of ['gable','hip','broken','tiered'])for(const base of ['stone','stilts','steps']){
  const q=arch.geometry({family,width,height,roofHeight,roof,base});assert.equal(JSON.stringify(q),JSON.stringify(arch.geometry(q.config)));const w=q.wall;
- for(const o of [q.door,...q.windows]){assert.ok(o.x>=w.x&&o.x+o.w<=w.x+w&&o.y>=w.y&&o.y+o.h<=w.y+w.h+1e-8);}
+ for(const o of [q.door,...q.windows]){assert.ok(o.x>=w.x&&o.x+o.w<=w.x+w.w+1e-8&&o.y>=w.y&&o.y+o.h<=w.y+w.h+1e-8);}
  for(const pt of q.roof)assert.ok(pt.every(Number.isFinite)&&Math.abs(pt[0])<100&&pt[1]>-160);assert.equal(q.anchor[1],0);cases++;
 }
 (async()=>{const server=http.createServer((q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));try{for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){const b=await type.launch({headless:true});try{

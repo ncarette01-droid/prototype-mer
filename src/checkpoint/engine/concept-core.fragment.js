@@ -7,7 +7,10 @@
       const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
       function isolated(g,fn){g.save();try{return fn(g);}finally{g.restore();}}
       function order(items){return [...items].sort((a,b)=>a.plane-b.plane||a.y-b.y||a.id-b.id);}
-      function gradient(g,x0,y0,x1,y1,col){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,shade(col,1.17));gr.addColorStop(.52,col);gr.addColorStop(1,shade(col,.74));return gr;}
+      function gradient(g,x0,y0,x1,y1,col,high=1.17,mid=.52,low=.74){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,shade(col,high));gr.addColorStop(mid,col);gr.addColorStop(1,shade(col,low));return gr;}
+      // Proposed common silhouette sizes, not measurements of world geometry.
+      function targetHeight(kind,h=90){return h*({creature:.8,botany:2.1,architecture:2.2}[kind]||1);}
+      function silhouetteScale(kind,bounds,pixelsPerUnit=2,h=90){if(!bounds||bounds.clipped||!Number.isFinite(bounds.h)||bounds.h<=0)throw Error("Silhouette de référence invalide");return targetHeight(kind,h)*pixelsPerUnit/bounds.h;}
       function bounds(g,w,h){const a=g.getImageData(0,0,w,h).data;let l=w,t=h,r=-1,b=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}return r<l?null:{l,t,r,b,w:r-l+1,h:b-t+1,clipped:l<2||t<2||r>w-3||b>h-3};}
       function clock(){let phase=0,previous=null,weight=0;return {reset(){phase=0;previous=null;weight=0;},step(now,active,speed=1){const dt=previous===null?0:clamp(now-previous,0,100);previous=now;weight+=(Number(active)-weight)*(1-Math.exp(-dt/130));phase=(phase+dt*.006*bounded(speed,.25,2,1)*weight)%(Math.PI*2);return {phase,weight,dt};}};}
       // Rate gate for animated previews, not the live game loop.
@@ -31,5 +34,5 @@
         ...["palm","banana","mangrove","conifer","dragon"].map(id=>({id:"botany."+id,category:"Végétation",name:id,kind:"decor",schema:"mer-botany-concept-1",params:{family:id}})),
         ...["cottage","stilt","shop","ruin","temple"].map(id=>({id:"architecture."+id,category:"Architecture",name:id,kind:"decor",schema:"mer-architecture-concept-1",params:{family:id}}))
       ].map(x=>Object.freeze({...x,params:Object.freeze(x.params)})));
-      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,bounds,clock,frameGate,ownedCache,components});
+      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,components});
     })();

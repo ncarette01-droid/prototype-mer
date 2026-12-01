@@ -50,7 +50,7 @@
           if(a!==b)throw Error("La variante a modifié la géométrie des décors");
           status.textContent="Terrain natif · géométrie des décors inchangée · proposition non appliquée";status.dataset.ready="1";status.dataset.geometry="unchanged";
         }catch(e){status.dataset.error=e.message;status.textContent="Erreur aperçu : "+e.message;}}
-      function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(refresh);}
+      function schedule(){cancelAnimationFrame(frame);delete status.dataset.ready;frame=requestAnimationFrame(refresh);}
       source.onchange=()=>{palette.value=String(islands[Number(source.value)].b||0);if(!palette.value)palette.value="0";applyPalette();schedule();};
       palette.onchange=()=>{applyPalette();schedule();};for(const c of [type,...colors])c.onchange=schedule;density.onchange=schedule;
       mode.onchange=()=>{canvases[0].parentElement.hidden=mode.value==="candidate";canvases[1].parentElement.hidden=mode.value==="native";grid.style.gridTemplateColumns=mode.value==="pair"?"repeat(2,minmax(0,1fr))":"minmax(0,1fr)";};

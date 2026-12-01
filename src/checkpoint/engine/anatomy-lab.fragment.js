@@ -38,7 +38,7 @@
       const shade=merConceptCore.shade;
       function draw(g,raw,phase=0,mode="idle",joints=false){
         const q=pose(raw,phase,mode),p=q.config,f=families[p.family],ink="#483b32";
-        function oval(x,y,rx,ry,col){const gr=g.createLinearGradient(x,y-ry,x,y+ry);gr.addColorStop(0,shade(col,1.2));gr.addColorStop(.48,col);gr.addColorStop(1,shade(col,.66));g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=gr;g.fill();g.strokeStyle=ink;g.lineWidth=1.5;g.stroke();}
+        function oval(x,y,rx,ry,col){const gr=merConceptCore.gradient(g,x,y-ry,x,y+ry,col,1.2,.48,.66);g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=gr;g.fill();g.strokeStyle=ink;g.lineWidth=1.5;g.stroke();}
         function line(pts,col,width){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=col;g.lineWidth=width;g.lineJoin=g.lineCap="round";g.stroke();}
         function poly(pts,col){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=col;g.fill();g.lineWidth=1.4;g.strokeStyle=ink;g.stroke();}
         const [bx,by]=q.body,[hx,hy]=q.head,rx=f.body[0]*p.body,ry=f.body[1]*p.body;

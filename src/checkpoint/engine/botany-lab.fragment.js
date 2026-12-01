@@ -53,7 +53,7 @@
         const q=geometry(raw,phase),p=q.config,ink="#483b32";
         function stroke(points,c,w){g.beginPath();g.moveTo(...points[0]);for(let i=1;i<points.length-1;i++){const a=points[i],b=points[i+1];g.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}g.lineTo(...points[points.length-1]);g.lineCap=g.lineJoin="round";g.strokeStyle=c;g.lineWidth=w;g.stroke();}
         function woody(points,w){stroke(points,shade(ink,.9),w+1.6);stroke(points,p.bark,w);stroke(points,shade(p.bark,1.24),Math.max(.7,w*.26));}
-        function oval(x,y,rx,ry,c){const grad=g.createLinearGradient(x,y-ry,x,y+ry);grad.addColorStop(0,shade(c,1.24));grad.addColorStop(.52,c);grad.addColorStop(1,shade(c,.7));g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=grad;g.fill();g.strokeStyle=shade(c,.58);g.lineWidth=.85;g.stroke();}
+        function oval(x,y,rx,ry,c){const grad=merConceptCore.gradient(g,x,y-ry,x,y+ry,c,1.24,.52,.7);g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=grad;g.fill();g.strokeStyle=shade(c,.58);g.lineWidth=.85;g.stroke();}
         function leaf(l){
           const c=l.depth? p.leaf:shade(p.leaf,.78);
           if(l.kind==="cluster"){oval(l.x,l.y,l.w,l.w*.63,c);oval(l.x-l.w*.58,l.y+2,l.w*.65,l.w*.47,c);oval(l.x+l.w*.48,l.y+3,l.w*.66,l.w*.45,c);oval(l.x,l.y-l.w*.26,l.w*.72,l.w*.43,shade(c,1.12));return;}
