@@ -27,6 +27,7 @@ jobs:
       - run: node tools/qa-weapon-forge.cjs
       - run: node tools/qa-outfit-designer.cjs
       - run: node tools/qa-art-board.cjs
+      - run: node tools/qa-anatomy-lab.cjs
       - run: node tools/qa-fresh-save-fixtures.cjs
       - run: MER_TEST_HTML=Prototype-3.1.8.html MER_VISUAL_REFERENCE=/tmp/mer-baseline/visual.json node tools/qa-checkpoint-visual.cjs
       - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-2.9.49-gameplay.cjs
@@ -50,5 +51,7 @@ jobs:
             previews/outfit-*.png
             previews/art-board-*.png
             audit/qa-art-board.json
+            audit/qa-anatomy-lab.json
+            previews/anatomy-*.png
             audit/qa-decor-designer.json
             audit/qa-checkpoint-visual.json

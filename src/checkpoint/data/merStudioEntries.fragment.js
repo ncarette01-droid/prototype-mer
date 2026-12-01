@@ -1,4 +1,5 @@
 const merStudioEntries=Object.freeze([
+      ["Personnages","Générateur anatomique","Créatures inédites, membres et articulations","anatomyLab",()=>openAnatomyLab()],
       ["Rendu","Comparateur artistique global","Planche des concepts exportés par biome","artBoard",()=>openArtBoard()],
       ["Personnages","Créateur d’équipements","Tenues de biome, pièces et personnage natif","outfitDesigner",()=>openOutfitDesigner()],
       ["Personnages","Forge d’armes","Lames fantastiques, composants et matières","weaponForge",()=>openWeaponForge()],
