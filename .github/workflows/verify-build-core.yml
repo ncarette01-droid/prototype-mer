@@ -1,0 +1,31 @@
+name: Validate build core 2.9.43
+on:
+  push:
+    branches:
+      - dev/2.9.43-build-core
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build-core.cjs --self-test
+      - run: node tools/build-core.cjs 2.9.42 2.9.43
+      - name: Verify unchanged engine and baseline
+        run: |
+          cmp src/generated/engine-2.9.42.js src/generated/engine-2.9.43.js
+          git diff --exit-code
+          node -e "const r=require('./audit/build-2.9.43.json'); if (!r.engineUnchanged || r.baseSha256 !== r.sha256) process.exit(1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prototype-2.9.43-build-verification
+          path: |
+            Prototype-2.9.43.html
+            src/generated/engine-2.9.43.js
+            audit/build-2.9.43.json
+          if-no-files-found: error
