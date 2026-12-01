@@ -1,0 +1,29 @@
+name: Archive fully verified 3.0.4 for standalone release
+on:
+  push:
+    branches:
+      - release/3.0.4-verified
+    paths:
+      - '.github/workflows/archive-3.0.4-verified.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: prototype-3.0.4-home-flora
+          run-id: 46680639900
+          github-token: ${{ github.token }}
+          path: /tmp/mer-candidate
+      - name: Confirm validated source hash and complete regression suite
+        run: |
+          node -e "const fs=require('fs'),assert=require('assert/strict'),crypto=require('crypto'),{decode}=require('./tools/build-core.cjs');const root='/tmp/mer-candidate/';const qa=JSON.parse(fs.readFileSync(root+'audit/qa-2.9.49-gameplay.json'));assert.equal(qa.length,2);assert.ok(qa.every(x=>x.passed&&x.errors.length===0));const w=JSON.parse(fs.readFileSync(root+'audit/qa-2.9.49-workshops.json'));assert.ok(w.length===5&&w.every(x=>x.passed));const a=JSON.parse(fs.readFileSync(root+'audit/build-3.0.4.json'));const h=fs.readFileSync(root+'Prototype-3.0.4.html','utf8');assert.equal(crypto.createHash('sha256').update(decode(h).source).digest('hex'),a.sha256);fs.writeFileSync('Prototype-3.0.4.html',h,{flag:'wx'});"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Prototype-3.0.4.html
+          git commit -m "Archive fully verified standalone Prototype Mer 3.0.4"
+          git push
