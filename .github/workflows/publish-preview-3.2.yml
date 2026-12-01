@@ -1,0 +1,35 @@
+name: Publish isolated 3.2 review preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-preview-3.2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: art-direction-candidate
+          run-id: 46742322587
+          github-token: ${{ github.token }}
+          path: /tmp/mer-candidate
+      - name: Publish only the previously verified HTML
+        run: |
+          set -eu
+          test -s /tmp/mer-candidate/Prototype-3.1.8.html
+          cp /tmp/mer-candidate/Prototype-3.1.8.html Prototype-3.2-Apercu.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Prototype-3.2-Apercu.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish tested 3.2 workshop preview separately"
+            git pull --rebase origin main
+            git push origin main
+          fi
