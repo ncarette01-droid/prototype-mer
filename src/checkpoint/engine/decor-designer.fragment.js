@@ -1,6 +1,31 @@
 
     // Decor composer: bounded layered previews of production-rendered native assets.
     // No collision, island placement, registry insertion or save mutation.
+    function openCaveDecorReview(){
+      if(document.getElementById("caveDecorReview"))return;
+      const root=document.createElement("section");root.id="caveDecorReview";root.setAttribute("aria-label","Décors souterrains");
+      root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#142b36;color:#fff4df;overflow:auto;box-sizing:border-box;padding:16px;padding-bottom:max(24px,env(safe-area-inset-bottom));font:15px system-ui";
+      const add=(tag,txt,parent=root)=>{const e=document.createElement(tag);e.textContent=txt;parent.append(e);return e;};
+      add("h2","Décors souterrains");const close=add("button","Fermer");close.style.cssText="min-height:44px";close.onclick=()=>{for(const cv of cvs)cv.width=cv.height=1;root.remove();};
+      add("p","Comparaison du motif rocheux commun et de la finition proposée. Les motifs sont issus du peintre utilisé en jeu; la composition complète reste illustrative.");
+      const select=add("select","");select.setAttribute("aria-label","Décor de grotte");select.style.cssText="display:block;width:100%;min-height:44px;margin:12px 0";
+      for(const [id,n] of [["strata","Strates rocheuses"],["roots","Racines anciennes"],["seep","Ruissellement"],["crystal","Cristaux"],["ruin","Vestige ancien"],["fungi","Champignons"],["ensemble","Composition souterraine"]]){const o=add("option",n,select);o.value=id;}
+      select.value="roots";
+      const label=add("label","Zoom");const zoom=add("input","",label);zoom.type="range";zoom.min="1";zoom.max="2.5";zoom.step=".25";zoom.value="1";zoom.setAttribute("aria-label","Zoom grotte");zoom.style.cssText="width:100%;display:block";
+      const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
+      const cvs=["Roche de référence","Décor proposé"].map(n=>{const box=add("div","",grid);add("strong",n,box);const cv=add("canvas","",box);cv.width=480;cv.height=420;cv.style.cssText="width:100%;height:auto;display:block;background:#263a36";return cv;});
+      const status=add("p","");status.setAttribute("role","status");
+      function render(){delete status.dataset.ready;try{for(let i=0;i<2;i++){
+        const g=cvs[i].getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#263a36";g.fillRect(0,0,480,420);g.save();try{
+          g.translate(240,205);g.scale(Number(zoom.value),Number(zoom.value));
+          if(select.value==="ensemble"){
+            g.fillStyle="#746e57";g.beginPath();g.ellipse(0,67,180,60,0,0,Math.PI*2);g.fill();
+            for(const [id,x,y,s] of [["strata",-95,-45,110],["roots",0,-72,135],["seep",95,-45,110],["fungi",-115,32,70],["crystal",115,38,78],["ruin",0,-4,92]])window.__merCaveMotif(g,i?id:"strata",x,y,s,1);
+          }else window.__merCaveMotif(g,i?select.value:"strata",0,0,135,1);
+        }finally{g.restore();}
+      }status.textContent="Aperçu natif · sans modification de la carte";status.dataset.ready="1";}catch(e){status.textContent=e.message;status.dataset.error=e.message;}}
+      select.onchange=zoom.oninput=render;document.body.append(root);render();
+    }
     function openDecorDesigner(){
       if(document.getElementById("decorDesigner"))return;
       const root=document.createElement("section");root.id="decorDesigner";root.setAttribute("aria-label","Créateur de décors");
@@ -10,6 +35,7 @@
       const head=add("div","");head.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px";
       const cache=new Map();let frame=0;add("h2","Créateur de décors",head);button("Fermer",()=>{cancelAnimationFrame(frame);for(const s of cache.values())s.width=s.height=1;cache.clear();root.remove();},head);
       add("p","Compose jusqu’à trois éléments natifs, avec des matières, des proportions et des ancrages distincts. Aucune modification du monde.");
+      button("Décors souterrains",openCaveDecorReview);
       function choice(parent,label,items){const l=add("label",label,parent),s=add("select","",l);s.setAttribute("aria-label",label);s.style.cssText="display:block;width:100%;min-height:44px;margin:4px 0 10px";for(const [id,n] of items){const o=add("option",n,s);o.value=id;}return s;}
       function range(parent,label,min,max,step,value){const l=add("label",label,parent),s=add("input","",l);s.type="range";s.min=min;s.max=max;s.step=step;s.value=value;s.setAttribute("aria-label",label);s.style.cssText="display:block;width:100%;margin:4px 0 8px";return s;}
       const biome=choice(root,"Biome cible",merArtPalettes.map(p=>[p[0],p[1]]));
