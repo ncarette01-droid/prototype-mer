@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),http=require('node:http'),{chromium,webkit}=require('playwright');
 const fixtures=process.env.MER_SAVE_FIXTURES?JSON.parse(fs.readFileSync(process.env.MER_SAVE_FIXTURES,'utf8')):null;
-const versions=['3.0.10','3.0.11','3.0.11-reassembled'],html=Object.fromEntries((fixtures?[versions[2]]:versions).map(v=>[v,fs.readFileSync('Prototype-'+v+'.html')])),key='prototype-lab08:mer-partie-241-beta-lab08',report=[],created={};
+const versions=['3.0.10','3.0.11',process.env.MER_SAVE_CANDIDATE||'3.0.11-reassembled'],html=Object.fromEntries((fixtures?[versions[2]]:versions).map(v=>[v,fs.readFileSync('Prototype-'+v+'.html')])),key='prototype-lab08:mer-partie-241-beta-lab08',report=[],created={};
 (async()=>{
 const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html[req.url.split('?')[0].slice(1)]||html[versions[2]]);});await new Promise(r=>server.listen(0,'127.0.0.1',r));fs.mkdirSync('audit',{recursive:true});
 try{for(const [browser,type] of [['chromium',chromium],['webkit',webkit]]){
