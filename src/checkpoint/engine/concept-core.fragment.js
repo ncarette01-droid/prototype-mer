@@ -100,5 +100,7 @@
     }
 
     // Native preview bridge: callers live in distinct engine scopes.
-    window.__merFoldedFrond=merFoldedFrond;
-    window.__merConceptBounds=merConceptCore.bounds;
+    if(typeof window!=="undefined"){
+      window.__merFoldedFrond=merFoldedFrond;
+      window.__merConceptBounds=merConceptCore.bounds;
+    }

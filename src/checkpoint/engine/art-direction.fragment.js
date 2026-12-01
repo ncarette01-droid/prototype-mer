@@ -77,7 +77,7 @@ function openArtDirection(){
         }
         const b=merConceptCore.bounds(c,1024,1024);if(!b||b.clipped)throw Error("Finition hors cadre");
         const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id==="banana"?"palm":id,intensity);
-        if(stats.changed)c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,0,0,1024,1024,(720-w*k)/2-x0*k,(600-h*k)/2-y0*k,1024*k,1024*k);
+        if(stats.changed)c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);if(intensity===0)vg.drawImage(cv,0,0);else vg.drawImage(tmp,0,0,1024,1024,(720-w*k)/2-x0*k,(600-h*k)/2-y0*k,1024*k,1024*k);
         finishStatus.textContent=(id==="banana"?"Grandes feuilles":merConceptCore.surfaceProfiles[id])+(id==="palm"||id==="banana"?" · formes et nervures redessinées":id==="rock"?" · volumes, fissures et mousse · silhouette native conservée":" · toiture, assemblages, ouvertures et ombres · modèle natif")+" · "+stats.changed+" pixels de finition dans l’échantillon";
         status.dataset.finishPixels=String(stats.changed);
       }else delete status.dataset.finishPixels;

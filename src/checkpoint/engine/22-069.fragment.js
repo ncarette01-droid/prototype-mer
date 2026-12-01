@@ -3001,7 +3001,50 @@
       c.quadraticCurveTo(0, 14, 34, 8);
       c.stroke();
     }
-    function isleYard(c) {
+    // Commercial architecture: isolated native preview details.
+    function merWorkshopFinish(c,lvl,amount){
+      const a=Math.max(0,Math.min(1,Number(amount)||0));if(!a)return;
+      c.save();try{
+        c.globalAlpha*=a;c.lineCap="round";
+        c.save();c.beginPath();c.roundRect(-72,7,144,18,3);c.clip();
+        const wood=c.createLinearGradient(0,7,0,25);wood.addColorStop(0,"rgba(255,221,158,.28)");wood.addColorStop(.4,"rgba(174,123,71,.10)");wood.addColorStop(1,"rgba(59,34,21,.29)");c.fillStyle=wood;c.fillRect(-72,7,144,18);
+        for(let x=-58;x<60;x+=18){c.strokeStyle="rgba(75,46,26,.36)";c.lineWidth=.8;c.beginPath();c.moveTo(x,10);c.bezierCurveTo(x+7,11,x+7,8,x+13,10);c.stroke();}
+        c.restore();
+        for(const x of [-60,-18,30,65]){c.fillStyle="#674733";c.beginPath();c.arc(x,22,1.8,0,Math.PI*2);c.fill();c.fillStyle="#e1bd87";c.beginPath();c.arc(x-.5,21.5,.65,0,Math.PI*2);c.fill();}
+        if(lvl>=2){
+          c.save();c.beginPath();c.moveTo(-116,-61);c.lineTo(-95,-96);c.lineTo(95,-96);c.lineTo(116,-61);c.closePath();c.clip();
+          const g=c.createLinearGradient(-110,-96,110,-60);g.addColorStop(0,"rgba(245,231,157,.24)");g.addColorStop(1,"rgba(39,54,24,.25)");c.fillStyle=g;c.fillRect(-120,-98,240,38);
+          for(const y of [-84,-70]){c.strokeStyle="rgba(31,50,25,.32)";c.lineWidth=2;c.beginPath();c.moveTo(-120,y);c.quadraticCurveTo(0,y+3,120,y);c.stroke();}c.restore();
+          for(const x of [-94,94])for(const y of [-48,-43]){c.strokeStyle="#d8bd8d";c.lineWidth=1.5;c.beginPath();c.moveTo(x-3,y);c.lineTo(x+3,y+1);c.stroke();}
+          c.strokeStyle="rgba(234,236,219,.64)";c.lineWidth=1.4;c.beginPath();c.arc(98,30,14,3.8,5.5);c.stroke();
+          c.strokeStyle="rgba(54,58,56,.48)";c.beginPath();c.arc(98,30,14,.2,2);c.stroke();
+        }
+        if(lvl>=3){
+          c.strokeStyle="#c6c1ac";c.lineWidth=1.2;for(const [x,y] of [[-132,5],[-120,1],[-110,9],[-132,24]]){c.beginPath();c.moveTo(x,y);c.lineTo(x+4,y-1);c.stroke();}
+          c.strokeStyle="rgba(247,163,75,.7)";c.lineWidth=1.3;c.beginPath();c.arc(-118,22,9.5,Math.PI,0);c.stroke();
+          c.strokeStyle="#c5c8c0";c.lineWidth=1.2;c.beginPath();c.moveTo(0,23);c.lineTo(35,23);c.stroke();
+          c.strokeStyle="#353d42";c.beginPath();c.moveTo(12,33);c.lineTo(22,33);c.stroke();
+        }
+      }finally{c.restore();}
+    }
+    function merYardFinish(c,amount){
+      const a=Math.max(0,Math.min(1,Number(amount)||0));if(!a)return;
+      c.save();try{
+        c.globalAlpha*=a;c.lineCap="round";
+        for(let i=0;i<6;i++){const x=-110+i*6,y=70-i*10,w=220-i*12;
+          c.strokeStyle="rgba(231,190,126,.64)";c.lineWidth=1.2;c.beginPath();c.moveTo(x+4,y+2);c.lineTo(x+w-4,y+2);c.stroke();
+          c.fillStyle="#65482f";for(const xx of [x+7,x+w-7]){c.beginPath();c.arc(xx,y+5,1.15,0,Math.PI*2);c.fill();}}
+        c.strokeStyle="#d5aa71";c.lineWidth=1.5;c.beginPath();c.moveTo(-66,11);c.quadraticCurveTo(0,48,66,11);c.stroke();
+        for(let i=-4;i<=4;i++){c.strokeStyle="rgba(220,177,116,.64)";c.lineWidth=1.3;c.beginPath();c.moveTo(i*14-1,4+Math.abs(i)*.5);c.quadraticCurveTo(i*15-1,-30,i*12-1,-44+Math.abs(i)*4);c.stroke();}
+        c.save();c.beginPath();c.moveTo(-131,-71);c.lineTo(-103,-103);c.lineTo(103,-103);c.lineTo(131,-71);c.closePath();c.clip();
+        const sail=c.createLinearGradient(-100,-104,100,-70);sail.addColorStop(0,"rgba(255,246,215,.27)");sail.addColorStop(1,"rgba(110,91,67,.23)");c.fillStyle=sail;c.fillRect(-134,-104,268,34);
+        c.strokeStyle="rgba(120,98,68,.4)";c.lineWidth=1.1;for(const x of [-68,-24,24,68]){c.beginPath();c.moveTo(x,-104);c.quadraticCurveTo(x+4,-87,x+9,-70);c.stroke();}c.restore();
+        for(const x of [-110,110]){c.strokeStyle="#c5a57a";c.lineWidth=1.6;for(const y of [-70,-66]){c.beginPath();c.moveTo(x-4,y);c.lineTo(x+4,y+1);c.stroke();}}
+        c.strokeStyle="#e1c49b";c.lineWidth=.9;c.beginPath();c.moveTo(150,-58);c.lineTo(150,-23);c.stroke();
+        c.fillStyle="#d1ac78";c.fillRect(145,-20,10,2);
+      }finally{c.restore();}
+    }
+    function isleYard(c,finish=0) {
       c.lineJoin = "round";
       setIconShadow(c, 0, 70, 150, 26);
       for (let i = 0; i < 6; i++)
@@ -3066,6 +3109,7 @@
       c.lineTo(150, -20);
       c.stroke();
       drawIconRect(c, 143, -22, 14, 12, "#845d3b", 2);
+      if(finish)merYardFinish(c,finish);
     }
     const ISLE_S = {
       house: 0.3,
@@ -3108,7 +3152,7 @@
         ctx.restore();
       }
     }
-    function isleEtab(c, lvl) {
+    function isleEtab(c, lvl,finish=0) {
       c.lineJoin = "round";
       c.lineCap = "round";
       setIconShadow(c, 0, 64, 112, 20);
@@ -3322,6 +3366,7 @@
         c.fillRect(0, 23, 34, 2);
       }
       merVillageBench(c,lvl);
+      if(finish)merWorkshopFinish(c,lvl,finish);
     }
     // camp du naufragé : abri de voile, pierres de foyer, bûches
     function isleCastCamp(c) {
@@ -3356,7 +3401,7 @@
       c.restore();
     }
     window.__merVillageBuildingSprite=(id,before,architectureFinish=0)=>{
-      const map={house0:[86,88,.3,c=>isleHouse(c,{sh:"#578d87",seed:9,net:1,roof:"#cbad66",architectureFinish:before?0:architectureFinish})],house1:[86,88,.3,c=>isleHouse(c,{sh:"#af7858",wall:"#d9b98e",gable:1,seed:5,roof:"#bc965a",architectureFinish:before?0:architectureFinish})],well:[36,62,.36,isleWell],bench1:[84,74,.3,c=>isleEtab(c,1)],bench2:[84,74,.3,c=>isleEtab(c,2)],bench3:[84,74,.3,c=>isleEtab(c,3)]};
+      const map={house0:[86,88,.3,c=>isleHouse(c,{sh:"#578d87",seed:9,net:1,roof:"#cbad66",architectureFinish:before?0:architectureFinish})],house1:[86,88,.3,c=>isleHouse(c,{sh:"#af7858",wall:"#d9b98e",gable:1,seed:5,roof:"#bc965a",architectureFinish:before?0:architectureFinish})],well:[36,62,.36,isleWell],bench1:[84,74,.3,c=>isleEtab(c,1,before?0:architectureFinish)],bench2:[84,74,.3,c=>isleEtab(c,2,before?0:architectureFinish)],bench3:[84,74,.3,c=>isleEtab(c,3,before?0:architectureFinish)],yard:[118,96,.34,c=>isleYard(c,before?0:architectureFinish)]};
       const [w,h,s,fn]=map[id],cv=document.createElement("canvas"),K=3;const frame=merSpriteFrame(w,h,MER_BUILDING_PAD);cv.width=frame.w*K;cv.height=frame.h*K;
       const c=cv.getContext("2d"),old=merVillageBefore,shadow=iShRec;c.setTransform(K*s,0,0,K*s,cv.width/2,cv.height/2);
       try{merVillageBefore=before;iShRec=null;fn(c);}finally{merVillageBefore=old;iShRec=shadow;}uiIconOutline(cv,2.2);return cv;
