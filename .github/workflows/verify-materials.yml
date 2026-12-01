@@ -1,0 +1,32 @@
+name: Validate materials 2.9.44
+on:
+  push:
+    branches:
+      - dev/2.9.44-materials
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build-core.cjs --self-test
+      - run: node tools/build-core.cjs 2.9.42 2.9.43
+      - run: node tools/build-2.9.44.cjs
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tools/qa-2.9.44.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prototype-2.9.44-materials
+          path: |
+            Prototype-2.9.44.html
+            audit/build-2.9.44.json
+            audit/qa-2.9.44.json
+            previews/2.9.44-materials-*.png
+          if-no-files-found: warn
