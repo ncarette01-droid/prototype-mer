@@ -1,0 +1,26 @@
+'use strict';
+const fs=require('node:fs'),{compile,decode,replaceExact}=require('./build-core.cjs');
+const base='3.0.5.1',version='3.0.6',html=fs.readFileSync('Prototype-'+base+'.html','utf8'),audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8')),source=decode(html).source;
+const patches=[],add=(id,before,after)=>patches.push({id,before,after});
+function section(a,b){const x=source.indexOf(a),y=source.indexOf(b,x+a.length);if(x<0||y<x)throw Error('Missing section '+a);return source.slice(x,y);}
+const anchor='  const canvas = document.getElementById("c");';
+add('shared-frame-contract',anchor,anchor+'\n'+fs.readFileSync('src/graphics/sprite-frame.js','utf8'));
+add('building-padded-cache','const c = spriteOf("isle_" + key, w, h, () => {','const frame=merSpriteFrame(w,h,MER_BUILDING_PAD);\n      const c = spriteOf("isle_padded_" + key, frame.w, frame.h, () => {');
+const draw=section('    function drawIsle(key, X, Y, w, h, fn, dy) {','    function winGlow(');
+add('building-world-anchor',draw,replaceExact(draw,'ctx.drawImage(c, X - w / 2, Y - h / 2 + (dy || 0), w, h);','merDrawFramedSprite(ctx,c,X,gy,w,h,MER_BUILDING_PAD);'));
+add('building-native-preview','cv.width=w*K;cv.height=h*K;\n      const c=cv.getContext("2d"),old=merVillageBefore,shadow=iShRec;c.setTransform(K*s,0,0,K*s,w*K/2,h*K/2);','const frame=merSpriteFrame(w,h,MER_BUILDING_PAD);cv.width=frame.w*K;cv.height=frame.h*K;\n      const c=cv.getContext("2d"),old=merVillageBefore,shadow=iShRec;c.setTransform(K*s,0,0,K*s,cv.width/2,cv.height/2);');
+const start=source.indexOf('    function openBestiaryStudio(){'),end=source.indexOf('    const merStudioAssets=',start);
+if(start<0||end<start)throw Error('Missing bestiary section');
+const old=source.slice(start,end);let next=old;
+const p=(a,b)=>{next=replaceExact(next,a,b);};
+p('cv.width=cv.height=840;','cv.width=cv.height=1024;');
+p('root.append(cv);\n      let animated=false','const viewport=document.createElement("div");viewport.style.cssText="overflow:auto;max-width:100%;";root.append(viewport);viewport.append(cv);\n      let animated=false');
+p('g.createLinearGradient(0,0,0,840)','g.createLinearGradient(0,0,0,cv.height)');
+p('g.fillRect(0,0,840,840);','g.fillRect(0,0,cv.width,cv.height);');
+p('g.translate(420,420);const scale=e.scale*Number(zoom.value);','g.translate(cv.width/2,cv.height/2);cv.style.width=(100*Number(zoom.value))+"%";cv.style.maxWidth="none";const scale=e.scale;');
+add('bestiary-safe-viewport',old,next);
+add('studio-version','Studio graphique · 3.0.5.1 · 12 outils','Studio graphique · 3.0.6 · 12 outils');
+add('diagnostic-version','version:"3.0.5.1",jeu:','version:"3.0.6",jeu:');
+const result=compile(html,{base,version,expectedHash:audit.sha256,patches});
+for(const [file,data] of [['Prototype-'+version+'.html',result.html],['src/generated/engine-'+version+'.js',result.source],['audit/build-'+version+'.json',JSON.stringify(result.report,null,2)+'\n']])fs.writeFileSync(file,data,{flag:'wx'});
+console.log(result.report);

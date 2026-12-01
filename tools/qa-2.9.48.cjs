@@ -41,7 +41,7 @@ const {chromium,webkit}=require('playwright');
    assert.ok(perf.samples>=10,'Insufficient measured gameplay frames');
    // The old profiler skipped foreground intervals >=250ms. Exercise the corrected
    // collector without altering the recorded live gameplay report.
-   if(['3.0.3','3.0.4','3.0.5','3.0.5.1'].includes(process.env.MER_EXPECTED_VERSION||'')){
+   if(['3.0.3','3.0.4','3.0.5','3.0.5.1','3.0.6'].includes(process.env.MER_EXPECTED_VERSION||'')){
      const slow=await page.evaluate(()=>{
        const p=window.__merPerf48;
        try{p.reset('test');p.record(1000,15,'jeu',false);p.record(1400,20,'jeu',false);p.record(1800,25,'jeu',false);return p.snapshot();}

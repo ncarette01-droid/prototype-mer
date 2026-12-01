@@ -34,10 +34,11 @@ function compile(html,{base,version,expectedHash,patches=[]}) {
     throw Error('Base engine hash mismatch or absent');
   new vm.Script(original.source,{filename:'engine-'+base+'.js'});
   let source=original.source;
-  const applied=[];
+  const applied=[];const patchIds=new Set();
   for(const p of patches){
-    source=replaceExact(source,p.before,p.after,p.count??1);
-    applied.push(p.id??p.before.slice(0,80));
+    const id=p.id??p.before.slice(0,80);if(patchIds.has(id))throw Error('Duplicate patch id: '+id);patchIds.add(id);
+    try{source=replaceExact(source,p.before,p.after,p.count??1);}catch(e){throw Error('Patch '+id+': '+e.message);}
+    applied.push(id);
   }
   new vm.Script(source,{filename:'engine-'+version+'.js'});
   const packed=source===original.source?original.packed:z.gzipSync(Buffer.from(source,'utf8')).toString('base64');
@@ -81,6 +82,7 @@ function selfTest(){
   assert.equal(decode(result.html).packed,packed);
   assert.ok(result.html.includes('<title>2.9.43</title>'));
   assert.ok(result.report.engineUnchanged);
+  assert.equal(compile(html,{...opts,version:'2.9.42.1'}).report.version,'2.9.42.1');
   const patched=compile(html,{...opts,patches:[{before:'42;',after:'43;'}]});
   assert.equal(decode(patched.html).source,'const version = 43;\n');
   assert.equal(patched.report.engineUnchanged,false);
