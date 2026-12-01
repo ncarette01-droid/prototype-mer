@@ -93,7 +93,7 @@
       function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(refresh);}
       const actions=add("div","");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
       button("Réinitialiser",reset,actions);
-      button("Exporter le concept",()=>{if(!last||frame)return;out.value=JSON.stringify({schema:"mer-decor-concept-1",bible:"1.0",base:"3.1.8",biomeId:biome.value,components:values(),previewAnchors:last,approval:"candidate",scope:"normalized preview; no collision or production world coordinates"},null,2);out.hidden=false;out.focus();out.select();},actions);
+      button("Exporter le concept",()=>{if(!last||frame)return;out.value=JSON.stringify({schema:"mer-decor-concept-1",bible:"1.0",base:"3.1.8",biomeId:biome.value,components:values(),previewAnchors:last,approval:"candidate",scope:"normalized preview; no collision or production world coordinates"},null,2);merArtBoardCapture("decor",JSON.parse(out.value),cvs[1]);out.hidden=false;out.focus();out.select();},actions);
       add("p","Les composants sont normalisés pour la création visuelle. Les ancrages sont propres à cet aperçu : ils ne définissent pas encore les collisions ni les dimensions réelles en jeu.");
       document.body.append(root);reset();
     }

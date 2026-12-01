@@ -23,7 +23,7 @@
       function paintPalette(){palette.replaceChildren();for(const hex of merArtPalettes.find(p=>p[0]===biome.value)[2]){const b=button(hex,()=>{color.value=hex;schedule();},palette);b.style.cssText="background:"+hex+";color:#fff;text-shadow:0 1px 3px #000;min-height:44px;min-width:55px;flex:1;font-size:10px";}}
       biome.onchange=()=>{paintPalette();schedule();};
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
-      const cvs=["Référence native","Concept modulaire"].map(n=>{const box=add("div","",grid);add("strong",n,box);const c=add("canvas","",box);c.width=640;c.height=420;c.style.cssText="display:block;width:100%;border-radius:8px;background:#d9cdb6";return c;});
+      const cvs=["Référence native figée","Concept modulaire"].map(n=>{const box=add("div","",grid);add("strong",n,box);const c=add("canvas","",box);c.width=640;c.height=420;c.style.cssText="display:block;width:100%;border-radius:8px;background:#d9cdb6";return c;});
       const iconBox=add("div","");iconBox.style.cssText="display:flex;gap:12px;align-items:center;margin:10px 0";
       const icon=add("canvas","",iconBox);icon.width=icon.height=64;icon.style.cssText="width:64px;height:64px;border:1px solid #879e95;border-radius:8px;background:#304854";
       add("span","Contrôle de lisibilité · icône 64 px",iconBox);
@@ -53,15 +53,16 @@
         const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.save();
         try{g.translate(cv.width*.36,cv.height*.5);const scale=cv.width/75;g.scale(scale,scale);draw(g);}finally{g.restore();}
       }
+      let referenceId=null;
       function render(){frame=0;if(!root.isConnected)return;delete status.dataset.ready;delete status.dataset.error;
-        try{const p=cfg();paint(cvs[0],g=>drawBlade(g,FIELD_GEAR[p.nativeId]));paint(cvs[1],g=>drawConcept(g,p));
+        try{const p=cfg();if(referenceId!==p.nativeId){cvs[0].width=640;cvs[0].height=420;paint(cvs[0],g=>drawBlade(g,FIELD_GEAR[p.nativeId]));referenceId=p.nativeId;}paint(cvs[1],g=>drawConcept(g,p));
           paint(icon,g=>{g.rotate(-.5);drawConcept(g,p);});
           status.textContent="Concept isolé · composants graphiques · aucune nouvelle arme dans la partie";status.dataset.ready="1";
         }catch(e){status.dataset.error=e.message;status.textContent="Aperçu indisponible : "+e.message;}}
       function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render);}
       ref.onchange=reset;for(const c of [profile,guard,grip,pommel,effect,color])c.oninput=schedule;
       button("Réinitialiser le concept",reset);
-      button("Exporter le concept",()=>{if(frame||status.dataset.ready!=="1")return;out.value=JSON.stringify({schema:"mer-weapon-concept-1",bible:"1.0",base:"3.1.8",type:"blade",...cfg(),approval:"candidate",scope:"fictional appearance only; no gameplay stats, rig attachment or combat registration"},null,2);out.hidden=false;out.focus();out.select();});
+      button("Exporter le concept",()=>{if(frame||status.dataset.ready!=="1")return;out.value=JSON.stringify({schema:"mer-weapon-concept-1",bible:"1.0",base:"3.1.8",type:"blade",...cfg(),approval:"candidate",scope:"fictional appearance only; no gameplay stats, rig attachment or combat registration"},null,2);merArtBoardCapture("weapon",JSON.parse(out.value),cvs[1]);out.hidden=false;out.focus();out.select();});
       add("p","Première famille : lames. Le rendu porté par le héros, les arcs et les armes à distance feront l’objet d’adaptateurs ultérieurs.");
       paintPalette();document.body.append(root);reset();
     }

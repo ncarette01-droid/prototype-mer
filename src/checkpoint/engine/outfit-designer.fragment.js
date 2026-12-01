@@ -60,7 +60,7 @@
         for(const [id,i] of [["head",4],["shirt",2],["pants",3],["shoes",3]]){slots[id].model.value=id==="head"?"bandana":"color";slots[id].col.value=p[i];}schedule();
       });
       button("Réinitialiser la tenue",reset);
-      button("Exporter le concept",()=>{if(status.dataset.ready!=="1")return;out.value=JSON.stringify({schema:"mer-outfit-concept-1",bible:"1.0",base:"3.1.8",...config(),approval:"candidate",scope:"native garment variants and colors; no gameplay stats, equipment registry changes or new mesh"},null,2);out.hidden=false;out.focus();out.select();});
+      button("Exporter le concept",()=>{if(status.dataset.ready!=="1")return;out.value=JSON.stringify({schema:"mer-outfit-concept-1",bible:"1.0",base:"3.1.8",...config(),approval:"candidate",scope:"native garment variants and colors; no gameplay stats, equipment registry changes or new mesh"},null,2);merArtBoardCapture("outfit",JSON.parse(out.value),cvs[1]);out.hidden=false;out.focus();out.select();});
       add("p","Les anneaux et amulettes réutilisent les accessoires natifs. Les formes inédites de vêtements et les nouvelles pièces articulées nécessiteront une extension du modèle.");
       const angle=()=>Number(view.value);
       function render(now=0){frame=0;if(!root.isConnected)return;if(running&&now-clock<100){frame=requestAnimationFrame(render);return;}clock=now;delete status.dataset.ready;delete status.dataset.error;
