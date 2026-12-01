@@ -1,0 +1,84 @@
+name: Verify native combat rules 3.1.6
+on:
+  push:
+    branches:
+      - dev/3.1-combat
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/check-materials.mjs && node tools/check-motion.mjs && node tools/build-core.cjs --self-test
+      - run: node tools/build-core.cjs 2.9.42 2.9.43
+      - run: node tools/build-2.9.44.cjs
+      - run: node tools/build-2.9.45.cjs
+      - run: node tools/build-2.9.46.cjs
+      - run: node tools/build-2.9.47.cjs
+      - run: mv Prototype-2.9.48.html /tmp/mer-archived.html && node tools/build-2.9.48.cjs
+      - run: node tools/build-2.9.49.cjs
+      - run: node tools/build-2.9.50.cjs
+      - run: node tools/build-3.0.0.cjs
+      - name: Reproduce archived A1
+        run: |
+          mv Prototype-3.0.1.html /tmp/mer-a1.html
+          node tools/build-3.0.1.cjs
+          node -e "const f=require('fs'),a=require('assert/strict'),d=require('./tools/build-core.cjs').decode;a.equal(d(f.readFileSync('/tmp/mer-a1.html','utf8')).source,d(f.readFileSync('Prototype-3.0.1.html','utf8')).source)"
+      - run: node tools/build-3.0.2.cjs
+      - run: node tools/build-3.0.3.cjs
+      - run: node tools/build-3.0.4.cjs
+      - run: node tools/build-3.0.5.cjs
+      - run: node tools/build-3.0.5.1.cjs
+      - run: node tools/build-3.0.6.cjs
+      - run: node tools/check-depth.cjs && node tools/build-3.0.7.cjs && node tools/build-3.0.8.cjs && node tools/check-render-components.cjs && node tools/build-3.0.9.cjs && node tools/check-adaptive-resolution.cjs && node tools/build-3.0.10.cjs && node tools/build-3.0.11.cjs
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
+      - run: node tools/build-3.1.1-save-codec.cjs && node tools/build-3.1.2-inventory.cjs && node tools/build-3.1.3-resources.cjs && node tools/build-3.1.4-craft.cjs && node tools/build-3.1.5-fishing.cjs && node tools/build-3.1.6-combat.cjs
+      - name: Archive compilation and differential checks
+        uses: actions/upload-artifact@v4
+        with:
+          name: combat-build-checks-3.1.6
+          path: |
+            audit/build-3.1.6.json
+            src/systems/combat-rules.js
+            audit/build-3.1.5.json
+            src/systems/fishing-selection.js
+            audit/build-3.1.4.json
+            src/systems/craft-costs.js
+          if-no-files-found: error
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 8
+      - run: MER_SAVE_CANDIDATE=3.1.6 node tools/qa-checkpoint-saves.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.6.html node tools/qa-checkpoint-visual.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.6.html node tools/qa-2.9.49-gameplay.cjs
+      - run: MER_TEST_HTML=Prototype-3.1.6.html MER_EXPECTED_VERSION=3.1.6 node tools/qa-2.9.49-workshops.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-combat-3.1.6
+          path: |
+            Prototype-3.1.6.html
+            src/systems/combat-rules.js
+            audit/build-3.1.6.json
+            Prototype-3.1.5.html
+            src/systems/fishing-selection.js
+            audit/build-3.1.5.json
+            Prototype-3.1.4.html
+            src/systems/craft-costs.js
+            audit/build-3.1.4.json
+            Prototype-3.1.3.html
+            src/systems/resources.js
+            audit/build-3.1.3.json
+            Prototype-3.1.2.html
+            src/systems/inventory-grid.js
+            audit/build-3.1.2.json
+            Prototype-3.1.1.html
+            src/systems/save-codec.js
+            audit/build-3.1.1.json
+            audit/qa-checkpoint*.json
+            audit/qa-2.9.49*.json
