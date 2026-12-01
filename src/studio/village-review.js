@@ -11,15 +11,18 @@
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px";
       const cvs=["Avant · 3.0.2","Après · 3.0.3"].map(name=>{const box=add("div","",grid);add("h3",name,box);const cv=add("canvas","",box);cv.width=720;cv.height=600;cv.style.cssText="width:100%;display:block;border-radius:8px;background:#d8d0b4";return cv;});
       const status=add("p","");
-      function render(){delete status.dataset.ready;try{
+      status.setAttribute("role","status");
+      function render(){delete status.dataset.ready;delete status.dataset.error;try{
         for(let i=0;i<2;i++){
           const cv=cvs[i],g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#d8d0b4";g.fillRect(0,0,cv.width,cv.height);
-          const sprite=select.value==="shop"?window.__merVillageShopSprite(i===0):window.__merVillageBuildingSprite(select.value,i===0);
+          const adapter=select.value==="shop"?window.__merVillageShopSprite:window.__merVillageBuildingSprite;
+          if(typeof adapter!=="function")throw Error("Adaptateur de rendu natif indisponible : "+select.value);
+          const sprite=select.value==="shop"?adapter(i===0):adapter(select.value,i===0);
           const k=Math.min(620/sprite.width,500/sprite.height)*Number(zoom.value);
           g.drawImage(sprite,(cv.width-sprite.width*k)/2,(cv.height-sprite.height*k)/2,sprite.width*k,sprite.height*k);
         }
         status.textContent="Aperçu natif · "+labels.find(x=>x[0]===select.value)[1]+" · "+zoom.value+"×";status.dataset.ready="1";
-      }catch(e){status.textContent="Erreur : "+e.message;console.error(e);}}
+      }catch(e){status.dataset.error=e.message;status.textContent="Erreur : "+e.message;console.error(e);}}
       const close=add("button","Fermer",row);close.style.minHeight="44px";close.onclick=()=>root.remove();
       select.onchange=zoom.oninput=render;document.body.append(root);render();
     }

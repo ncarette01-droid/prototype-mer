@@ -24,8 +24,8 @@ add('native-building-preview','    function isleSprite(key, w, h, fn, s) {',`   
     function isleSprite(key, w, h, fn, s) {`);
 add('native-shop-preview','    function drawStall(st, X, Y) {',`    window.__merVillageShopSprite=(before)=>{
       const cv=document.createElement("canvas"),K=3;cv.width=150*K;cv.height=120*K;
-      const old=ctx,flag=merVillageBefore,build=BUILD_IS;ctx=cv.getContext("2d");ctx.setTransform(K,0,0,K,75*K,60*K);
-      try{merVillageBefore=before;BUILD_IS=null;paintShoreWreckRelief(0,0);}finally{ctx=old;merVillageBefore=flag;BUILD_IS=build;}uiIconOutline(cv,4.2);return cv;
+      const old=ctx,flag=merVillageBefore;ctx=cv.getContext("2d");ctx.setTransform(K,0,0,K,75*K,60*K);
+      try{merVillageBefore=before;paintShoreWreckRelief(0,0);}finally{ctx=old;merVillageBefore=flag;}uiIconOutline(cv,4.2);return cv;
     };
     function drawStall(st, X, Y) {`);
 const entry='["Décors","Inspecteur graphique","Dimensions et transformations","graphicInspector",()=>openGraphicInspector()],';

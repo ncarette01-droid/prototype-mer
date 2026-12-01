@@ -19,14 +19,19 @@ const html=fs.readFileSync('Prototype-3.0.3.html');
    await page.getByRole('button',{name:/^Village/}).click();
    const lab=page.locator('#villageReview'),select=lab.getByRole('combobox',{name:'Bâtiment'});
    const results=[];
+   async function ready(id){
+    const status=lab.getByRole('status');await page.waitForFunction(()=>{const s=document.querySelector('#villageReview [role="status"]');return s&&(s.dataset.ready==='1'||s.dataset.error);});
+    const err=await status.getAttribute('data-error');assert.equal(err,null,'Native preview '+id+': '+err);
+    assert.equal(await status.getAttribute('data-ready'),'1');
+   }
    for(const id of ['house0','house1','well','bench1','bench2','bench3','shop']){
-    await select.selectOption(id);await lab.locator('[data-ready="1"]').waitFor();
+    await select.selectOption(id);await ready(id);
     const diff=await page.evaluate(()=>{const a=[...document.querySelectorAll('#villageReview canvas')];const x=a[0].getContext('2d').getImageData(0,0,a[0].width,a[0].height).data,y=a[1].getContext('2d').getImageData(0,0,a[1].width,a[1].height).data;let changed=0;for(let i=0;i<x.length;i+=4)if(Math.abs(x[i]-y[i])+Math.abs(x[i+1]-y[i+1])+Math.abs(x[i+2]-y[i+2])>12)changed++;return changed;});
     assert.ok(diff>100,'No visible change: '+id);results.push({id,diff});
     await page.screenshot({path:'previews/3.0.3-'+id+'-'+name+'.png',fullPage:true});
    }
    await lab.getByRole('slider',{name:'Zoom bâtiment'}).evaluate(el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
-   await lab.locator('[data-ready="1"]').waitFor();
+   await ready('zoom');
    await lab.getByRole('button',{name:'Fermer',exact:true}).click();
    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);assert.deepEqual(errors,[]);
    report.push({browser:name,buildings:results,saveUnchanged:true,errors});

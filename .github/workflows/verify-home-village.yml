@@ -35,6 +35,8 @@ jobs:
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium webkit
       - run: node tools/qa-3.0.3-village.cjs
+      - run: node tools/qa-3.0.2-port.cjs
+        if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.3.html node tools/qa-2.9.49-gameplay.cjs
         if: success() || failure()
       - run: MER_TEST_HTML=Prototype-3.0.3.html MER_EXPECTED_VERSION=3.0.3 node tools/qa-2.9.49-workshops.cjs
@@ -47,6 +49,8 @@ jobs:
             Prototype-3.0.3.html
             audit/build-3.0.3.json
             audit/qa-3.0.3*.json
+            audit/qa-3.0.2*.json
+            previews/3.0.2-*.png
             audit/qa-2.9.49*.json
             audit/regression-qa-*.json
             previews/3.0.3-*.png

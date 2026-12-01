@@ -32,7 +32,12 @@ const html=fs.readFileSync('Prototype-3.0.2.html');
      for(const [i,cv] of (await lab.locator('canvas').all()).entries()){const uri=await cv.evaluate(c=>c.toDataURL());fs.writeFileSync('previews/3.0.2-port-'+stage+'-'+(i?'after':'before')+'-'+name+'.png',Buffer.from(uri.split(',')[1],'base64'));}
    }
    const unchanged=[];
-   for(const i of other.filter(i=>i>=0)){await renderAfter(()=>select.selectOption(String(i)));const m=await measure();assert.equal(m.geometryUnchanged,true);assert.ok(m.changed<=16&&m.significant===0,'Non-home render changed: '+JSON.stringify(m));unchanged.push({i,changed:m.changed,maxDelta:m.maxDelta});}
+   for(const i of other.filter(i=>i>=0)){await renderAfter(()=>select.selectOption(String(i)));const m=await measure();assert.equal(m.geometryUnchanged,true);if(m.changed>16||m.significant!==0){
+       const pixels=await page.evaluate(()=>{const [a,b]=document.querySelectorAll('#islandComparison canvas');const x=a.getContext('2d').getImageData(0,0,a.width,a.height).data,y=b.getContext('2d').getImageData(0,0,b.width,b.height).data;const out=[];for(let j=0;j<x.length;j+=4){if(x[j]!==y[j]||x[j+1]!==y[j+1]||x[j+2]!==y[j+2]||x[j+3]!==y[j+3]){out.push({x:(j/4)%a.width,y:Math.floor(j/4/a.width),before:Array.from(x.slice(j,j+4)),after:Array.from(y.slice(j,j+4))});if(out.length>=64)break;}}return out;});
+       fs.writeFileSync('audit/qa-3.0.2-port-diff-'+name+'.json',JSON.stringify({browser:name,island:i,measure:m,pixels},null,2));
+       for(const [j,cv] of (await lab.locator('canvas').all()).entries()){const uri=await cv.evaluate(c=>c.toDataURL());fs.writeFileSync('previews/3.0.2-other-'+i+'-'+(j?'after':'before')+'-'+name+'.png',Buffer.from(uri.split(',')[1],'base64'));}
+     }
+     assert.ok(m.changed<=16&&m.significant===0,'Non-home render changed: '+JSON.stringify(m));unchanged.push({i,changed:m.changed,maxDelta:m.maxDelta});}
    await lab.getByRole('button',{name:'Fermer',exact:true}).click();
    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);assert.deepEqual(errors,[]);
    report.push({browser:name,states,unchanged,saveUnchanged:true,errors});
