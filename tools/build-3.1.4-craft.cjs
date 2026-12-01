@@ -13,9 +13,9 @@ let moduleSource='function merCreateCraftCosts(context){\n'+native+'\nreturn {'+
 const parse=s=>acorn.parse(s,{ecmaVersion:'latest',ranges:true});
 const refs=s=>scope.analyze(parse(s),{ecmaVersion:2022,sourceType:'script'}).globalScope.through;
 const dependencies=rs=>[...new Set(rs.map(r=>r.identifier.name))].sort();
-assert.deepEqual(dependencies(refs(moduleSource)),['Object',...deps].sort(),'Native crafting dependencies changed');
+assert.deepEqual(dependencies(refs(moduleSource)),['Boolean','Object',...deps].sort(),'Native crafting dependencies changed');
 for(const r of refs(moduleSource).filter(r=>deps.includes(r.identifier.name)).sort((a,b)=>b.identifier.start-a.identifier.start)){const n=r.identifier;moduleSource=moduleSource.slice(0,n.start)+'context.'+n.name+moduleSource.slice(n.end);}
-assert.deepEqual(dependencies(refs(moduleSource)),['Object'],'Unexpected module dependency');
+assert.deepEqual(dependencies(refs(moduleSource)),['Boolean','Object'],'Unexpected module dependency');
 const copy=x=>JSON.parse(JSON.stringify(x));
 function fixture(items,gold,fish,free){const c={items:copy(items),partie:{gold},fish,free,removed:[],RESOURCES:{'r:bois':{name:'Bois'},'r:pierre':{name:'Pierre'},'r:planche':{name:'Planche'}}};c.freePurchases=()=>c.free;c.resCount=id=>c.items[id]||0;c.potHave=id=>id==='fish'?c.fish:c.resCount(id);c.removeRes=(id,n)=>{c.removed.push([id,n]);c.items[id]=Math.max(0,c.resCount(id)-n);};return c;}
 const oldFactory=vm.runInNewContext('(function(context){const {'+deps.join(',')+'}=context;'+native+'return {'+names.join(',')+'};})'),nextFactory=vm.runInNewContext(moduleSource+'\nmerCreateCraftCosts');
