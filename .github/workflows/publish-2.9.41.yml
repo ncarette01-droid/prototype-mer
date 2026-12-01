@@ -1,0 +1,41 @@
+name: Build and verify 2.9.41
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish-2.9.41.yml'
+      - 'tools/build-2.9.41.cjs'
+      - 'tools/qa-2.9.41.cjs'
+      - 'src/studio/asset-library.js'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with error log
+        id: build
+        run: |
+          mkdir -p audit previews
+          set -o pipefail
+          node tools/build-2.9.41.cjs 2>&1 | tee audit/build-2.9.41.log
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps webkit
+      - name: Browser QA
+        run: |
+          python3 -m http.server 8765 >/tmp/mer-http.log 2>&1 &
+          set -o pipefail
+          node tools/qa-2.9.41.cjs 2>&1 | tee audit/qa-2.9.41.log
+      - name: Archive results even on failure
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audit previews
+          if test -f Prototype-2.9.41.html; then git add Prototype-2.9.41.html src/generated/engine-2.9.41.js; fi
+          git diff --cached --quiet || git commit -m "Archive build and browser QA 2.9.41"
+          git pull --rebase
+          git push
