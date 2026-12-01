@@ -18,8 +18,8 @@ const {chromium,webkit}=require('playwright');
    const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
    await page.getByRole('button',{name:/^Animations/}).click();
    const lab=page.locator('#motionLab'),ready=lab.locator('[data-ready="1"]');
-   await ready.waitFor({timeout:20000});
-   assert.ok(Number(await ready.getAttribute('data-segments'))>0,'No traced native segments');
+   try{await ready.waitFor({timeout:20000});}catch(e){throw Error("Motion initialization: "+await lab.innerText()+" | "+errors.join("; "));}
+   assert.ok(Number(await ready.getAttribute('data-segments'))>=8,'No traced native segments');
    const frame=lab.getByRole('slider',{name:'Image du cycle'}),canvas=lab.locator('canvas').first();
    const first=await canvas.evaluate(c=>c.toDataURL());
    await frame.evaluate(el=>{el.value='15';el.dispatchEvent(new Event('input',{bubbles:true}));});
