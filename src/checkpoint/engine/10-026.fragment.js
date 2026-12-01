@@ -327,7 +327,7 @@
         c.fill();
       }
     }
-    function bigLeaf(c, x, y, s, R) {
+    function bigLeaf(c, x, y, s, R, previewFinish=0) {
       if (BUILD_IS?.home) BUILD_IS.props.push([x, y, 10 * s]);
       c.fillStyle = "rgba(0,30,14,.22)";
       c.beginPath();
@@ -339,6 +339,7 @@
         c.save();
         c.translate(x, y);
         c.rotate(a);
+        if(previewFinish||BUILD_IS?.previewHomeArt){merFoldedFrond(c,L,1.7*s,4.7*s,0,"#559e5d","#285b3c","#aad08a",1);c.restore();continue;}
         c.fillStyle = merHomeFloraEnabled()?merHomeLeafGradient(c,L,s,i):i % 2 ? "#2e6b3e" : "#3c8449";
         c.strokeStyle = "rgba(8,44,22,.85)";
         c.lineWidth = 0.9;

@@ -1381,8 +1381,38 @@
         for(let k=1;k<7;k++){const u=k/7,px=2*u*(1-u)*bx*.08+u*u*bx,py=-H*u;g.beginPath();g.moveTo(px-1.6,py+1);g.quadraticCurveTo(px-.9,py+2.6,px+1.9,py+.5);g.stroke();}
       });
     }
-    function merA4bCanopy(v,j,autumn,ancient){
-      return merA4bSprite("homeTreeCanopyA4b|"+v+"|"+j+"|"+Number(autumn)+"|"+Number(ancient),112,104,g=>{
+    // Folded, tapered frond geometry; identical anchor and outer extent budget.
+    // Preview only, independent of the live tree cache keys.
+    function merFoldedFrond(g,L,bend,wide,species,mid,dark,light,strength){
+      const curve=u=>bend*u*u-(3.5*strength)*Math.sin(Math.PI*u);
+      const width=u=>wide*Math.pow(Math.sin(Math.PI*u),.8);
+      const edge=(u,side)=>[L*u,curve(u)+side*width(u)];
+      function ribbon(side){
+        g.beginPath();g.moveTo(0,0);
+        for(let i=1;i<=16;i++)g.lineTo(...edge(i/16,side));
+        for(let i=16;i>=0;i--)g.lineTo(L*i/16,curve(i/16));g.closePath();
+        g.fillStyle=merConceptCore.gradient(g,0,-wide,L*.5,wide,side<0?light:mid,1.08,.48,.68);g.fill();
+      }
+      if(species===0){
+        ribbon(-1);ribbon(1);
+        for(let i=1;i<8;i++){const u=i/9,x=L*u,y=curve(u),tip=Math.min(.98,u+.11);for(const side of [-1,1]){
+          const [tx,ty]=edge(tip,side);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+(tx-x)*.6,y+(ty-y)*.35,tx,ty);g.strokeStyle=side<0?"rgba(232,239,178,.32)":"rgba(32,77,43,.38)";g.lineWidth=.35;g.stroke();
+        }}
+      }else{
+        for(let k=1;k<=10;k++){const u=k/11,x=L*u,y=curve(u),tip=Math.min(1,u+.17),tx=L*tip,w=width(u);
+          for(const side of [-1,1]){
+            const ty=curve(tip)+side*w*(side<0?.85:.78);
+            g.fillStyle=merConceptCore.gradient(g,x,y,tx,ty,side<0?light:mid,.78,.45,1.06);
+            g.beginPath();g.moveTo(x-.6,y);g.quadraticCurveTo(x+2.6,y+side*w*.7,tx,ty);g.quadraticCurveTo(x+2,y+side*1.1,x-.6,y);g.fill();
+          }
+        }
+        g.fillStyle=mid;g.beginPath();g.moveTo(L*.81,curve(.81));g.quadraticCurveTo(L*.93,curve(.91)-1.4,L,bend);g.quadraticCurveTo(L*.94,curve(.94)+1.2,L*.81,curve(.81));g.fill();
+      }
+      g.strokeStyle=dark;g.lineWidth=.95;g.lineCap="round";g.beginPath();g.moveTo(0,0);for(let i=1;i<=20;i++)g.lineTo(L*i/20,curve(i/20));g.stroke();
+      g.strokeStyle=light;g.lineWidth=.43;g.stroke();
+    }
+    function merA4bCanopy(v,j,autumn,ancient,previewFinish=0){
+      return merA4bSprite("homeTreeCanopyA4b|"+v+"|"+j+"|"+Number(autumn)+"|"+Number(ancient)+(previewFinish?"|folded":"") ,112,104,g=>{
         const species=Math.floor(stRnd(v,j,301)*3),count=species===0?6:species===1?8:9;
         // The three depth bands are painted back to front, not layered over an older crown.
         const palette=autumn?[["#ad864d","#785a3b","#d3ae72"],["#c69c61","#876340","#ead19a"],["#d2ad71","#a17a4b","#efd8a4"]]:ancient?[["#467647","#254d34","#719757"],["#53894d","#315b37","#94b566"],["#77a65d","#437342","#b7cf87"]]:[["#51814a","#2b5b39","#82a960"],["#64994f","#397b46","#adcb77"],["#8fb86b","#518c4d","#c8dc94"]];
@@ -1395,6 +1425,7 @@
             const [mid,dark,light]=palette[depth];
             g.save();g.rotate(a+(stRnd(v,j,i+depth*17+81)-.5)*.19);
             const grad=g.createLinearGradient(0,-wide,0,wide+6);grad.addColorStop(0,light);grad.addColorStop(.52,mid);grad.addColorStop(1,dark);g.fillStyle=grad;
+            if(previewFinish){merFoldedFrond(g,L,bend,wide,species,mid,dark,light,1);g.restore();continue;}
             if(species===0){
               g.beginPath();g.moveTo(0,0);g.bezierCurveTo(L*.22,-wide,L*.68,-wide,L,bend);g.bezierCurveTo(L*.75,bend*.56+wide,L*.3,wide,0,0);g.fill();
             }else{
@@ -1423,12 +1454,12 @@
       if(home)g.drawImage(merA4bCanopy(v,j,autumn,ancient),-56,-52,112,104);
       else g.drawImage(merA4TreeCanopy(v,j,autumn,ancient,false),-42,-34,84,68);
     }
-    window.__merHomeTreePreviewA4b=(v,j,ancient,enhanced,home=true)=>{
+    window.__merHomeTreePreviewA4b=(v,j,ancient,enhanced,home=true,previewFinish=0)=>{
       if(!enhanced||!home)return window.__merHomeTreePreview(v,j,ancient,true,home);
       const cv=document.createElement("canvas");cv.width=480;cv.height=440;const g=cv.getContext("2d");
       // Same scale and anchor as 3.0.5; only the internal sprite surface changes.
       g.translate(240,360);g.scale(3.5,3.5);merA4bDrawTrunk(g,v,j,ancient,true);
-      g.translate(stBend(v,j),-(j?50:40));merA4bDrawCanopy(g,v,j,false,ancient,true);return cv;
+      g.translate(stBend(v,j),-(j?50:40));if(previewFinish)g.drawImage(merA4bCanopy(v,j,false,ancient,1),-56,-52,112,104);else merA4bDrawCanopy(g,v,j,false,ancient,true);return cv;
     };
     if(new URLSearchParams(location.search).get("test")==="1")window.__merA4bTreeBounds=()=>{
       function inspect(cv){const {width:w,height:h}=cv,a=cv.getContext("2d").getImageData(0,0,w,h).data;let minX=w,minY=h,maxX=-1,maxY=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(a[(y*w+x)*4+3]>0){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}}return {w,h,minX,minY,maxX,maxY,margin:Math.min(minX,minY,w-1-maxX,h-1-maxY),nonempty:maxX>=0};}
@@ -1437,6 +1468,7 @@
         out.push({v,j,ancient,autumn,trunk:inspect(merA4bTrunk(v,j,ancient)),canopy:inspect(merA4bCanopy(v,j,autumn,ancient))});
       }return out;
     };
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merFoldedTreeBounds=()=>{const out=[];for(let v=0;v<4;v++)for(let j=0;j<2;j++)for(const ancient of [false,true])for(const autumn of [false,true]){const cv=merA4bCanopy(v,j,autumn,ancient,1),b=merConceptCore.bounds(cv.getContext("2d"),cv.width,cv.height);out.push({v,j,ancient,autumn,b});}return out;};
     function drawSideTree(tr, X, Y, fade = 1) {
       if (tr.uprooted) return;
       const j = tr.j ? 1 : 0,

@@ -1,7 +1,7 @@
 
 // Prototype Mer — Bible v1.0, native reference candidates. No gameplay or save writes.
 const merArtPalettes=Object.freeze([["0","Mers tropicales",["#459BA8","#E7CA8F","#688F49","#9D7549","#D77D63"]],["1","Mangrove",["#426D69","#826B4B","#667F46","#A7AD5C","#D9C46F"]],["2","Mers glacées",["#477D9A","#A8D8E0","#E4EBE4","#456C65","#B17F58"]],["3","Mers volcaniques",["#424348","#777168","#A38C76","#E27F40","#F4BF61"]],["4","Récif corallien",["#53B5B5","#E6DFC3","#DB8791","#E2A16F","#856C9C"]],["5","Archipel des tempêtes",["#3B657D","#53646B","#9D8464","#73926E","#E4D47C"]],["6","Mer des brumes",["#A5B9B0","#526E75","#776C60","#8A928B","#E1B66A"]],["7","Abysses",["#304854","#596674","#728C82","#7BD3C5","#A99BC4"]]].map(x=>Object.freeze([x[0],x[1],Object.freeze(x[2])])));
-const merArtReferences=Object.freeze([["hero","Héros · tenue de départ","Silhouette adulte, proportions, contours et matières. Comparer les personnages et équipements.","Personnage"],["palm","Palmier de l’île principale","Tronc organique, volumes des feuilles et douceur des ombres. Référence de végétation.","Arbres"],["rock","Roche","Volumes érodés, ombrage coloré, détail modéré. Référence des minéraux et terrains.","Bibliothèque graphique"],["house","Maison de pêcheur","Bois, assemblages, toit et ancrage. Référence de l’architecture.","Village"],["crab","Crabe de roche","Carapace, pinces, anatomie identifiable. Référence de créature terrestre.","Bestiaire"],["blade","Lame de matelot","Fer, manche, garde et silhouette. Référence de la forge et des armes.","Personnage"]].map(x=>Object.freeze(x)));
+const merArtReferences=Object.freeze([["hero","Héros · tenue de départ","Silhouette adulte, proportions, contours et matières. Comparer les personnages et équipements.","Personnage"],["palm","Palmier de l’île principale","Tronc organique, volumes des feuilles et douceur des ombres. Référence de végétation.","Arbres"],["banana","Plante tropicale à grandes feuilles","Feuilles larges et nervures. Référence du sous-bois tropical.","Végétation"],["rock","Roche","Volumes érodés, ombrage coloré, détail modéré. Référence des minéraux et terrains.","Bibliothèque graphique"],["house","Maison de pêcheur","Bois, assemblages, toit et ancrage. Référence de l’architecture.","Village"],["crab","Crabe de roche","Carapace, pinces, anatomie identifiable. Référence de créature terrestre.","Bestiaire"],["blade","Lame de matelot","Fer, manche, garde et silhouette. Référence de la forge et des armes.","Personnage"]].map(x=>Object.freeze(x)));
 function openArtDirection(){
   if(document.getElementById("artDirection"))return;
   const root=document.createElement("section");root.id="artDirection";root.setAttribute("aria-label","Direction artistique");root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#142b36;color:#fff4df;overflow:auto;box-sizing:border-box;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));font:15px system-ui;touch-action:pan-y";
@@ -9,7 +9,7 @@ function openArtDirection(){
   const btn=(name,fn,parent=root)=>{const b=add("button",name,parent);b.type="button";b.style.cssText="min-height:44px;padding:8px 14px";b.onclick=fn;return b;};
   const head=add("div","");head.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:12px";
   add("h2","Direction artistique",head);btn("Fermer",()=>root.remove(),head);
-  add("p","Bible v1.0 · Six références natives à valider. Les univers changent, la grammaire reste commune.");
+  add("p","Bible v1.0 · Sept références natives à valider. Les univers changent, la grammaire reste commune.");
   add("h3","Palette du biome");
   const biome=add("select","");biome.setAttribute("aria-label","Palette du biome");biome.style.cssText="min-height:44px;max-width:100%";
   for(const [id,name] of merArtPalettes){const o=add("option",name,biome);o.value=id;}
@@ -27,7 +27,7 @@ function openArtDirection(){
   let finishActive=false,variant=null;
   const desc=add("p",""),status=add("p","");status.setAttribute("role","status");
   const finishStatus=add("p","");finishStatus.hidden=true;
-  function showFinish(id){const eligible=Object.hasOwn(merConceptCore.surfaceProfiles,id);finishBar.hidden=!eligible;finishBar.style.display=eligible?"flex":"none";if(!eligible||!finishActive){if(variant){variant.parentElement.remove();variant.width=variant.height=1;variant=null;}finishStatus.hidden=true;return false;}if(!variant){const wrap=document.createElement("div");const h=add("strong","Après · finition expérimentale",wrap);h.style.display="block";variant=add("canvas","",wrap);variant.width=720;variant.height=600;variant.style.cssText=cv.style.cssText;cv.after(wrap);}finishStatus.hidden=false;return true;}
+  function showFinish(id){const eligible=id==="banana"||Object.hasOwn(merConceptCore.surfaceProfiles,id);finishBar.hidden=!eligible;finishBar.style.display=eligible?"flex":"none";if(!eligible||!finishActive){if(variant){variant.parentElement.remove();variant.width=variant.height=1;variant=null;}finishStatus.hidden=true;return false;}if(!variant){const wrap=document.createElement("div");const h=add("strong","Après · finition expérimentale",wrap);h.style.display="block";variant=add("canvas","",wrap);variant.width=720;variant.height=600;variant.style.cssText=cv.style.cssText;cv.after(wrap);}finishStatus.hidden=false;return true;}
   level.oninput=()=>{if(finishActive)paint();};
   const decisions=Object.fromEntries(merArtReferences.map(r=>[r[0],{status:"à examiner",note:""}]));
   const review=add("select","");review.setAttribute("aria-label","Avis sur la référence");review.style.cssText="min-height:44px;width:100%";
@@ -47,7 +47,7 @@ function openArtDirection(){
         if(!sprite||!sprite.width||!sprite.height)throw Error("Modèle natif indisponible");
         const k=Math.min(800/sprite.width,800/sprite.height);
         c.drawImage(sprite,(1024-sprite.width*k)/2,(1024-sprite.height*k)/2,sprite.width*k,sprite.height*k);
-      }else if(id==="rock"){c.translate(512,512);c.scale(9,9);merStudioDraw("rock",c,rand);}
+      }else if(id==="rock"){c.translate(512,512);c.scale(9,9);merStudioDraw("rock",c,rand);}else if(id==="banana"){c.translate(512,512);c.scale(14,14);merStudioDraw("leaf",c,rand);}
       else if(id==="crab"){const e=window.__merMineStudio().find(e=>e.id==="mine:crab");if(!e)throw Error("Crabe natif indisponible");c.translate(512,512);c.scale(e.scale,e.scale);e.draw(c,0,.25);}
       else if(id==="blade"){c.translate(350,512);c.scale(14,14);drawBlade(c,FIELD_GEAR.deckBlade);}
       else if(id==="hero"){
@@ -65,9 +65,15 @@ function openArtDirection(){
         if(id==="rock"&&intensity>0){
           c.clearRect(0,0,1024,1024);c.save();try{c.translate(512,512);c.scale(9,9);seed=127;boulder(c,0,0,1,rand,undefined,intensity);}finally{c.restore();}
         }
-        const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id,intensity);
-        if(stats.changed)c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,x0,y0,w,h,(720-w*k)/2,(600-h*k)/2,w*k,h*k);
-        finishStatus.textContent=merConceptCore.surfaceProfiles[id]+(id==="rock"?" · volumes, fissures et mousse · silhouette native conservée":" · couleurs natives conservées · alpha inchangé")+" · "+stats.changed+" pixels de finition dans l’échantillon";
+        if(intensity>0&&(id==="palm"||id==="banana")){
+          c.clearRect(0,0,1024,1024);
+          if(id==="palm"){const sprite=window.__merHomeTreePreviewA4b(0,0,false,true,true,1),k=Math.min(800/sprite.width,800/sprite.height);c.drawImage(sprite,(1024-sprite.width*k)/2,(1024-sprite.height*k)/2,sprite.width*k,sprite.height*k);}
+          else{c.save();try{c.translate(512,512);c.scale(14,14);seed=127;bigLeaf(c,0,0,1,rand,1);}finally{c.restore();}}
+        }
+        const b=merConceptCore.bounds(c,1024,1024);if(!b||b.clipped)throw Error("Finition végétale hors cadre");
+        const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id==="banana"?"palm":id,intensity);
+        if(stats.changed)c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,0,0,1024,1024,(720-w*k)/2-x0*k,(600-h*k)/2-y0*k,1024*k,1024*k);
+        finishStatus.textContent=(id==="banana"?"Grandes feuilles":merConceptCore.surfaceProfiles[id])+(id==="palm"||id==="banana"?" · formes et nervures redessinées":id==="rock"?" · volumes, fissures et mousse · silhouette native conservée":" · couleurs natives conservées · alpha inchangé")+" · "+stats.changed+" pixels de finition dans l’échantillon";
         status.dataset.finishPixels=String(stats.changed);
       }else delete status.dataset.finishPixels;
       status.textContent="Rendu natif · candidat à valider";status.dataset.ready="1";status.dataset.reference=id;
@@ -77,7 +83,7 @@ function openArtDirection(){
   const tools=add("div","");tools.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
   btn("Actualiser l’aperçu",paint,tools);
   const out=add("textarea","");out.hidden=true;out.readOnly=true;out.setAttribute("aria-label","Fiche artistique à copier");out.style.cssText="width:100%;min-height:150px;box-sizing:border-box;font:14px monospace;margin:10px 0";
-  btn("Exporter mes avis",()=>{saveReview();out.value=JSON.stringify({bible:"1.0",base:"3.1.8",references:merArtReferences.map(r=>({id:r[0],name:r[1],...decisions[r[0]]})),palette:merArtPalettes.find(p=>p[0]===biome.value),finishProposal:finishActive&&Object.hasOwn(merConceptCore.surfaceProfiles,select.value)?{reference:select.value,intensity:Number(level.value),approval:"candidate"}:null},null,2);out.hidden=false;out.focus();out.select();},tools);
+  btn("Exporter mes avis",()=>{saveReview();out.value=JSON.stringify({bible:"1.0",base:"3.1.8",references:merArtReferences.map(r=>({id:r[0],name:r[1],...decisions[r[0]]})),palette:merArtPalettes.find(p=>p[0]===biome.value),finishProposal:finishActive&&(select.value==="banana"||Object.hasOwn(merConceptCore.surfaceProfiles,select.value))?{reference:select.value,intensity:Number(level.value),approval:"candidate"}:null},null,2);out.hidden=false;out.focus();out.select();},tools);
   add("p","Avis temporaires, sans écriture de sauvegarde. Exporte-les avant de fermer.");
   document.body.append(root);requestAnimationFrame(paint);
 }
