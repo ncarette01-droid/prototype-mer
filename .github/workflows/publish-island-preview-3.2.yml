@@ -17,7 +17,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: art-direction-candidate
-          run-id: 46745870638
+          run-id: 46747012650
           github-token: ${{ github.token }}
           path: /tmp/mer-candidate
       - name: Publish verified playable candidate and actual screenshots
@@ -32,7 +32,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Prototype-3.2-Ile-Test.html previews/3.2-island-review
           if ! git diff --cached --quiet; then
-            git commit -m "Publish verified isolated 3.2 playable island and visual review"
+            git commit -m "Refresh 3.2 playable island with validated weather and strengthened audit"
             git pull --rebase origin main
             git push origin main
           fi
