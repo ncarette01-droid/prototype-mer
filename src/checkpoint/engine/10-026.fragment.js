@@ -2693,6 +2693,49 @@ c.save();for(let j=0;j<48;j++){const a=j*2.399963,rr=is.r*(.82+.09*(.5+.5*Math.s
         }
       }
     }
+
+    // Home island surface proposal. Baked beneath paths and native vegetation,
+    // only when the isolated comparison clone explicitly requests it.
+    function merHomeArtFinish(c,is,cx,cy,zone){
+      if(!is.home||!is.previewHomeArt)return;
+      const strength=is.previewHomeArt;
+      let seed=(Math.abs(Math.floor(is.x*181+is.y*277))>>>0)||741;
+      const rand=merConceptCore.rng(seed+(zone==="coast"?139:397));
+      merConceptCore.isolated(c,()=>{
+        blob(c,is,cx,cy,zone==="coast"?.995:.745);c.clip();
+        if(zone==="coast"){
+          // Short irregular shoreline ripples, underneath the original dock.
+          for(let i=0;i<64;i++){
+            const a=(i+.28*rand())*Math.PI*2/64,d=radiusAt(is,a)*(.83+rand()*.125),dx=Math.cos(a)*d,dy=Math.sin(a)*d;
+            if(!homeFree(dx,dy,11)||Math.abs(a)<.22||a>Math.PI*2-.22)continue;
+            const x=cx+dx,y=cy+dy,w=2.5+rand()*5;
+            merConceptCore.isolated(c,()=>{c.translate(x,y);c.rotate(a+Math.PI/2);c.globalAlpha=strength*.42;
+              c.beginPath();c.moveTo(-w,1);c.quadraticCurveTo(-w*.1,-1.7,w,0);c.strokeStyle="#fff0bd";c.lineWidth=.85;c.lineCap="round";c.stroke();
+              c.beginPath();c.moveTo(-w*.75,2.1);c.quadraticCurveTo(0,.1,w*.62,1.3);c.strokeStyle="#aa8752";c.lineWidth=.65;c.stroke();
+            });
+          }
+          return;
+        }
+        // Layered translucent soil highlights and organic low-ground details.
+        const placed=[];
+        for(let i=0;i<280&&placed.length<34;i++){
+          const a=rand()*Math.PI*2,d=radiusAt(is,a)*(.22+.46*rand()),dx=Math.cos(a)*d,dy=Math.sin(a)*d;
+          if(!homeFree(dx,dy,18)||couronneGene(HOME.x+dx,HOME.y+dy,12)||Math.hypot(dx-(CAMP.x-HOME.x),dy-(CAMP.y-HOME.y))<78||Math.hypot(dx-(MINE.x-HOME.x),dy-(MINE.y-HOME.y))<68||placed.some(p=>Math.hypot(dx-p[0],dy-p[1])<24))continue;
+          placed.push([dx,dy]);const x=cx+dx,y=cy+dy,r=7+rand()*7;
+          const soft=c.createRadialGradient(x-2,y-2,0,x,y,r);soft.addColorStop(0,"rgba(177,199,112,"+(.23*strength)+")");soft.addColorStop(1,"rgba(177,199,112,0)");c.fillStyle=soft;c.fillRect(x-r,y-r,r*2,r*2);
+          // Small individually curved leaves; no tall obstacle or collision proxy.
+          for(let j=0;j<4;j++){
+            const k=.48+rand()*.35,angle=(j-1.5)*.8+(rand()-.5)*.35;
+            merConceptCore.isolated(c,()=>{c.translate(x+(rand()-.5)*9,y+(rand()-.5)*6);c.rotate(angle);c.scale(k,k);c.globalAlpha=strength;
+              c.fillStyle=merConceptCore.gradient(c,-3,0,3,-8,j%2?"#719a55":"#567f45",1.3,.5,.65);
+              c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-3,-2,-4,-7,0,-10);c.bezierCurveTo(4,-7,3,-2,0,0);c.closePath();c.fill();
+              c.strokeStyle="#d2dda0";c.lineWidth=.48;c.beginPath();c.moveTo(0,-1);c.quadraticCurveTo(-.3,-4,0,-8);c.stroke();
+            });
+          }
+        }
+      });
+    }
+
     function openIslandComparison(){
       if(document.getElementById("islandComparison"))return;
       const root=document.createElement("section");root.id="islandComparison";root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#142b36;color:#fff4df;overflow:auto;padding:12px;font:15px system-ui;touch-action:pan-y";
@@ -2702,7 +2745,8 @@ c.save();for(let j=0;j<48;j++){const a=j*2.399963,rr=is.r*(.82+.09*(.5+.5*Math.s
       const select=document.createElement("select");select.style.cssText="max-width:100%;min-height:44px;padding:8px";controls.append(select);
       islands.forEach((is,i)=>{const o=document.createElement("option");o.value=i;o.textContent=is.home?"Île principale":(BIOME_NAME[is.b]||"Île")+" · "+(is.kind||"")+" #"+i;select.append(o);});
       const zone=document.createElement("select");zone.style.cssText="min-height:44px;padding:8px";controls.append(zone);
-      const baseline=document.createElement("select");baseline.setAttribute("aria-label","Version de référence");for(const [id,name] of [["previous","Avant : 3.0.3"],["port","Avant : 3.0.1"],["relief","Avant : 3.0.0"],["surface","Avant : 2.9.50"],["legacy","Avant : 2.9.39"]]){const o=document.createElement("option");o.value=id;o.textContent=name;baseline.append(o);}controls.append(baseline);
+      const baseline=document.createElement("select");baseline.setAttribute("aria-label","Version de référence");for(const [id,name] of [["current","Avant : actuel / finition proposée"],["previous","Avant : 3.0.3"],["port","Avant : 3.0.1"],["relief","Avant : 3.0.0"],["surface","Avant : 2.9.50"],["legacy","Avant : 2.9.39"]]){const o=document.createElement("option");o.value=id;o.textContent=name;baseline.append(o);}controls.append(baseline);baseline.value="previous";
+      const finish=document.createElement("select");finish.setAttribute("aria-label","Intensité de la finition");for(const [id,n] of [[".65","Finition douce"],["1","Finition détaillée"]]){const o=document.createElement("option");o.value=id;o.textContent=n;finish.append(o);}finish.hidden=true;controls.append(finish);
       const portState=document.createElement("select");portState.setAttribute("aria-label","État du port");for(const [id,name] of [["actual","Port : état actuel"],["0","Port : endommagé"],["1","Port : en réparation"],["2","Port : réparé"]]){const o=document.createElement("option");o.value=id;o.textContent=name;portState.append(o);}controls.append(portState);
       [["all","Vue générale"],["north","Nord / jungle"],["south","Plage sud"],["east","Côte est / port"],["west","Côte ouest"],["center","Centre / village"],["landmark","Nouveau décor"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;zone.append(o);});
       let zoom=1,px=0,py=0,ready=false,dirty=false,frame=0,lastLandmark=null,settle=0,lowQuality=false;
@@ -2725,12 +2769,12 @@ c.save();for(let j=0;j<48;j++){const a=j*2.399963,rr=is.r*(.82+.09*(.5+.5*Math.s
       comparisonSurface.getContext("2d",{willReadFrequently:true});
       function draw(original,legacy,cv,res){
         const output=cv;cv=comparisonSurface;
-        const is={...original,pts:original.pts?.slice(),coastRocks:[],crowns:[],crys:[],fums:[],props:[],crater:null,sprite:null,gen:null,previewSource:original};
+        const is={...original,pts:original.pts?.slice(),coastRocks:[],crowns:[],crys:[],fums:[],props:[],crater:null,sprite:null,gen:null,previewSource:original,previewHomeArt:baseline.value==="current"&&!legacy&&original.home?Number(finish.value):0};
         const previous=BUILD_IS,old=islandPreviewLegacy,oldSurface=merSurfaceBefore,oldHome=merHomeReliefBefore,oldPort=merPortBefore,oldStage=merPortPreviewStage,oldFlora=merHomeFloraBefore,rand=Math.random;
         let seed=127;
         try{
           Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-          islandPreviewLegacy=legacy&&baseline.value==="legacy";merSurfaceBefore=legacy&&["surface","legacy"].includes(baseline.value);merHomeReliefBefore=legacy&&!["previous","port"].includes(baseline.value);merPortBefore=legacy&&!!is.home&&baseline.value!=="previous";merHomeFloraBefore=legacy;merPortPreviewStage=is.home&&portState.value!=="actual"?Number(portState.value):null;BUILD_IS=is;
+          const historic=legacy&&baseline.value!=="current";islandPreviewLegacy=historic&&baseline.value==="legacy";merSurfaceBefore=historic&&["surface","legacy"].includes(baseline.value);merHomeReliefBefore=historic&&!["previous","port"].includes(baseline.value);merPortBefore=historic&&!!is.home&&baseline.value!=="previous";merHomeFloraBefore=historic;merPortPreviewStage=is.home&&portState.value!=="actual"?Number(portState.value):null;BUILD_IS=is;
           const span=is.r*2.7+100,k=res/span*zoom;
           cv.width=cv.height=res;const g=cv.getContext("2d");g.fillStyle="#268ba5";g.fillRect(0,0,res,res);
           const target={canvas:cv,scale:k,offsetX:res/2-px*span*k,offsetY:res/2-py*span*k};
@@ -2747,11 +2791,11 @@ c.save();for(let j=0;j<48;j++){const a=j*2.399963,rr=is.r*(.82+.09*(.5+.5*Math.s
       function refresh(){
         frame=0;dirty=false;if(!root.isConnected)return;delete status.dataset.ready;ready=false;
         try{const start=performance.now();clamp();const is=islands[Number(select.value)],res=lowQuality?480:Math.min(1440,Math.max(840,Math.ceil(Math.max(canvases[0].clientWidth,canvases[1].clientWidth)*Math.min(devicePixelRatio||1,2))));
-          const geometryBefore=draw(is,true,canvases[0],res),geometryAfter=draw(is,false,canvases[1],res);window.__merBiomeComparison={biome:is.b,geometryUnchanged:geometryBefore===geometryAfter,baseline:baseline.value};ready=true;status.dataset.ready="1";const ms=Math.round(performance.now()-start);window.__islandInspectionStats={island:Number(select.value),zoom,resolution:res,renderMs:ms,quality:lowQuality?"interactive":"HD"};status.textContent=(lowQuality?"Aperçu léger":"Inspection HD")+" · "+read.textContent+" · "+res+" px · "+ms+" ms";
+          const geometryBefore=draw(is,true,canvases[0],res),geometryAfter=draw(is,false,canvases[1],res);window.__merBiomeComparison={biome:is.b,geometryUnchanged:geometryBefore===geometryAfter,baseline:baseline.value,homeProposal:baseline.value==="current"&&!!is.home};ready=true;status.dataset.ready="1";const ms=Math.round(performance.now()-start);window.__islandInspectionStats={island:Number(select.value),zoom,resolution:res,renderMs:ms,quality:lowQuality?"interactive":"HD"};status.textContent=(lowQuality?"Aperçu léger":"Inspection HD")+" · "+read.textContent+" · "+res+" px · "+ms+" ms";
         }catch(e){status.textContent="Erreur aperçu : "+e.message;}
       }
       function schedule(interactive=false){dirty=true;lowQuality=interactive;clearTimeout(settle);if(!frame)frame=requestAnimationFrame(refresh);if(interactive)settle=setTimeout(()=>{lowQuality=false;schedule(false);},160);}
-      baseline.onchange=()=>{canvases[0].parentElement.querySelector("h3").textContent=baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":baseline.value==="relief"?"Avant · 3.0.0":baseline.value==="port"?"Avant · 3.0.1":"Avant · 3.0.3";schedule();};
+      baseline.onchange=()=>{canvases[0].parentElement.querySelector("h3").textContent=baseline.value==="current"?"Avant · rendu actuel":baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":baseline.value==="relief"?"Avant · 3.0.0":baseline.value==="port"?"Avant · 3.0.1":"Avant · 3.0.3";canvases[1].parentElement.querySelector("h3").textContent=baseline.value==="current"?"Après · finition expérimentale":"Après · 3.0.4";finish.hidden=baseline.value!=="current";schedule();};finish.onchange=()=>schedule();
       portState.onchange=()=>{schedule();};
       function setZoom(z){zoom=Math.max(1,Math.min(5,z));clamp();schedule(false);}
       button("−",()=>setZoom(zoom-.5));button("+",()=>setZoom(zoom+.5));button("Recentrer",()=>{zoom=1;px=py=0;zone.value="all";schedule();});
@@ -2779,7 +2823,7 @@ c.save();for(let j=0;j<48;j++){const a=j*2.399963,rr=is.r*(.82+.09*(.5+.5*Math.s
         try{const a=document.createElement("canvas"),b=document.createElement("canvas"),out=document.createElement("canvas"),is=islands[Number(select.value)];
           draw(is,true,a,1920);draw(is,false,b,1920);
           out.width=3840;out.height=2040;const g=out.getContext("2d");g.fillStyle="#142b36";g.fillRect(0,0,out.width,out.height);g.fillStyle="#fff4df";g.font="bold 44px system-ui";
-          g.fillText(baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":baseline.value==="relief"?"Avant · 3.0.0":baseline.value==="port"?"Avant · 3.0.1":"Avant · 3.0.3",35,65);g.fillText("Après · 3.0.4",1955,65);g.drawImage(a,0,100);g.drawImage(b,1920,100);
+          g.fillText(baseline.value==="current"?"Avant · rendu actuel":baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":baseline.value==="relief"?"Avant · 3.0.0":baseline.value==="port"?"Avant · 3.0.1":"Avant · 3.0.3",35,65);g.fillText(baseline.value==="current"?"Après · finition expérimentale":"Après · 3.0.4",1955,65);g.drawImage(a,0,100);g.drawImage(b,1920,100);
           out.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="Prototype-Mer-ile-"+select.value+"-4K.png";link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);},"image/png");
         }catch(e){status.textContent="Erreur export : "+e.message;}
       },dock);

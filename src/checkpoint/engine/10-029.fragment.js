@@ -373,6 +373,7 @@
       enrichIslandCoast(c,is,cx,cy,kind);
       paintHomeCoastalVolume(c,is,cx,cy);
       paintBeachMicroRelief(c,is,cx,cy,kind);
+      merHomeArtFinish(c,is,cx,cy,"coast");
       const N = (k) => Math.max(1, Math.round(is.r / k));
       if (kind === "roche") {
         // île rocheuse : sol de pierre, falaises, mares, touffes
@@ -437,6 +438,7 @@
         }
         paintBiomeSurface(c,is,cx,cy,kind === "epave" ? .58 : .74);
         paintHomeTerrainVolume(c,is,cx,cy);
+        merHomeArtFinish(c,is,cx,cy,"ground");
         groundDetails(c, is, cx, cy, r2, kind, kind === "epave" ? 0.62 : 0.78);
         if (is.home) {
           // (plus de tache dorée au sol autour de l'arbre central : elle tranchait trop, 2.6.247)
