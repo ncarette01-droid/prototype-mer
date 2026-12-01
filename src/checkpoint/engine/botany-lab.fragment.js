@@ -9,7 +9,7 @@
         conifer:Object.freeze({name:"Conifère des glaces",height:108,crown:32,branches:5,bark:"#776c60",leaf:"#456c65",accent:"#c1d9d4"}),
         dragon:Object.freeze({name:"Dragonnier volcanique",height:66,crown:42,branches:5,bark:"#777168",leaf:"#6f8054",accent:"#d1a96b"})
       });
-      const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+      const clamp=merConceptCore.clamp;
       const bounded=(n,a,b,d)=>Number.isFinite(n)?clamp(n,a,b):d;
       const color=(x,d)=>typeof x==="string"&&/^#[0-9a-f]{6}$/i.test(x)?x:d;
       function config(p={}){
@@ -20,7 +20,7 @@
       }
       function geometry(raw,phase=0){
         const p=config(raw),d=defs[p.family];let seed=p.seed;
-        const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+        const rnd=merConceptCore.rng(seed);
         const h=d.height*p.height,r=d.crown*p.spread,bend=p.lean*18,sw=Math.sin(Number.isFinite(phase)?phase:0)*p.wind*5;
         const trunk=[[0,0],[bend*.15,-h*.34],[bend*.55+sw*.3,-h*.72],[bend+sw,-h]];
         const roots=[],branches=[],leaves=[];
@@ -48,7 +48,7 @@
         }
         return {config:p,trunk,roots,branches,leaves,trunkWidth:(p.family==="banana"?6:p.family==="mangrove"?10:8)*p.thickness};
       }
-      function shade(hex,k){return "#"+[1,3,5].map(i=>Math.round(clamp(parseInt(hex.slice(i,i+2),16)*k,0,255)).toString(16).padStart(2,"0")).join("");}
+      const shade=merConceptCore.shade;
       function draw(g,raw,phase=0,guides=false){
         const q=geometry(raw,phase),p=q.config,ink="#483b32";
         function stroke(points,c,w){g.beginPath();g.moveTo(...points[0]);for(let i=1;i<points.length-1;i++){const a=points[i],b=points[i+1];g.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}g.lineTo(...points[points.length-1]);g.lineCap=g.lineJoin="round";g.strokeStyle=c;g.lineWidth=w;g.stroke();}

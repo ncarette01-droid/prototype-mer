@@ -6,7 +6,7 @@
         shell:Object.freeze({name:"Crustacé carapacé",pairs:4,body:[43,24],head:[12,11],leg:34,tail:false}),
         beetle:Object.freeze({name:"Insecte des cavernes",pairs:3,body:[36,27],head:[15,13],leg:40,tail:false})
       });
-      const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+      const clamp=merConceptCore.clamp;
       const bounded=(n,a,b,d)=>Number.isFinite(n)?clamp(n,a,b):d;
       function config(p={}){
         return {family:Object.hasOwn(families,p.family)?p.family:"stalker",
@@ -35,7 +35,7 @@
         }
         return {config:p,body:[lunge,bodyY],head:[lunge+f.body[0]*.78*p.body,bodyY-8-(attack?4*Math.max(0,Math.sin(t)):0)],legs};
       }
-      function shade(hex,k){return "#"+[1,3,5].map(i=>Math.round(clamp(parseInt(hex.slice(i,i+2),16)*k,0,255)).toString(16).padStart(2,"0")).join("");}
+      const shade=merConceptCore.shade;
       function draw(g,raw,phase=0,mode="idle",joints=false){
         const q=pose(raw,phase,mode),p=q.config,f=families[p.family],ink="#483b32";
         function oval(x,y,rx,ry,col){const gr=g.createLinearGradient(x,y-ry,x,y+ry);gr.addColorStop(0,shade(col,1.2));gr.addColorStop(.48,col);gr.addColorStop(1,shade(col,.66));g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=gr;g.fill();g.strokeStyle=ink;g.lineWidth=1.5;g.stroke();}

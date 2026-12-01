@@ -9,7 +9,7 @@
         ruin:Object.freeze({name:"Ruine maritime",w:110,h:66,roof:"broken",wall:"stone",base:"stone",wallColor:"#929b86",roofColor:"#777168",trim:"#c2b9a2"}),
         temple:Object.freeze({name:"Sanctuaire ancien",w:104,h:76,roof:"tiered",wall:"stone",base:"steps",wallColor:"#a6aa95",roofColor:"#586d70",trim:"#c8ae77"})
       });
-      const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+      const clamp=merConceptCore.clamp;
       const bound=(n,a,b,d)=>Number.isFinite(n)?clamp(n,a,b):d;
       const col=(s,d)=>typeof s==="string"&&/^#[0-9a-f]{6}$/i.test(s)?s:d;
       function config(p={}){
@@ -35,7 +35,7 @@
         if(p.roof==="tiered")roof=[[-edge,y+3],[-w*.43,y-rh*.35],[-w*.29,y-rh*.35],[-w*.21,y-rh*.72],[w*.21,y-rh*.72],[w*.29,y-rh*.35],[w*.43,y-rh*.35],[edge,y+3]];
         return {config:p,wall:{x,y,w,h},foundation,door,windows,roof,anchor:[0,0]};
       }
-      function shade(hex,k){return "#"+[1,3,5].map(i=>Math.round(clamp(parseInt(hex.slice(i,i+2),16)*k,0,255)).toString(16).padStart(2,"0")).join("");}
+      const shade=merConceptCore.shade;
       function draw(g,raw,guides=false){
         const q=geometry(raw),p=q.config,{x,y,w,h}=q.wall,f=q.foundation,ink="#483b32";
         function line(points,color,width=1){g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.strokeStyle=color;g.lineWidth=width;g.lineJoin=g.lineCap="round";g.stroke();}

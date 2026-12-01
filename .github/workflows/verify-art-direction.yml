@@ -9,7 +9,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.51.1-noble
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,9 +19,9 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
       - run: node tools/checkpoint.cjs check-edits Prototype-3.1.8.html
+      - run: node tools/qa-concept-core.cjs
       - run: mkdir -p previews audit /tmp/mer-baseline && cp audit/qa-checkpoint-visual.json /tmp/mer-baseline/visual.json
-      - run: npx playwright install --with-deps chromium webkit
-        timeout-minutes: 10
+      - run: node -e "const {chromium,webkit}=require('playwright'); (async()=>{for(const t of [chromium,webkit]){const b=await t.launch();await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})"
       - run: node tools/qa-art-direction.cjs
       - run: node tools/qa-creature-designer.cjs
       - run: node tools/qa-biome-designer.cjs
@@ -31,6 +33,7 @@ jobs:
       - run: node tools/qa-botany-lab.cjs
       - run: node tools/qa-architecture-lab.cjs
       - run: node tools/qa-garment-light.cjs
+      - run: node tools/qa-scene-suite.cjs
       - run: node tools/qa-fresh-save-fixtures.cjs
       - run: MER_TEST_HTML=Prototype-3.1.8.html MER_VISUAL_REFERENCE=/tmp/mer-baseline/visual.json node tools/qa-checkpoint-visual.cjs
       - run: MER_TEST_HTML=Prototype-3.1.8.html node tools/qa-2.9.49-gameplay.cjs
@@ -61,6 +64,8 @@ jobs:
             audit/qa-architecture-lab.json
             audit/qa-garment-light.json
             previews/garment-*.png
+            previews/scene-suite-*.png
+            audit/qa-scene-suite.json
             audit/qa-botany-lab.json
             audit/qa-decor-designer.json
             audit/qa-checkpoint-visual.json

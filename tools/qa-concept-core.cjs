@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const root='src/checkpoint/engine/',read=n=>fs.readFileSync(root+n+'.fragment.js','utf8');
+const storage=new Map(),ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
+vm.runInContext(read('concept-core')+'\n'+read('content-scene-suite'),ctx);
+const core=vm.runInContext('merConceptCore',ctx),lib=vm.runInContext('merConceptLibrary',ctx);
+assert.equal(core.components.length,13);assert.equal(core.shade('#abcdef',1),'#abcdef');assert.equal(core.rng(123)(),core.rng(123)());
+assert.equal(core.order([{id:3,plane:1,y:5},{id:2,plane:0,y:8},{id:1,plane:1,y:5}]).map(x=>x.id).join(','),'2,1,3');
+const clock=core.clock();clock.step(0,true);const t=clock.step(100,true);assert.ok(t.weight>0&&t.weight<1&&t.phase>0);
+const d={schema:'mer-botany-concept-1',biomeId:'0',botany:{family:'palm'},approval:'candidate'},r=lib.create([],d,'Palmier');lib.save([r]);assert.equal(lib.load()[0].name,'Palmier');assert.equal(storage.size,1);assert.throws(()=>lib.clean({schema:'bad',biomeId:'0'}));assert.throws(()=>lib.clean({...d,biomeId:'99'}));assert.throws(()=>lib.validate([r,r]));
+console.log('Concept core and isolated content library: checks passed');

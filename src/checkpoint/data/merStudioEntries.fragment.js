@@ -1,4 +1,6 @@
 const merStudioEntries=Object.freeze([
+      ["Décors","Éditeur de scènes","Composants, profondeur, proportions et effets","sceneStudio",()=>openSceneStudio()],
+      ["Technique","Bibliothèque permanente","Versions, import, export et validation des concepts","contentLibrary",()=>openContentLibrary()],
       ["Personnages","Générateur vestimentaire","Découpes articulées et éclairage partagé","garmentLab",()=>openGarmentLab()],
       ["Décors","Générateur architectural","Fondations, murs, toits et ouvertures","architectureLab",()=>openArchitectureLab()],
       ["Décors","Générateur botanique","Racines, troncs, branches et végétation inédite","botanyLab",()=>openBotanyLab()],

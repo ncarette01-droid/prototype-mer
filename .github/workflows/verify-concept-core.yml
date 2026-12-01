@@ -1,0 +1,19 @@
+name: Verify concept core without browsers
+on:
+  push:
+    branches: [dev/3.2-art-direction]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0
+      - run: node tools/checkpoint.cjs check-edits Prototype-3.1.8.html
+      - run: node tools/qa-concept-core.cjs

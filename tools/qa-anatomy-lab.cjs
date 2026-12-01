@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),http=require('node:http'),{chromium,webkit}=require('playwright');
-const source=fs.readFileSync('src/checkpoint/engine/anatomy-lab.fragment.js','utf8'),rig=vm.runInNewContext(source+'\nmerCreatureRig'),html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
+const source=fs.readFileSync('src/checkpoint/engine/anatomy-lab.fragment.js','utf8'),rig=vm.runInNewContext(fs.readFileSync('src/checkpoint/engine/concept-core.fragment.js','utf8')+'\n'+source+'\nmerCreatureRig'),html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
 let poses=0;
 for(const family of Object.keys(rig.families))for(const mode of ['idle','walk','attack'])for(const limbs of [.8,1,1.2])for(let t=0;t<64;t++){
  const q=rig.pose({family,limbs},t*Math.PI/32,mode);assert.equal(q.legs.length,rig.families[family].pairs*2);for(const l of q.legs){for(const pt of [l.hip,l.joint,l.foot])assert.ok(pt.every(Number.isFinite));const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);assert.ok(Math.abs(dist(l.hip,l.joint)-l.length)<1e-8);assert.ok(Math.abs(dist(l.joint,l.foot)-l.length)<1e-8);}poses++;

@@ -229,6 +229,11 @@
       "bytes": 143
     },
     {
+      "file": "engine/concept-core.fragment.js",
+      "sha256": "candidate-not-a-verified-baseline",
+      "bytes": 2514
+    },
+    {
       "file": "engine/art-direction.fragment.js",
       "sha256": "candidate-not-a-verified-baseline",
       "bytes": 8401
@@ -282,6 +287,11 @@
       "file": "engine/garment-light.fragment.js",
       "sha256": "candidate-not-a-verified-baseline",
       "bytes": 6634
+    },
+    {
+      "file": "engine/content-scene-suite.fragment.js",
+      "sha256": "candidate-not-a-verified-baseline",
+      "bytes": 17883
     },
     {
       "file": "data/merStudioEntries.fragment.js",

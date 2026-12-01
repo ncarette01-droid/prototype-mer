@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),http=require('node:http'),{chromium,webkit}=require('playwright');
-const source=fs.readFileSync('src/checkpoint/engine/botany-lab.fragment.js','utf8'),botany=vm.runInNewContext(source+'\nmerBotany'),html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
+const source=fs.readFileSync('src/checkpoint/engine/botany-lab.fragment.js','utf8'),botany=vm.runInNewContext(fs.readFileSync('src/checkpoint/engine/concept-core.fragment.js','utf8')+'\n'+source+'\nmerBotany'),html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
 let cases=0;
 for(const family of Object.keys(botany.defs))for(const seed of [1,127,9999])for(const height of [.75,1,1.25])for(const spread of [.75,1.25])for(const density of [.6,1.4])for(const lean of [-1,0,1])for(const phase of [0,Math.PI/2,Math.PI*1.5]){
  const p={family,seed,height,spread,density,lean,wind:1},q=botany.geometry(p,phase);assert.equal(JSON.stringify(q),JSON.stringify(botany.geometry(p,phase)));assert.ok(q.branches.length<=12&&q.leaves.length===q.branches.length);assert.equal(q.trunk[0][0],0);assert.equal(q.trunk[0][1],0);

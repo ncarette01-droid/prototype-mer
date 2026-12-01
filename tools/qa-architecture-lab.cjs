@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),http=require('node:http'),{chromium,webkit}=require('playwright');
-const source=fs.readFileSync('src/checkpoint/engine/architecture-lab.fragment.js','utf8'),arch=vm.runInNewContext(source+'\nmerArchitecture'),html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
+const source=fs.readFileSync('src/checkpoint/engine/architecture-lab.fragment.js','utf8'),arch=vm.runInNewContext(fs.readFileSync('src/checkpoint/engine/concept-core.fragment.js','utf8')+'\n'+source+'\nmerArchitecture'),html=fs.readFileSync('Prototype-3.1.8.html'),report=[];
 let cases=0;
 for(const family of Object.keys(arch.defs))for(const width of [.8,1,1.2])for(const height of [.8,1,1.2])for(const roofHeight of [.75,1.25])for(const roof of ['gable','hip','broken','tiered'])for(const base of ['stone','stilts','steps']){
  const q=arch.geometry({family,width,height,roofHeight,roof,base});assert.equal(JSON.stringify(q),JSON.stringify(arch.geometry(q.config)));const w=q.wall;
