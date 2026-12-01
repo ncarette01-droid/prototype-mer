@@ -14,6 +14,13 @@ patch('merHomeReliefBefore=oldHome;}','merHomeReliefBefore=oldHome;merPortBefore
 patch('baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":"Avant · 3.0.0";schedule();','baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":baseline.value==="relief"?"Avant · 3.0.0":"Avant · 3.0.1";schedule();');
 patch('function setZoom(z){','portState.onchange=()=>{schedule();};\n      function setZoom(z){');
 patch('g.fillText(baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":"Avant · 3.0.0",35,65);g.fillText("Après · 3.0.1",1955,65);','g.fillText(baseline.value==="legacy"?"Avant · 2.9.39":baseline.value==="surface"?"Avant · 2.9.50":baseline.value==="relief"?"Avant · 3.0.0":"Avant · 3.0.1",35,65);g.fillText("Après · 3.0.2",1955,65);');
+
+ // Render each side independently, using one identical offscreen raster surface.
+ // This keeps the original game renderer and avoids per-canvas backend differences.
+ patch('function draw(original,legacy,cv,res){','const comparisonSurface=document.createElement("canvas");\n      comparisonSurface.getContext("2d",{willReadFrequently:true});\n      function draw(original,legacy,cv,res){\n        const output=cv;cv=comparisonSurface;');
+ patch('if(!legacy)lastLandmark=is.previewLandmark||null;','output.width=output.height=res;output.getContext("2d",{willReadFrequently:true}).putImageData(g.getImageData(0,0,res,res),0,0);\n          if(!legacy)lastLandmark=is.previewLandmark||null;');
+ // Use exactly the same flags for both passes when the port cannot exist.
+ patch('merPortBefore=legacy;merPortPreviewStage=','merPortBefore=legacy&&!!is.home;merPortPreviewStage=');
 const dockStart='        if(originDockBroken()){\n          const stage=partie.origin.dockStage;';
 const dockEnd='        // Ancienne cabane retirée (elle restait visible en transparence sous le sol du village).';
 const anchor='let islandPreviewLegacy=false;';
