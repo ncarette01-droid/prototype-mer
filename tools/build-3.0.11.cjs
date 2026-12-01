@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),{compile}=require('./build-core.cjs');
+const base='3.0.10',version='3.0.11',html=fs.readFileSync('Prototype-'+base+'.html','utf8'),audit=JSON.parse(fs.readFileSync('audit/build-'+base+'.json','utf8'));
+const patches=[],add=(id,before,after)=>patches.push({id,before,after});
+add('bounded-tree-cache','    const ST_SPR = {};','    const ST_SPR=merCreateSpriteStore(24*1024*1024,256,(b,n)=>window.__merBoundedCache(b,n));\n    window.__merTreeSpriteStats=()=>ST_SPR.stats();');
+add('legacy-tree-read','let c = ST_SPR[key];','let c = ST_SPR.get(key);');
+add('legacy-tree-write','ST_SPR[key] = c;','ST_SPR.put(key,c);');
+add('enhanced-tree-read','if(ST_SPR[key])return ST_SPR[key];','const cached=ST_SPR.get(key);if(cached)return cached;');
+add('enhanced-tree-write','return ST_SPR[key]=outline?spriteOutline(cv,outline,.65*K):cv;','return ST_SPR.put(key,outline?spriteOutline(cv,outline,.65*K):cv);');
+add('tree-diagnostics','spritesMonde:window.__merWorldSpriteStats?.()||null,adaptation:','spritesMonde:window.__merWorldSpriteStats?.()||null,spritesArbres:window.__merTreeSpriteStats?.()||null,adaptation:');
+add('diagnostic-export','      const refresh=add("button","Actualiser");refresh.style.minHeight="44px";refresh.onclick=read;','      const refresh=add("button","Actualiser");refresh.style.minHeight="44px";refresh.onclick=read;\n      const exportBtn=add("button","Partager le diagnostic");exportBtn.style.cssText="min-height:44px;margin:6px";\n      const exportField=add("textarea","");exportField.readOnly=true;exportField.hidden=true;exportField.setAttribute("aria-label","Diagnostic à copier");exportField.style.cssText="width:100%;min-height:140px;font-size:16px;box-sizing:border-box";\n      exportBtn.onclick=()=>{exportField.value=JSON.stringify(read(),null,2);exportField.hidden=false;exportField.focus();exportField.select();};');
+add('studio-version','Studio graphique · 3.0.10 · 13 outils','Studio graphique · 3.0.11 · 13 outils');
+add('diagnostic-version','version:"3.0.10",jeu:','version:"3.0.11",jeu:');
+const result=compile(html,{base,version,expectedHash:audit.sha256,patches});
+for(const [file,data] of [['Prototype-'+version+'.html',result.html],['src/generated/engine-'+version+'.js',result.source],['audit/build-'+version+'.json',JSON.stringify(result.report,null,2)+'\n']])fs.writeFileSync(file,data,{flag:'wx'});
+console.log(result.report);
