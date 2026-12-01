@@ -3425,6 +3425,7 @@
             rx: iShRec.rx * s,
             ry: iShRec.ry * s,
             h: [...key].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7),
+            art: !!art,
           };
         ctx.restore();
       });
@@ -3433,6 +3434,25 @@
         uiIconOutline(c, 2.2);
       } // Même contour brun que les arbres autour des constructions
       return c;
+    }
+    // Art32: one bounded world sprite per footprint, painted under actors.
+    // Small footprints retain their native terrain treatment.
+    function merLiveFoundation(G,x,y){
+      if(!G.art||G.rx<15||G.rx>90)return false;
+      const rx=G.rx,ry=Math.max(G.ry*1.5,rx*.3);
+      if(ry>36)return false;
+      const w=Math.ceil(rx*2.6+12),h=Math.ceil(ry*2.6+18);
+      const key="isle-foundation-art32-"+G.h+"-"+w+"-"+h;
+      const cv=spriteOf(key,w,h,()=>{
+        const layout=window.__merPreviewLighting.foundation(rx,ry,G.h);
+        window.__merPaintVillageFoundation(ctx,{x:0,y:0},layout);
+      });
+      ctx.drawImage(cv,x-w/2,y-h/2,w,h);
+      if(new URLSearchParams(location.search).get("test")==="1"){
+        const seen=window.__merLiveArtFoundations||(window.__merLiveArtFoundations={});
+        seen[key]={rx,ry,w,h};
+      }
+      return true;
     }
     // terre battue irrégulière + ombre portée qui tourne avec le soleil (comme celle des arbres)
     function isleGround(G, x, y) {
@@ -3448,12 +3468,14 @@
         }
         ctx.closePath();
       };
-      ctx.fillStyle = "rgba(120,96,48,.2)";
-      path(1.24);
-      ctx.fill();
-      ctx.fillStyle = "rgba(210,176,120,.66)";
-      path(1.08);
-      ctx.fill();
+      if(!merLiveFoundation(G,x,y)){
+        ctx.fillStyle = "rgba(120,96,48,.2)";
+        path(1.24);
+        ctx.fill();
+        ctx.fillStyle = "rgba(210,176,120,.66)";
+        path(1.08);
+        ctx.fill();
+      }
       ctx.fillStyle = `rgba(0,30,10,${sun.a + 0.06})`;
       ctx.beginPath();
       ctx.ellipse(
@@ -3528,7 +3550,7 @@
         else ISLE_AT[key] = { x: X - lastOX, y: gy - lastOY, f: isleFrame };
       }
       merDrawFramedSprite(ctx,c,X,gy,w,h,MER_BUILDING_PAD);
-      if (G) isleTufts(G, X + G.x, gy + G.y);
+      if (G && !(G.art&&G.rx>=15&&G.rx<=90&&Math.max(G.ry*1.5,G.rx*.3)<=36)) isleTufts(G, X + G.x, gy + G.y);
     }
     function winGlow(X, Y, pts, s) {
       const dk = darkness();

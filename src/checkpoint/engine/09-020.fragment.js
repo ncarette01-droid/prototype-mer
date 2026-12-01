@@ -204,6 +204,7 @@
         }
       }finally{g.restore();}
     }
+    window.__merPaintVillageFoundation=merVillageFoundation;
     function merVillageComposition(g,width,height,finish=0,zoom=1,profile="daylight",cache=null,groundFinish=true){
       const light=window.__merPreviewLighting,p=light.profiles[profile];
       g.save();try{
