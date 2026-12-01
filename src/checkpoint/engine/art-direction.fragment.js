@@ -70,10 +70,15 @@ function openArtDirection(){
           if(id==="palm"){const sprite=window.__merHomeTreePreviewA4b(0,0,false,true,true,1),k=Math.min(800/sprite.width,800/sprite.height);c.drawImage(sprite,(1024-sprite.width*k)/2,(1024-sprite.height*k)/2,sprite.width*k,sprite.height*k);}
           else{c.save();try{c.translate(512,512);c.scale(14,14);seed=127;bigLeaf(c,0,0,1,rand,1);}finally{c.restore();}}
         }
-        const b=merConceptCore.bounds(c,1024,1024);if(!b||b.clipped)throw Error("Finition végétale hors cadre");
+        if(id==="house"&&intensity>0){
+          c.clearRect(0,0,1024,1024);
+          const sprite=window.__merVillageBuildingSprite("house0",false,intensity),k=Math.min(800/sprite.width,800/sprite.height);
+          c.drawImage(sprite,(1024-sprite.width*k)/2,(1024-sprite.height*k)/2,sprite.width*k,sprite.height*k);
+        }
+        const b=merConceptCore.bounds(c,1024,1024);if(!b||b.clipped)throw Error("Finition hors cadre");
         const im=c.getImageData(0,0,1024,1024),stats=merConceptCore.surfaceFinish(im,id==="banana"?"palm":id,intensity);
         if(stats.changed)c.putImageData(im,0,0);const vg=variant.getContext("2d");vg.setTransform(1,0,0,1,0,0);vg.fillStyle="#d9cdb6";vg.fillRect(0,0,720,600);vg.drawImage(tmp,0,0,1024,1024,(720-w*k)/2-x0*k,(600-h*k)/2-y0*k,1024*k,1024*k);
-        finishStatus.textContent=(id==="banana"?"Grandes feuilles":merConceptCore.surfaceProfiles[id])+(id==="palm"||id==="banana"?" · formes et nervures redessinées":id==="rock"?" · volumes, fissures et mousse · silhouette native conservée":" · couleurs natives conservées · alpha inchangé")+" · "+stats.changed+" pixels de finition dans l’échantillon";
+        finishStatus.textContent=(id==="banana"?"Grandes feuilles":merConceptCore.surfaceProfiles[id])+(id==="palm"||id==="banana"?" · formes et nervures redessinées":id==="rock"?" · volumes, fissures et mousse · silhouette native conservée":" · toiture, assemblages, ouvertures et ombres · modèle natif")+" · "+stats.changed+" pixels de finition dans l’échantillon";
         status.dataset.finishPixels=String(stats.changed);
       }else delete status.dataset.finishPixels;
       status.textContent="Rendu natif · candidat à valider";status.dataset.ready="1";status.dataset.reference=id;

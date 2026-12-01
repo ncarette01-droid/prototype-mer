@@ -2387,6 +2387,41 @@
       c.stroke();
     }
     // maison sur pilotis (variantes : couleur des volets, du bois, filet)
+    // Opt-in native architecture candidate. Never used by the world sprite cache.
+    function merHouseArchitecture(c,v,amount){
+      const a=Math.max(0,Math.min(1,Number(amount)||0));if(!a)return;
+      c.save();try{
+        c.globalAlpha*=a;c.lineJoin="round";c.lineCap="round";
+        // Model the depth of the existing palm-leaf roof without extending its outline.
+        const top=v.gable?-70:-104,pts=v.gable?[[-119,-6],[-89,-68],[89,-68],[119,-6]]:[[-119,-6],[0,-101],[119,-6]];
+        c.save();c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();
+        const roof=c.createLinearGradient(-100,top,100,-6);roof.addColorStop(0,"rgba(255,227,151,.24)");roof.addColorStop(.5,"rgba(227,204,120,.025)");roof.addColorStop(1,"rgba(34,48,29,.26)");c.fillStyle=roof;c.fillRect(-122,top,244,-6-top);
+        for(let y=-13;y>top+7;y-=15){
+          c.strokeStyle="rgba(39,53,28,.26)";c.lineWidth=2.6;c.beginPath();c.moveTo(-124,y);c.quadraticCurveTo(0,y+5,124,y);c.stroke();
+          c.strokeStyle="rgba(236,227,164,.23)";c.lineWidth=1.1;c.beginPath();c.moveTo(-124,y-2);c.quadraticCurveTo(0,y+2,124,y-2);c.stroke();
+        }
+        c.restore();
+        // Recessed eave; keep the lamp, shutters and door clear.
+        const shade=c.createLinearGradient(0,-2,0,5);shade.addColorStop(0,"rgba(40,25,17,.42)");shade.addColorStop(1,"rgba(40,25,17,0)");c.fillStyle=shade;c.fillRect(-87,-2,153,7);c.fillRect(77,-2,10,7);
+        // Load-bearing posts, end-grain pegs and highlights inside existing facade.
+        for(const x of [-85,76]){
+          const g=c.createLinearGradient(x,0,x+9,0);g.addColorStop(0,"#d1a878");g.addColorStop(.24,"#a77b51");g.addColorStop(.78,"#825a3c");g.addColorStop(1,"#593d2b");c.fillStyle=g;c.fillRect(x,1,9,44);
+          c.strokeStyle="rgba(244,213,160,.48)";c.lineWidth=1;c.beginPath();c.moveTo(x+2,4);c.quadraticCurveTo(x+4,22,x+2,40);c.stroke();
+          for(const y of [5,40]){c.fillStyle="#543c2b";c.beginPath();c.arc(x+5,y,1.8,0,Math.PI*2);c.fill();c.fillStyle="#c7a375";c.beginPath();c.arc(x+4.5,y-.5,.7,0,Math.PI*2);c.fill();}
+        }
+        // Window lintels and sills: preserve the existing flowers and glazing.
+        for(const x of [-62,34]){
+          c.fillStyle="#6a4934";c.fillRect(x-2,4,34,2);c.fillStyle="#d8b27e";c.fillRect(x-1,4,32,.8);
+          c.strokeStyle="rgba(236,202,148,.65)";c.lineWidth=1.15;c.beginPath();c.moveTo(x-3,36);c.lineTo(x+32,36);c.stroke();
+          c.strokeStyle="rgba(53,42,30,.55)";c.lineWidth=1;c.beginPath();c.moveTo(x+15,9);c.lineTo(x+15,29);c.stroke();
+        }
+        // Door casing, iron nailheads, and a brighter floor edge.
+        c.strokeStyle="#d0a873";c.lineWidth=1.4;c.beginPath();c.moveTo(-19,46);c.lineTo(-19,3);c.lineTo(19,3);c.stroke();
+        c.strokeStyle="rgba(52,30,18,.48)";c.lineWidth=1.6;c.beginPath();c.moveTo(20,5);c.lineTo(20,46);c.stroke();
+        c.fillStyle="#765136";for(const x of [-94,-62,-30,30,62,94]){c.beginPath();c.arc(x,53,1.5,0,Math.PI*2);c.fill();}
+        c.strokeStyle="rgba(231,195,139,.55)";c.lineWidth=1.1;c.beginPath();c.moveTo(-101,49);c.lineTo(101,49);c.stroke();
+      }finally{c.restore();}
+    }
     function isleHouse(c, v) {
       const sh = v.sh || "#4a9f9a",
         wall = v.wall || "#e2c89a";
@@ -2471,6 +2506,7 @@
         drawIconRect(c, 40, -96, 18, 34, "#a7a297", 3);
       }
       merVillageHouse(c,v);
+      if(v.architectureFinish)merHouseArchitecture(c,v,v.architectureFinish);
     }
     // refuge niveau 0 : abri de voile rapiécée tendue sur une perche
     function isleTent(c) {
@@ -3319,8 +3355,8 @@
       drawIconRect(c, -13, -3, 26, 7, "#76593c", 3, 1.8);
       c.restore();
     }
-    window.__merVillageBuildingSprite=(id,before)=>{
-      const map={house0:[86,88,.3,c=>isleHouse(c,{sh:"#578d87",seed:9,net:1,roof:"#cbad66"})],house1:[86,88,.3,c=>isleHouse(c,{sh:"#af7858",wall:"#d9b98e",gable:1,seed:5,roof:"#bc965a"})],well:[36,62,.36,isleWell],bench1:[84,74,.3,c=>isleEtab(c,1)],bench2:[84,74,.3,c=>isleEtab(c,2)],bench3:[84,74,.3,c=>isleEtab(c,3)]};
+    window.__merVillageBuildingSprite=(id,before,architectureFinish=0)=>{
+      const map={house0:[86,88,.3,c=>isleHouse(c,{sh:"#578d87",seed:9,net:1,roof:"#cbad66",architectureFinish:before?0:architectureFinish})],house1:[86,88,.3,c=>isleHouse(c,{sh:"#af7858",wall:"#d9b98e",gable:1,seed:5,roof:"#bc965a",architectureFinish:before?0:architectureFinish})],well:[36,62,.36,isleWell],bench1:[84,74,.3,c=>isleEtab(c,1)],bench2:[84,74,.3,c=>isleEtab(c,2)],bench3:[84,74,.3,c=>isleEtab(c,3)]};
       const [w,h,s,fn]=map[id],cv=document.createElement("canvas"),K=3;const frame=merSpriteFrame(w,h,MER_BUILDING_PAD);cv.width=frame.w*K;cv.height=frame.h*K;
       const c=cv.getContext("2d"),old=merVillageBefore,shadow=iShRec;c.setTransform(K*s,0,0,K*s,cv.width/2,cv.height/2);
       try{merVillageBefore=before;iShRec=null;fn(c);}finally{merVillageBefore=old;iShRec=shadow;}uiIconOutline(cv,2.2);return cv;
