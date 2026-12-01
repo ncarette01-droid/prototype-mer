@@ -31,3 +31,9 @@ for(const rx of [8,15,30,50,90])for(const ry of [4,12,36])for(let seed=0;seed<20
  const a=core.foundationLayout(rx,ry,seed),b=core.foundationLayout(rx,ry,seed);assert.deepEqual(a,b);assert.equal(a.outline.length,28);assert.equal(a.details.length,18);
  for(const d of a.details){assert.ok(Math.abs(d.x)-d.size>=a.lane);assert.ok(Number.isFinite(d.y));}
 }
+
+// Weather-driven ambient bend is deterministic, bounded, and disabled in reduced mode.
+for(const wind of [0,.5,1,2,20])for(const a of [-3,0,3])for(let i=0;i<60;i++){
+ const t=i/7,v=core.ambientBend(t,wind,a,.7);
+ assert.ok(Number.isFinite(v)&&Math.abs(v)<=2.8);assert.equal(v,core.ambientBend(t,wind,a,.7));assert.equal(core.ambientBend(t,wind,a,.7,true),0);if(!wind)assert.equal(v===0,true);
+}

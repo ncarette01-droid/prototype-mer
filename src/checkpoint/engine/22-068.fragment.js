@@ -1420,6 +1420,8 @@
       if(home)g.drawImage(merA4bTrunk(v,j,ancient),-30,-66,60,80);
       else g.drawImage(merA4TreeTrunk(v,j,ancient,false),-22,-58,44,64);
     }
+    // The existing tree weather adapter is also used by market ground vegetation.
+    window.__merArtWeather=()=>({strength:ventCommun().f,angle:weatherState.windA,reduced:ecoMode});
     function merA4bDrawCanopy(g,v,j,autumn,ancient,home){
       if(home)g.drawImage(merA4bCanopy(v,j,autumn,ancient),-56,-52,112,104);
       else g.drawImage(merA4TreeCanopy(v,j,autumn,ancient,false),-42,-34,84,68);

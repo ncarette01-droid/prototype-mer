@@ -2614,6 +2614,8 @@
         return;
       }
       const dk = darkness();
+      const weather=window.__merLiveArtPreview&&window.__merArtWeather?window.__merArtWeather():null;
+      const bend=offset=>weather?window.__merPreviewLighting.bend(gameTime,weather.strength,weather.angle,offset,weather.reduced):0;
       // Pas de dalle ni de pavage artificiel.
       // Le sable et la vegetation du terrain original restent visibles.
       // Quelques galets discrets, disperses sur le bord naturel de la plage.
@@ -2640,9 +2642,10 @@
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(xx, yy + 2);
-        ctx.lineTo(xx - 1.8, yy - 2.5);
+        const sw=bend(i*.71);
+        ctx.lineTo(xx - 1.8+sw, yy - 2.5);
         ctx.moveTo(xx, yy + 2);
-        ctx.lineTo(xx + 1.4, yy - 3.5);
+        ctx.lineTo(xx + 1.4+sw, yy - 3.5);
         ctx.stroke();
       }
       ctx.restore();
@@ -2656,7 +2659,8 @@
         ctx.fillStyle = "#478b57";
         for (let j = 0; j < 4; j++) {
           ctx.beginPath();
-          ctx.ellipse(x + (j - 1.5) * 2, y - 4 - (j % 2) * 2, 2.2, 4, (j - 2) * 0.28, 0, Math.PI * 2);
+          const sw=bend(st.x*.03+j*.6);
+          ctx.ellipse(x + (j - 1.5) * 2+sw*.45, y - 4 - (j % 2) * 2, 2.2, 4, (j - 2) * 0.28+sw*.10, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -2703,10 +2707,16 @@
           if (st.k === "atelier") continue;
           const X = st.x + ox,
             Y = st.y + oy - 28;
-          ctx.fillStyle = "rgba(255,211,112," + alpha + ")";
-          ctx.beginPath();
-          ctx.arc(X, Y, 7 + Math.sin(gameTime * 2 + st.x) * 1.2, 0, Math.PI * 2);
-          ctx.fill();
+          if(weather){
+            // Use existing shop light anchors and the cached soft halo, not a new sprite per frame.
+            const flicker=weather.reduced?1:.92+.08*Math.sin(gameTime*3+st.x);
+            ctx.save();ctx.globalAlpha=alpha*flicker;ctx.drawImage(softDot("255,211,112"),X-10,Y-10,20,20);ctx.restore();
+          }else{
+            ctx.fillStyle = "rgba(255,211,112," + alpha + ")";
+            ctx.beginPath();
+            ctx.arc(X, Y, 7 + Math.sin(gameTime * 2 + st.x) * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
       // enseignes flottantes

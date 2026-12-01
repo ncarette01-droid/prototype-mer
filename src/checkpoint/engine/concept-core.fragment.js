@@ -91,6 +91,13 @@
         const outline=Array.from({length:28},(_,i)=>{const a=i/28*Math.PI*2,k=1+.07*Math.sin(a*3+seed%9)+.035*Math.cos(a*5);return [Math.cos(a)*rx*k,Math.sin(a)*ry*k];});
         return {rx,ry,lane,outline,details};
       }
+      // Bounded ambient motion from the live game's weather; no random or state writes.
+      function ambientBend(time,wind,angle,offset=0,reduced=false){
+        if(reduced)return 0;
+        const t=Math.floor((Number.isFinite(time)?time:0)*15)/15;
+        const f=bounded(wind,0,2,0),a=Number.isFinite(angle)?angle:0;
+        return clamp((Math.cos(a)*.95+Math.sin(t*1.35+offset)*.65)*f,-2.8,2.8);
+      }
       const components=Object.freeze([
         {id:"anatomy.stalker",category:"Anatomie",name:"Quadrupède",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"stalker"}},
         {id:"anatomy.shell",category:"Anatomie",name:"Crustacé",kind:"creature",schema:"mer-anatomy-concept-1",params:{family:"shell",armor:"shell"}},
@@ -98,7 +105,7 @@
         ...["palm","banana","mangrove","conifer","dragon"].map(id=>({id:"botany."+id,category:"Végétation",name:id,kind:"decor",schema:"mer-botany-concept-1",params:{family:id}})),
         ...["cottage","stilt","shop","ruin","temple"].map(id=>({id:"architecture."+id,category:"Architecture",name:id,kind:"decor",schema:"mer-architecture-concept-1",params:{family:id}}))
       ].map(x=>Object.freeze({...x,params:Object.freeze(x.params)})));
-      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,surfaceProfiles,surfaceFinish,lightProfiles,harmonize,foundationLayout,components});
+      return Object.freeze({clamp,bounded,shade,rng,isolated,order,gradient,targetHeight,silhouetteScale,bounds,clock,frameGate,ownedCache,surfaceProfiles,surfaceFinish,lightProfiles,harmonize,foundationLayout,ambientBend,components});
     })();
 
     // Folded, tapered frond geometry; identical anchor and outer extent budget.
@@ -136,5 +143,5 @@
     if(typeof window!=="undefined"){
       window.__merFoldedFrond=merFoldedFrond;
       window.__merConceptBounds=merConceptCore.bounds;
-      window.__merPreviewLighting=Object.freeze({profiles:merConceptCore.lightProfiles,harmonize:merConceptCore.harmonize,cache:merConceptCore.ownedCache,foundation:merConceptCore.foundationLayout});
+      window.__merPreviewLighting=Object.freeze({profiles:merConceptCore.lightProfiles,harmonize:merConceptCore.harmonize,cache:merConceptCore.ownedCache,foundation:merConceptCore.foundationLayout,bend:merConceptCore.ambientBend});
     }
