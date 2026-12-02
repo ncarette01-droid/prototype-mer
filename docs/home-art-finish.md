@@ -89,3 +89,6 @@ Rail segments now have contact shadow, weathered timber sleepers, metal highligh
 
 ## Organic wall-to-floor interfaces
 The preview room renderer traces actual solid/open interfaces as connected oriented edge runs rather than independent tile borders. Rounded and slightly irregular corners, layered contact bands, fine striations and local moss pigment visually unify adjacent cells. Entry, exit and dungeon-water reservations split runs before drawing. The pass is baked into the existing map cache; physical walls and collisions are unchanged. The atelier compares straight and rounded interfaces with the same production edge painter. Tests require actual connected edge runs and distinct workshop output. Visual device review remains pending.
+
+## Upright wall transitions
+Room exits now use upright doors anchored to the room perimeter, with visible vertical recess rather than a rotated floor-shaped icon. Natural rock, timber frames and ancient stone doors use the same traversal logic. Combat gates retained. Camera fits wall frames; approach point unchanged. Tapping the doorway or approach sets the same travel goal. Atelier adds four wall door comparisons. QA covers hit targets and preserves round-trip and lock checks. Floor-to-floor ladder and surface entrance unchanged. Secret crack continues existing wall discovery. Device visuals pending.

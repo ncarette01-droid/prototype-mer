@@ -526,6 +526,22 @@
       return !!(s&&merRoomContains(mine.room,(s.x+.5)*T,(s.y+1.5)*T)&&Math.abs(x-(s.x+.5)*T)<(s.open?1.5:.5)*T&&y>=(s.open?s.y-2:s.y)*T&&y<(s.y+1)*T);
     }
     function merRoomDoor(e){const T=MT_TILE;return{x:(e.i+.5-e.dx*.75)*T,y:(e.j+.5-e.dy*.75)*T};}
+    function merWallDoor(e,r,T=MT_TILE){
+      const x=e.dx<0?r.x0*T:e.dx>0?(r.x1+1)*T:(e.i+.5)*T;
+      const y=e.dy<0?r.y0*T:e.dy>0?(r.y1+1)*T:(e.j+.5)*T;
+      return {x:x+e.dx*T*.15,y:y+(e.dy>0?T*1.35:e.dy<0?T*.10:T*.40),w:T*1.12,h:T*1.45,wallX:x,wallY:y};
+    }
+    function merWallDoorStyle(e){
+      const rooms=mine.map.rooms,from=rooms[e.from],to=rooms[e.to];
+      const types=[from,to].map(r=>r.artType||merRoomArtType(r.theme,mine.floor,r.slot||0));
+      if(types.includes("relic"))return "ancient";
+      if(types.includes("forgotten"))return "timber";
+      return "natural";
+    }
+    function merWallDoorHit(e,x,y){
+      const d=merWallDoor(e,mine.map.rooms[e.from]),p=merRoomDoor(e),T=MT_TILE;
+      return (Math.abs(x-d.x)<d.w*.65&&y>d.y-d.h-T*.18&&y<d.y+T*.18)||Math.hypot(x-p.x,y-p.y)<T*.62;
+    }
     function merRoomTravel(e){
       if(!merRoomMode()||mine.map.rooms[e.from]!==mine.room||sortieFermee(e))return false;
       const door=merRoomDoor(e);if(Math.hypot(foot.x-door.x,foot.y-door.y)>14)return false;
@@ -538,7 +554,7 @@
       toast.textContent="Salle "+(e.to+1)+" / "+mine.map.rooms.length+" · "+(MINE_THEMES[r.theme]?.nom||"Grotte sauvage");toast.style.color="#ffe2b8";biomeBannerT=2.2;
       return true;
     }
-    if(new URLSearchParams(location.search).get("test")==="1")window.__merRoomTest={mode:merRoomMode,contains:merRoomContains,allows:merRoomAllows,door:merRoomDoor,travel:merRoomTravel};
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merRoomTest={mode:merRoomMode,contains:merRoomContains,allows:merRoomAllows,door:merRoomDoor,travel:merRoomTravel,wall:merWallDoor,hit:merWallDoorHit,tap:mineTap};
     function mineLoad(floor) {
       mine.target = null;
       mine.musket = null;
@@ -809,7 +825,7 @@
         wx = e.clientX / z - mine.ox,
         wy = e.clientY / z - mine.oy;
       if(merRoomMode()){
-        const e=(mine.map.exits||[]).find(q=>mine.map.rooms[q.from]===mine.room&&Math.hypot(wx-(q.i+.5)*MT_TILE,wy-(q.j+.5)*MT_TILE)<MT_TILE*1.35);
+        const e=(mine.map.exits||[]).find(q=>mine.map.rooms[q.from]===mine.room&&merWallDoorHit(q,wx,wy));
         if(e){if(sortieFermee(e)){popText(foot.x,foot.y-24,"Élimine les créatures pour ouvrir le passage","255,220,180");return;}const p=merRoomDoor(e);foot.goal={k:"room",e,x:p.x,y:p.y};return;}
         if(!merRoomAllows(wx,wy))return;
       }
@@ -1340,12 +1356,47 @@
  }finally{c.restore();}
 }
 window.__merMinePassagePreview=merPaintMinePassage;
+function merPaintWallDoor(c,d,kind,locked){
+  c.save();try{
+    c.translate(d.x,d.y);c.scale(d.w/32,d.h/42);c.lineJoin=c.lineCap="round";
+    const fill=(p,col)=>{c.fillStyle=col;c.fill(new Path2D(p));};
+    const line=(p,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(p));};
+    const stone=c.createLinearGradient(-18,-35,16,0);stone.addColorStop(0,"#a4a48a");stone.addColorStop(.38,"#748271");stone.addColorStop(1,"#394a42");
+    const dark=c.createLinearGradient(0,-39,0,1);dark.addColorStop(0,"#101b1a");dark.addColorStop(.75,"#1b2c29");dark.addColorStop(1,"#536052");
+    fill("M-18 0 L-19 -16 Q-22 -31 -10 -40 Q1 -47 12 -37 Q21 -30 20 -15 L18 0Z",stone);
+    fill("M-12 0 L-13 -18 Q-14 -30 -5 -35 Q5 -40 11 -29 Q14 -24 13 -15 L12 0Z",dark);
+    fill("M-12 0 L-13 -18 Q-14 -30 -5 -35 L-7 -26 -7 -3Z","#3f5046");
+    fill("M12 0 L13 -18 Q14 -30 5 -35 L8 -26 8 -3Z","#263d35");
+    if(kind==="timber"){
+      for(const x of [-15,15]){fill("M"+(x-3)+" 0 l1 -33 5 -2 1 35Z","#66503a");line("M"+(x-1)+" -32 l1 31","#bc9870",1.3);}
+      fill("M-19 -35 L0 -42 19 -35 18 -29 0 -35 -18 -29Z","#806345");line("M-18 -35 L0 -40 18 -35","#c7a77b",1.2);
+      for(const x of [-14,14]){c.beginPath();c.arc(x,-32,1,0,Math.PI*2);c.fillStyle="#333b35";c.fill();}
+    }else if(kind==="ancient"){
+      for(const x of [-15,15]){for(let y=-30;y<0;y+=8){fill("M"+(x-4)+" "+y+" h8 v7 h-8Z","#9f987c");line("M"+(x-4)+" "+(y+7)+" h8","#514e42",1);}}
+      fill("M-17 -31 Q0 -53 17 -31 L12 -25 Q0 -42 -12 -25Z","#a7a184");
+      fill("M-4 -41 L4 -41 6 -33 0 -29 -6 -33Z","#c0b595");line("M0 -39 l-3 5 3 3 3 -3Z","#5d6758",1);
+      for(const x of [-15,15])line("M"+x+" -26 v7 l-2 2 4 3","#d0c3a0",.7);
+    }else{
+      line("M-18 -12 Q-20 -26 -10 -37 Q-2 -44 8 -39 M16 -9 Q22 -24 13 -35","#b7b79a",1.2);
+      line("M-17 -21 l5 -2 M14 -24 l5 -4 M-16 -9 l4 -3","#48584b",1);
+      for(const x of [-16,16])fill("M"+x+" -8 q-6 -7 0 -12 q7 5 0 12Z","#6e8b55");
+    }
+    if(locked){
+      for(const x of [-8,-3,3,8]){line("M"+x+" -27 V-1","#4b4237",2.4);line("M"+(x-.45)+" -27 V-1","#987b56",.65);}
+      line("M-11 -15 H11","#574737",3);
+    }else if(kind!=="natural"){
+      for(const x of [-18,18]){c.fillStyle="#483e31";c.fillRect(x-2,-17,4,7);c.fillStyle="#e0b679";c.fillRect(x-1,-16,2,4);}
+    }
+    line("M-13 0 Q0 1 13 0","#9a9981",1.3);
+  }finally{c.restore();}
+}
+window.__merWallDoorPreview=merPaintWallDoor;
 function drawMineSorties(c) {
  const T=MT_TILE;
  for(const e of mine.map.exits||[]){
  if(merRoomMode()&&mine.map.rooms[e.from]!==mine.room)continue;
  const cx=(e.i+.5)*T,cy=(e.j+.5)*T;
- if(merRoomMode()){merPaintMinePassage(c,cx,cy,T,e.dx,e.dy,sortieFermee(e));continue;}
+ if(merRoomMode()){merPaintWallDoor(c,merWallDoor(e,mine.room,T),merWallDoorStyle(e),sortieFermee(e));continue;}
  c.save();c.translate(cx,cy);c.rotate(Math.atan2(e.dy,e.dx));
  const g=c.createLinearGradient(-T*.85,0,T*.9,0);
  g.addColorStop(0,"rgba(35,29,24,0)");g.addColorStop(.45,"rgba(58,49,39,.32)");g.addColorStop(1,"rgba(28,30,29,.48)");
@@ -2201,7 +2252,8 @@ function wormSurface(m, a, r) {
     const MINE_ZOOM = 1.45 * 1.12 * REGLAGES.camera.zoomMine;
     function mineDraw(frameDt = 1 / 60) {
       updateCameraZoom();
-      const z = MINE_ZOOM*(merRoomMode()?1.16:1),
+      const rr=merRoomMode()?mine.room:null,Troom=MT_TILE;
+      const z = rr?Math.min(MINE_ZOOM*1.16,W/((rr.x1-rr.x0+3.1)*Troom),H/((rr.y1-rr.y0+4.1)*Troom)):MINE_ZOOM,
         oW = W,
         oH = H;
       mine.z = z;
@@ -2228,10 +2280,10 @@ function wormSurface(m, a, r) {
           if (!r) {
             /* tx, ty : suivi libre, déjà bornés à l'étage */
           } else {
-            const X0 = (r.x0 - 0.2) * T, // (2.6.253 : marge réduite, la pièce tient dans la largeur de l'écran)
-              X1 = (r.x1 + 1.2) * T,
-              Y0 = (r.y0 - 1) * T,
-              Y1 = (r.y1 + 2) * T;
+            const X0 = (r.x0 - 1.05) * T, // (2.6.253 : marge réduite, la pièce tient dans la largeur de l'écran)
+              X1 = (r.x1 + 2.05) * T,
+              Y0 = (r.y0 - 1.65) * T,
+              Y1 = (r.y1 + 2.45) * T;
             tx = X1 - X0 <= W ? (X0 + X1) / 2 : Math.max(X0 + W / 2, Math.min(X1 - W / 2, tx));
             // (2.6.279 : pièce dont une sortie est en haut : la vue descend un peu, la lanterne ne passe plus
             // sous la ligne d'objectif)
@@ -2275,7 +2327,7 @@ function wormSurface(m, a, r) {
       lastOY = oy;
       ctx.save();
       ctx.translate(ox, oy);
-      if(merRoomMode()&&mine.room){const r=mine.room,T=MT_TILE;ctx.beginPath();ctx.rect((r.x0-1)*T,(r.y0-1)*T,(r.x1-r.x0+3)*T,(r.y1-r.y0+3)*T);const s=mine.secret;if(s?.open&&merRoomContains(r,s.crack.x,s.crack.y,-T))ctx.rect((s.x-2)*T,(s.y-3)*T,5*T,5*T);ctx.clip();}
+      if(merRoomMode()&&mine.room){const r=mine.room,T=MT_TILE;ctx.beginPath();ctx.rect((r.x0-1.05)*T,(r.y0-1.65)*T,(r.x1-r.x0+3.1)*T,(r.y1-r.y0+4.1)*T);const s=mine.secret;if(s?.open&&merRoomContains(r,s.crack.x,s.crack.y,-T))ctx.rect((s.x-2)*T,(s.y-3)*T,5*T,5*T);ctx.clip();}
       ctx.drawImage(mine.cache, 0, 0, mw, mh);
       drawMineSorties(ctx);
       drawMinePools(ctx);
