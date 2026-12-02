@@ -449,6 +449,28 @@
         weaverHome: D.creature === "quartzWeaver" ? { x: last.cx + 0.5, y: last.cy + 0.5 } : null,
       };
     }
+    // Five room silhouettes with a broad, uninterrupted central route.
+    // Width and offset curves define the actual walkable space, independently of paint.
+    function merRoomShape(type,u,v){
+      const a=Math.abs(v),t=Math.max(0,1-a*a);
+      let half,mid=0;
+      switch(type){
+        case "wild":half=.67+.30*t+.08*Math.sin(v*4.8);mid=.12*Math.sin(v*3.1);break;
+        case "crystal":half=.52+.44*(1-a)+.10*Math.cos(v*5.7);mid=-.08*v;break;
+        case "forgotten":half=.79+.08*Math.cos(v*3.1);mid=.04;break;
+        case "water":half=.60+.27*t+.12*Math.sin(v*3.3);mid=.18*Math.sin(v*2.7);break;
+        case "relic":half=.61+.28*Math.pow(Math.sin((v+1)*Math.PI*.5),.7)+.09*Math.cos(v*6.28);mid=0;break;
+        default:half=.78;
+      }
+      return Math.abs(u-mid)<=Math.max(.43,half)&&Math.abs(v)<=.99;
+    }
+    function merApplyRoomShape(g,r,type){
+      const cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,hx=(r.x1-r.x0+1)/2,hy=(r.y1-r.y0+1)/2;
+      for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)g[y][x]=merRoomShape(type,(x-cx)/hx,(y-cy)/hy)?0:1;
+      r.cx=Math.round(cx);r.cy=Math.round(cy);r.artType=type;
+      for(let y=r.y0+1;y<r.y1;y++)for(let x=r.cx-1;x<=r.cx+1;x++)g[y][x]=0;
+    }
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merRoomShapeSignatures=()=>["wild","crystal","forgotten","water","relic"].map(type=>{const r={x0:1,x1:8,y0:1,y1:12},g=Array.from({length:14},()=>Array(10).fill(1));merApplyRoomShape(g,r,type);return g.map(row=>row.join("")).join("/");});
     function generateMineFloor(floor, opts = {}) {
  if(isMainMine() && floor===1) opts={...opts,pieces:3};
       // 2.6.257 : les donjons des étages 1 à 5 sont eux aussi faits de pièces (avec leurs éléments propres)
@@ -491,6 +513,8 @@
         order.push(nx);
       }
       const rooms = order.map((i) => ({ ...SLOT[i], slot: i }));
+      const composed=!!window.__merLiveArtPreview&&isMainMine();
+      if(composed&&F0!==1)mineThemesEtage(rooms,floor);
       for (const r of rooms) {
         // Pièce irrégulière façon grotte — bords grignotés, coins arrondis, puis lissage
         const ins = [(R() * 2) | 0, (R() * 2) | 0, (R() * 2) | 0, (R() * 2) | 0],
@@ -530,6 +554,7 @@
           if (R() < 0.4) g[py + 1][px] = 1;
         }
       }
+      if(composed)rooms.forEach((r,i)=>merApplyRoomShape(g,r,F0===1?["wild","crystal","forgotten","water"][i]:merRoomArtType(r.theme,floor,r.slot)));
       const carve = (cx, cy, r) => {
         for (let j = -r; j <= r; j++)
           for (let i = -r; i <= r; i++) {
@@ -581,6 +606,7 @@
         ]) {
           g[o[1]][o[0]] = 0;
           link(o[0], o[1], r.cx, r.cy);
+          if(composed){let x=o[0],y=o[1];while(x!==r.cx||y!==r.cy){for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const a=x+k,b=y+j;if(a>=r.x0&&a<=r.x1&&b>=r.y0&&b<=r.y1)g[b][a]=0;}if(x!==r.cx)x+=Math.sign(r.cx-x);else y+=Math.sign(r.cy-y);}}
         }
         for(let x=oa[0],y=oa[1],n=0;n<200;n++){
           carve(x,y,1);
@@ -702,7 +728,7 @@
         open = [];
       for (let yy = 1; yy < Rw - 1; yy++)
         for (let xx = 1; xx < C - 1; xx++)
-          if (!g[yy][xx] && Math.hypot(xx - ent.x, yy - ent.y) > 3) open.push([xx, yy]);
+          if (!g[yy][xx] && Math.hypot(xx - ent.x, yy - ent.y) > 3 && (!composed||rooms.some(r=>xx>=r.x0&&xx<=r.x1&&yy>=r.y0&&yy<=r.y1))) open.push([xx, yy]);
       // Minerais plus rares, plus durs, et selon l'étage (gemmes à partir de l'étage 3, cachées dans des filons)
       const pG = floor >= 3 ? 0.006 + floor * 0.0012 : 0,
         pI = floor >= 2 ? 0.052 + floor * 0.003 : 0,
@@ -3643,7 +3669,7 @@
     function merComposeMineRooms(c,g,T,floor,ent){
       const info=[];
       for(const r of mine.map.rooms||[]){
-        const type=merRoomArtType(r.theme,floor,r.slot||0),X=(r.x0-1)*T,Y=(r.y0-2)*T,W=(r.x1-r.x0+3)*T,H=(r.y1-r.y0+4)*T;
+        const type=r.theme?merRoomArtType(r.theme,floor,r.slot||0):(r.artType||merRoomArtType(r.theme,floor,r.slot||0)),X=(r.x0-1)*T,Y=(r.y0-2)*T,W=(r.x1-r.x0+3)*T,H=(r.y1-r.y0+4)*T;
         const seed=floor*7919+(r.slot||0)*103;
         const reserved=(x,y)=>sortieProche(x,y,1.6)||Math.hypot(x-ent.x,y-ent.y)<1.9||eauDonjonT(x,y);
         const occupied=new Set((mine.rocks||[]).map(o=>Math.floor(o.y/T)*g[0].length+Math.floor(o.x/T)));
@@ -3660,6 +3686,7 @@
       // Representative room template, explicitly not a screenshot of a generated floor.
       const T=24,r={x0:2,x1:9,y0:3,y1:14},g=Array.from({length:17},(_,y)=>Array.from({length:12},(_,x)=>x>=2&&x<=9&&y>=3&&y<=14&&!(Math.abs(x-5.5)>2.6&&(y<5||y>12))?0:1));
       const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild;
+      if(finish)merApplyRoomShape(g,r,type);
       c.save();try{
         c.fillStyle=p.rock[3];c.fillRect(0,0,288,408);
         c.save();merRoomArtMask(c,g,r,T,"floor",()=>false);c.fillStyle=p.floor[1];c.fillRect(0,0,288,408);if(finish)merPaintRoomArt(c,type,24,24,240,360,127,"floor");c.restore();
