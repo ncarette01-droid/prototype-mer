@@ -471,6 +471,11 @@
       for(let y=r.y0+1;y<r.y1;y++)for(let x=r.cx-1;x<=r.cx+1;x++)g[y][x]=0;
     }
     if(new URLSearchParams(location.search).get("test")==="1")window.__merRoomShapeSignatures=()=>["wild","crystal","forgotten","water","relic"].map(type=>{const r={x0:1,x1:8,y0:1,y1:12},g=Array.from({length:14},()=>Array(10).fill(1));merApplyRoomShape(g,r,type);return g.map(row=>row.join("")).join("/");});
+    function merSealRoomExterior(g,rooms){
+      for(let y=0;y<g.length;y++)for(let x=0;x<g[y].length;x++){
+        if(!rooms.some(r=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1))g[y][x]=1;
+      }
+    }
     function generateMineFloor(floor, opts = {}) {
  if(isMainMine() && floor===1) opts={...opts,pieces:3};
       // 2.6.257 : les donjons des étages 1 à 5 sont eux aussi faits de pièces (avec leurs éléments propres)
@@ -608,7 +613,9 @@
           link(o[0], o[1], r.cx, r.cy);
           if(composed){let x=o[0],y=o[1];while(x!==r.cx||y!==r.cy){for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const a=x+k,b=y+j;if(a>=r.x0&&a<=r.x1&&b>=r.y0&&b<=r.y1)g[b][a]=0;}if(x!==r.cx)x+=Math.sign(r.cx-x);else y+=Math.sign(r.cy-y);}}
         }
-        for(let x=oa[0],y=oa[1],n=0;n<200;n++){
+        // The live main mine is a graph of independent rooms, not a tunnel network.
+        // Old mines keep their legacy corridors; main-mine exits link only by metadata.
+        if(!composed)for(let x=oa[0],y=oa[1],n=0;n<200;n++){
           carve(x,y,1);
           if(x===ob[0]&&y===ob[1])break;
           x+=Math.sign(ob[0]-x);y+=Math.sign(ob[1]-y);
@@ -620,7 +627,7 @@
         // les cases d'arrivée, juste à l'intérieur de chaque pièce, restent libres
         g[ob[1] + dy][ob[0] + dx] = 0;
         g[oa[1] - dy][oa[0] - dx] = 0;
-        doors.push({ x: (oa[0] + ob[0]) / 2 + 0.5, y: (oa[1] + ob[1]) / 2 + 0.5 });
+        if(!composed)doors.push({ x: (oa[0] + ob[0]) / 2 + 0.5, y: (oa[1] + ob[1]) / 2 + 0.5 });
       }
       const r0 = rooms[0];
       let ent = { x: r0.cx, y: r0.y1 - 2 };
@@ -632,6 +639,8 @@
       }
       carve(ent.x, ent.y, 1);
       link(ent.x, ent.y, r0.cx, r0.cy);
+      // Seal stray cells from link/carve; no floor exists outside any room.
+      if(composed)merSealRoomExterior(g,rooms);
       // composante connexe depuis l'entrée
       {
         const seen = g.map((r) => r.map(() => 0)),
@@ -3837,7 +3846,10 @@
         // One unmistakable focal point at the upper end of each scene.
         if(p.focus==="mine"){
           shape("M60 99 Q61 22 150 10 Q240 24 240 99Z",grad(60,12,240,100,[p.rock[0],p.rock[2],p.rock[3]]));
-          shape("M94 105 V46 L150 25 207 47 V105Z","#211f1a");
+          // A boarded-off extraction face, never a fake open exit.
+          shape("M94 105 V46 L150 25 207 47 V105Z",grad(94,35,207,105,["#77674e","#554936","#342e26"]));
+          for(let x=98;x<206;x+=12){const y=46-Math.max(0,22-Math.abs(x-150)*.42);line("M"+x+" "+y+" V105","#342c23",1.3);}
+          line("M97 70 H204 M97 92 H204","#3d352a",4);
           for(const x of [88,204]){shape("M"+(x-8)+" 105 L"+(x-5)+" 43 "+(x+10)+" 37 "+(x+10)+" 105Z","#846346");line("M"+(x-3)+" 48 v52","#c0a077",2);}
           shape("M77 36 L150 17 220 36 218 48 150 30 80 48Z","#a98a60");
           line("M105 102 L123 58 M197 102 L178 58","#89847b",3);
