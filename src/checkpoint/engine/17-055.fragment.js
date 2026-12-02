@@ -559,7 +559,7 @@
           if (R() < 0.4) g[py + 1][px] = 1;
         }
       }
-      if(composed)rooms.forEach((r,i)=>merApplyRoomShape(g,r,F0===1?["wild","crystal","forgotten","water"][i]:merRoomArtType(r.theme,floor,r.slot)));
+      if(composed)rooms.forEach((r,i)=>merApplyRoomShape(g,r,F0===1?["forgotten","relic","wild","water"][i]:merRoomArtType(r.theme,floor,r.slot)));
       const carve = (cx, cy, r) => {
         for (let j = -r; j <= r; j++)
           for (let i = -r; i <= r; i++) {
@@ -636,6 +636,10 @@
           ent = { x: r0.cx, y: Math.min(yy, r0.y1 - 2) };
           break;
         }
+      }
+      if(composed){
+        ent={x:r0.cx,y:r0.y1-1};
+        for(let y=r0.cy;y<=ent.y;y++)for(let x=ent.x-1;x<=ent.x+1;x++)g[y][x]=0;
       }
       carve(ent.x, ent.y, 1);
       link(ent.x, ent.y, r0.cx, r0.cy);
@@ -3812,9 +3816,15 @@
         const grad=(x,y,x2,y2,colors)=>{const a=c.createLinearGradient(x,y,x2,y2);colors.forEach((col,i)=>a.addColorStop(i/(colors.length-1),col));return a;};
         if(layer==="floor"){
           // Subtle broad colour fields, never physical features on walkable floor.
-          c.globalAlpha*=.28;
+          c.globalAlpha*=.55;
           const ground=c.createRadialGradient(150,238,12,150,238,215);ground.addColorStop(0,p.floor[0]);ground.addColorStop(1,p.floor[1]);c.fillStyle=ground;c.fillRect(0,0,300,450);
           for(let i=0;i<18;i++){const a=rnd()*Math.PI*2,x=150+Math.cos(a)*(92+rnd()*60),y=230+Math.sin(a)*(128+rnd()*80),w=12+rnd()*24;c.beginPath();c.ellipse(x,y,w,3+rnd()*7,a*.4,0,Math.PI*2);const wash=c.createRadialGradient(x,y,0,x,y,w);wash.addColorStop(0,(i%2?p.floor[1]:p.floor[0])+"a0");wash.addColorStop(1,(i%2?p.floor[1]:p.floor[0])+"00");c.fillStyle=wash;c.fill();}
+          // Broad irregular earth washes and fine gravel, all baked into the cache.
+          for(let j=0;j<42;j++){
+            const x=22+rnd()*256,y=40+rnd()*380,w=6+rnd()*22,h=2+rnd()*7;
+            const wash=c.createRadialGradient(x,y,0,x,y,w);wash.addColorStop(0,(j%2?p.floor[0]:p.floor[1])+"70");wash.addColorStop(1,(j%2?p.floor[0]:p.floor[1])+"00");
+            c.fillStyle=wash;c.beginPath();c.ellipse(x,y,w,h,rnd()-.5,0,Math.PI*2);c.fill();
+          }
           if(type==="forgotten"||type==="relic"){
             // Faint dust and masonry fragments at the margins, not fake walkable objects.
             for(let i=0;i<12;i++){
@@ -3827,7 +3837,15 @@
           return;
         }
         // Cohesive broad silhouettes with rounded bevels and asymmetrical faces.
-        c.fillStyle=p.rock[3];c.fillRect(0,0,300,450);
+        // One continuous rock mass, with broad pigment bands rather than per-tile seams.
+        c.fillStyle=grad(0,0,300,450,[p.rock[2],p.rock[3],p.rock[2]]);c.fillRect(0,0,300,450);
+        for(let j=0;j<14;j++){
+          const y=j*33+12+rnd()*13,x=20+rnd()*240;
+          const wash=c.createRadialGradient(x,y,0,x,y,60+rnd()*40);
+          wash.addColorStop(0,p.rock[1]+"55");wash.addColorStop(1,p.rock[1]+"00");
+          c.fillStyle=wash;c.fillRect(0,y-90,300,180);
+          line("M0 "+y+" Q70 "+(y-14)+" 145 "+(y+5)+" T300 "+(y-7),p.rock[3]+"70",2);
+        }
         shape("M0 0 H300 V105 Q260 84 235 96 Q197 59 164 83 Q116 56 77 91 Q42 80 0 111Z",grad(0,0,0,125,[p.rock[1],p.rock[2],p.rock[3]]));
         shape("M0 0 H118 Q109 32 72 49 Q66 76 41 92 Q49 142 30 180 Q48 233 21 267 Q40 320 0 348Z",grad(0,75,70,130,[p.rock[0],p.rock[1],p.rock[2]]));
         shape("M300 0 H198 Q200 27 233 47 Q250 69 255 105 Q239 157 270 186 Q250 230 281 274 Q260 331 300 368Z",grad(230,40,300,150,[p.rock[1],p.rock[2],p.rock[3]]));
@@ -3877,7 +3895,7 @@
       c.clip();return n;
     }
     const merRoomAir=Object.freeze({
-      wild:{rgb:"184,219,140",strength:.28},crystal:{rgb:"148,219,239",strength:.34},forgotten:{rgb:"255,199,125",strength:.22},water:{rgb:"142,223,213",strength:.31},relic:{rgb:"222,190,135",strength:.24}
+      wild:{rgb:"184,219,140",strength:.28},crystal:{rgb:"148,219,239",strength:.34},forgotten:{rgb:"255,195,112",strength:.29},water:{rgb:"142,223,213",strength:.31},relic:{rgb:"238,202,145",strength:.30}
     });
     function merPaintRoomMotion(c,type,X,Y,W,H,phase){
       c.save();try{
@@ -3944,7 +3962,7 @@
           if(finish){for(let j=1;j<P.length-1;j++){const a=P[j-1],b=P[j],d=P[j+1];path.lineTo(b[0]+(a[0]-b[0])*.25,b[1]+(a[1]-b[1])*.25);path.quadraticCurveTo(b[0],b[1],b[0]+(d[0]-b[0])*.25,b[1]+(d[1]-b[1])*.25);}}else for(let j=1;j<P.length-1;j++)path.lineTo(...P[j]);
           path.lineTo(...P[P.length-1]);
           // Soft contact band straddles the collision edge, not the playable centre.
-          for(const [w,col] of [[.42,"rgba(28,38,31,.10)"],[.28,"rgba(30,40,34,.16)"],[.16,p.rock[2]+"b0"],[.055,p.rock[0]+"86"]]){
+          for(const [w,col] of [[.85,"rgba(20,25,22,.12)"],[.55,"rgba(25,31,26,.17)"],[.32,"rgba(30,37,30,.20)"],[.16,p.rock[2]+"a0"],[.035,p.rock[0]+"45"]]){
             c.lineWidth=T*w;c.strokeStyle=col;c.stroke(path);
           }
           if(!finish)continue;
