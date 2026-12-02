@@ -1928,7 +1928,7 @@
             shade.addColorStop(0.45, "#080a0b70");
             shade.addColorStop(1, "#080a0b00");
             c.fillStyle = shade;
-            c.fillRect(X, Y, T, T * 1.05);
+            if(window.__merLiveArtPreview&&isMainMine()){const soft=c.createRadialGradient(X+T*.5,Y,0,X+T*.5,Y,T*1.1);soft.addColorStop(0,"#080a0b88");soft.addColorStop(1,"#080a0b00");c.fillStyle=soft;c.beginPath();c.ellipse(X+T*.5,Y,T*1.1,T*.85,0,0,Math.PI*2);c.fill();}else c.fillRect(X,Y,T,T*1.05);
           }
         }
       for (let y = 0; y < H; y++)
@@ -3643,9 +3643,9 @@
         const grad=(x,y,x2,y2,colors)=>{const a=c.createLinearGradient(x,y,x2,y2);colors.forEach((col,i)=>a.addColorStop(i/(colors.length-1),col));return a;};
         if(layer==="floor"){
           // Subtle broad colour fields, never physical features on walkable floor.
-          c.globalAlpha*=.40;
+          c.globalAlpha*=.28;
           const ground=c.createRadialGradient(150,238,12,150,238,215);ground.addColorStop(0,p.floor[0]);ground.addColorStop(1,p.floor[1]);c.fillStyle=ground;c.fillRect(0,0,300,450);
-          for(let i=0;i<18;i++){const a=rnd()*Math.PI*2,x=150+Math.cos(a)*(92+rnd()*60),y=230+Math.sin(a)*(128+rnd()*80),w=12+rnd()*24;c.beginPath();c.ellipse(x,y,w,3+rnd()*7,a*.4,0,Math.PI*2);c.fillStyle=i%2?p.floor[1]:p.floor[0];c.fill();}
+          for(let i=0;i<18;i++){const a=rnd()*Math.PI*2,x=150+Math.cos(a)*(92+rnd()*60),y=230+Math.sin(a)*(128+rnd()*80),w=12+rnd()*24;c.beginPath();c.ellipse(x,y,w,3+rnd()*7,a*.4,0,Math.PI*2);const wash=c.createRadialGradient(x,y,0,x,y,w);wash.addColorStop(0,(i%2?p.floor[1]:p.floor[0])+"a0");wash.addColorStop(1,(i%2?p.floor[1]:p.floor[0])+"00");c.fillStyle=wash;c.fill();}
           c.globalAlpha*=.65;
           for(let i=0;i<9;i++){const side=i%2?1:-1,x=150+side*(85+rnd()*44),y=55+rnd()*340;line("M"+x+" "+y+" q"+(-side*13)+" -8 "+(-side*22)+" -3 l"+(-side*10)+" 9",p.rock[2],.9);}
           return;
@@ -3736,10 +3736,10 @@
         const type=r.theme?merRoomArtType(r.theme,floor,r.slot||0):(r.artType||merRoomArtType(r.theme,floor,r.slot||0)),X=(r.x0-1)*T,Y=(r.y0-2)*T,W=(r.x1-r.x0+3)*T,H=(r.y1-r.y0+4)*T;
         const seed=floor*7919+(r.slot||0)*103;
         const reserved=(x,y)=>sortieProche(x,y,1.6)||Math.hypot(x-ent.x,y-ent.y)<1.9||eauDonjonT(x,y);
-        const occupied=new Set((mine.rocks||[]).map(o=>Math.floor(o.y/T)*g[0].length+Math.floor(o.x/T)));
-        const entry={type,slot:r.slot,rare,wall:0,floor:0};
+        const entry={type,slot:r.slot,rare,wall:0,floor:0,continuous:true};
         for(const layer of ["wall","floor"]){c.save();try{
-          entry[layer]=merRoomArtMask(c,g,r,T,layer,(x,y)=>reserved(x,y)||(layer==="floor"&&(occupied.has(y*g[0].length+x)||(mine.solides||[]).some(o=>Math.hypot(o.x-(x+.5)*T,o.y-(y+.5)*T)<o.r+T*.6))));
+          // Pigment is not an obstacle: no square holes under rocks, ladders or columns.
+          entry[layer]=merRoomArtMask(c,g,r,T,layer,layer==="floor"?(x,y)=>eauDonjonT(x,y):reserved);
           merPaintRoomArt(c,type,X,Y,W,H,seed,layer);
           if(rare&&layer==="wall")merPaintRareRoom(c,rare,X,Y,W,H);
         }finally{c.restore();}}

@@ -2188,7 +2188,7 @@ function wormSurface(m, a, r) {
     const MINE_ZOOM = 1.45 * 1.12 * REGLAGES.camera.zoomMine;
     function mineDraw(frameDt = 1 / 60) {
       updateCameraZoom();
-      const z = MINE_ZOOM,
+      const z = MINE_ZOOM*(merRoomMode()?1.16:1),
         oW = W,
         oH = H;
       mine.z = z;
