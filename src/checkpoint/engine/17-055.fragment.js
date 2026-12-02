@@ -3737,6 +3737,62 @@
         }finally{c.restore();}
       }
     }
+    // Broad structural silhouettes: painted only on solid wall tiles by the caller.
+    // Do not add door-shaped openings here; actual exits are rendered by drawMineSorties.
+    function merPaintRoomStructure(c,type,seed){
+      if(type!=="forgotten"&&type!=="relic")return;
+      const stone=type==="relic",variant=(seed>>>0)%3;
+      c.save();try{
+        const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+        const line=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(d));};
+        const grad=(x,y,x2,y2,colors)=>{const a=c.createLinearGradient(x,y,x2,y2);colors.forEach((v,i)=>a.addColorStop(i/(colors.length-1),v));return a;};
+        if(stone){
+          // A shallow vaulted ceiling, not a second, non-interactive exit.
+          shape("M0 0 H300 V34 Q225 12 150 20 Q75 12 0 34Z",grad(0,0,0,39,["#3a3b32","#696655","#a49a80"]));
+          for(let j=0;j<9;j++){
+            const x=j*34-2,y=15+11*Math.pow((x-150)/150,2);
+            shape("M"+x+" "+y+" l30 -3 3 19 -31 4Z",grad(x,y,x+12,y+22,["#a49a80","#817b66","#514e42"]));
+            line("M"+x+" "+y+" l30 -3","#c1b292",1);
+          }
+          for(const side of [0,1]){
+            c.save();try{
+              if(side){c.translate(300,0);c.scale(-1,1);}
+              const ys=variant===1?[92,260]:[72,214,357];
+              for(const y of ys){
+                shape("M0 "+(y-24)+" L31 "+(y-18)+" L37 "+(y+70)+" L0 "+(y+78)+"Z","rgba(20,25,22,.55)");
+                shape("M0 "+(y-20)+" L19 "+(y-16)+" L21 "+(y+67)+" L0 "+(y+70)+"Z",grad(0,y,22,y,["#a69b83","#8a816b","#514f45"]));
+                shape("M19 "+(y-16)+" l12 6 2 72 -12 5Z","#4d4d40");
+                for(let j=0;j<6;j++){const q=y-9+j*13;line("M0 "+q+" L20 "+(q+2)+" l12 -4","#49493f",1.3);}
+                shape("M0 "+(y-24)+" L27 "+(y-21)+" L31 "+(y-12)+" L0 "+(y-15)+"Z","#a99e84");
+                shape("M0 "+(y+61)+" L28 "+(y+60)+" L34 "+(y+70)+" L0 "+(y+74)+"Z","#77725f");
+                line("M8 "+(y+8)+" l5 8 -4 9 5 7","#514e43",1.1);
+              }
+            }finally{c.restore();}
+          }
+        }else{
+          // Worn ceiling truss and deep buttress shadows follow the rock silhouette.
+          shape("M0 12 L150 2 300 12 300 34 150 23 0 34Z","rgba(20,19,16,.55)");
+          shape("M0 5 L150 0 300 5 300 21 150 15 0 21Z",grad(0,0,0,23,["#a48a61","#836548","#493d30"]));
+          line("M0 8 L150 3 300 8","#c2a376",1.5);
+          line("M10 15 L120 10 M175 10 L290 15","#624c36",1.2);
+          for(const side of [0,1]){
+            c.save();try{
+              if(side){c.translate(300,0);c.scale(-1,1);}
+              const ys=variant===2?[52,196,330]:[42,178,310];
+              for(const y of ys){
+                shape("M0 "+y+" L27 "+(y+8)+" L31 "+(y+86)+" L0 "+(y+80)+"Z","rgba(20,19,16,.45)");
+                shape("M0 "+y+" L13 "+(y+4)+" L15 "+(y+76)+" L0 "+(y+80)+"Z",grad(0,y,16,y,["#ac8a5e","#816345","#4d3e2d"]));
+                shape("M0 "+(y+12)+" L37 "+(y-14)+" L41 "+(y-8)+" L8 "+(y+32)+"Z",grad(0,y+20,36,y-14,["#6d5339","#a08255","#554333"]));
+                line("M2 "+(y+14)+" L36 "+(y-11),"#bc9b70",1.1);
+                line("M5 "+(y+35)+" l2 35","#513f2e",1);
+                if(variant===1&&y===ys[1])line("M0 "+(y+51)+" l9 -6 -4 13 9 4","#302b23",1.7);
+                for(const q of [y+20,y+65]){c.beginPath();c.arc(7,q,1.8,0,Math.PI*2);c.fillStyle="#3d3b31";c.fill();}
+              }
+            }finally{c.restore();}
+          }
+        }
+      }finally{c.restore();}
+    }
     function merPaintRoomArt(c,type,X,Y,W,H,seed,layer){
       const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild;let v=seed>>>0;
       const rnd=()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);
@@ -3790,6 +3846,7 @@
           for(const x of [133,169]){c.beginPath();c.arc(x,96,5,0,Math.PI*2);c.fillStyle="#423c31";c.fill();}
           for(const x of [78,222]){const glow=c.createRadialGradient(x,67,0,x,67,18);glow.addColorStop(0,"rgba(255,209,127,.65)");glow.addColorStop(1,"rgba(255,209,127,0)");c.fillStyle=glow;c.fillRect(x-18,49,36,36);c.fillStyle="#f1ca8a";c.fillRect(x-2,63,4,8);}
         }else merCaveLandmark(c,p.focus,150,54,204,108);
+        merPaintRoomStructure(c,type,seed);
         merPaintAbandonedHistory(c,type,rnd);
         // Long, fine contours bind the top and side masses.
         line("M0 107 Q36 85 55 56 Q83 22 116 25 M300 101 Q265 78 245 51 Q220 21 188 23",p.rock[0],1.8);
@@ -3808,7 +3865,7 @@
       c.clip();return n;
     }
     const merRoomAir=Object.freeze({
-      wild:{rgb:"184,219,140",strength:.28},crystal:{rgb:"148,219,239",strength:.34},forgotten:{rgb:"255,199,125",strength:.22},water:{rgb:"142,223,213",strength:.31},relic:{rgb:"207,184,239",strength:.25}
+      wild:{rgb:"184,219,140",strength:.28},crystal:{rgb:"148,219,239",strength:.34},forgotten:{rgb:"255,199,125",strength:.22},water:{rgb:"142,223,213",strength:.31},relic:{rgb:"222,190,135",strength:.24}
     });
     function merPaintRoomMotion(c,type,X,Y,W,H,phase){
       c.save();try{
