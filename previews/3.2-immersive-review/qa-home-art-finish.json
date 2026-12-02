@@ -1,0 +1,566 @@
+[
+  {
+    "browser": "chromium",
+    "referenceStable": true,
+    "visibleChange": true,
+    "geometryUnchanged": true,
+    "zoom": true,
+    "saveUnchanged": true,
+    "liveHome": true,
+    "separateProgress": true,
+    "native": [
+      {
+        "id": "house:audit0",
+        "bounds": {
+          "l": 27,
+          "t": 39,
+          "r": 266,
+          "b": 245,
+          "w": 240,
+          "h": 207,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 316,
+          "t": 287,
+          "r": 403,
+          "b": 312,
+          "w": 88,
+          "h": 26,
+          "clipped": false
+        },
+        "rx": 39,
+        "ry": 7.199999999999999
+      },
+      {
+        "id": "house:audit1",
+        "bounds": {
+          "l": 39,
+          "t": 84,
+          "r": 266,
+          "b": 245,
+          "w": 228,
+          "h": 162,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 316,
+          "t": 287,
+          "r": 403,
+          "b": 312,
+          "w": 88,
+          "h": 26,
+          "clipped": false
+        },
+        "rx": 39,
+        "ry": 7.199999999999999
+      },
+      {
+        "id": "etabli:audit1",
+        "bounds": {
+          "l": 34,
+          "t": 102,
+          "r": 231,
+          "b": 196,
+          "w": 198,
+          "h": 95,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 322,
+          "t": 288,
+          "r": 397,
+          "b": 311,
+          "w": 76,
+          "h": 24,
+          "clipped": false
+        },
+        "rx": 33.6,
+        "ry": 6
+      },
+      {
+        "id": "etabli:audit2",
+        "bounds": {
+          "l": 34,
+          "t": 38,
+          "r": 261,
+          "b": 200,
+          "w": 228,
+          "h": 163,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 322,
+          "t": 288,
+          "r": 397,
+          "b": 311,
+          "w": 76,
+          "h": 24,
+          "clipped": false
+        },
+        "rx": 33.6,
+        "ry": 6
+      },
+      {
+        "id": "etabli:audit3",
+        "bounds": {
+          "l": 23,
+          "t": 38,
+          "r": 261,
+          "b": 200,
+          "w": 239,
+          "h": 163,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 322,
+          "t": 288,
+          "r": 397,
+          "b": 311,
+          "w": 76,
+          "h": 24,
+          "clipped": false
+        },
+        "rx": 33.6,
+        "ry": 6
+      },
+      {
+        "id": "yard:audit",
+        "bounds": {
+          "l": 60,
+          "t": 57,
+          "r": 364,
+          "b": 252,
+          "w": 305,
+          "h": 196,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 302,
+          "t": 283,
+          "r": 417,
+          "b": 316,
+          "w": 116,
+          "h": 34,
+          "clipped": false
+        },
+        "rx": 51.00000000000001,
+        "ry": 8.84
+      }
+    ],
+    "foundations": [
+      {
+        "rx": 39,
+        "ry": 11.7,
+        "w": 114,
+        "h": 49
+      },
+      {
+        "rx": 39,
+        "ry": 11.7,
+        "w": 114,
+        "h": 49
+      },
+      {
+        "rx": 33.6,
+        "ry": 10.08,
+        "w": 100,
+        "h": 45
+      },
+      {
+        "rx": 33.6,
+        "ry": 10.08,
+        "w": 100,
+        "h": 45
+      },
+      {
+        "rx": 33.6,
+        "ry": 10.08,
+        "w": 100,
+        "h": 45
+      },
+      {
+        "rx": 51.00000000000001,
+        "ry": 15.3,
+        "w": 145,
+        "h": 58
+      }
+    ],
+    "stats": {
+      "depth": {
+        "frames": 31,
+        "nonempty": 27,
+        "maxEntries": 23,
+        "mismatches": 0
+      },
+      "world": {
+        "entries": 17,
+        "estimatedBytes": 5544396,
+        "maxBytes": 33554432,
+        "maxEntries": 256,
+        "hits": 100,
+        "misses": 17,
+        "evictions": 0
+      },
+      "trees": {
+        "entries": 24,
+        "estimatedBytes": 2465792,
+        "maxBytes": 25165824,
+        "maxEntries": 256,
+        "hits": 953,
+        "misses": 24,
+        "evictions": 0
+      },
+      "errors": 0,
+      "canvas": 1024317
+    },
+    "mineAudit": {
+      "audit": {
+        "walls": 99,
+        "roots": 7,
+        "wet": 23,
+        "motifs": 6,
+        "themes": {
+          "fungi": 2,
+          "roots": 2,
+          "seep": 2
+        },
+        "floorDetail": 20,
+        "ledges": {
+          "count": 3,
+          "solid": true,
+          "types": [
+            "seep",
+            "strata",
+            "strata"
+          ]
+        },
+        "landmarks": {
+          "count": 3,
+          "solid": true,
+          "types": [
+            "cascade",
+            "rootHall",
+            "geode"
+          ]
+        },
+        "compositions": [
+          {
+            "type": "wild",
+            "slot": 0,
+            "rare": null,
+            "wall": 45,
+            "floor": 60
+          },
+          {
+            "type": "crystal",
+            "slot": 1,
+            "rare": null,
+            "wall": 65,
+            "floor": 46
+          },
+          {
+            "type": "forgotten",
+            "slot": 3,
+            "rare": null,
+            "wall": 71,
+            "floor": 53
+          }
+        ],
+        "floor": 1,
+        "cols": 26,
+        "rows": 38
+      },
+      "grid": 38,
+      "engineErrors": 0
+    }
+  },
+  {
+    "browser": "webkit",
+    "referenceStable": true,
+    "visibleChange": true,
+    "geometryUnchanged": true,
+    "zoom": true,
+    "saveUnchanged": true,
+    "liveHome": true,
+    "separateProgress": true,
+    "native": [
+      {
+        "id": "house:audit0",
+        "bounds": {
+          "l": 27,
+          "t": 39,
+          "r": 266,
+          "b": 245,
+          "w": 240,
+          "h": 207,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 316,
+          "t": 287,
+          "r": 403,
+          "b": 312,
+          "w": 88,
+          "h": 26,
+          "clipped": false
+        },
+        "rx": 39,
+        "ry": 7.199999999999999
+      },
+      {
+        "id": "house:audit1",
+        "bounds": {
+          "l": 39,
+          "t": 84,
+          "r": 266,
+          "b": 245,
+          "w": 228,
+          "h": 162,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 316,
+          "t": 287,
+          "r": 403,
+          "b": 312,
+          "w": 88,
+          "h": 26,
+          "clipped": false
+        },
+        "rx": 39,
+        "ry": 7.199999999999999
+      },
+      {
+        "id": "etabli:audit1",
+        "bounds": {
+          "l": 34,
+          "t": 102,
+          "r": 231,
+          "b": 196,
+          "w": 198,
+          "h": 95,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 322,
+          "t": 288,
+          "r": 397,
+          "b": 311,
+          "w": 76,
+          "h": 24,
+          "clipped": false
+        },
+        "rx": 33.6,
+        "ry": 6
+      },
+      {
+        "id": "etabli:audit2",
+        "bounds": {
+          "l": 34,
+          "t": 38,
+          "r": 261,
+          "b": 200,
+          "w": 228,
+          "h": 163,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 322,
+          "t": 288,
+          "r": 397,
+          "b": 311,
+          "w": 76,
+          "h": 24,
+          "clipped": false
+        },
+        "rx": 33.6,
+        "ry": 6
+      },
+      {
+        "id": "etabli:audit3",
+        "bounds": {
+          "l": 23,
+          "t": 38,
+          "r": 261,
+          "b": 200,
+          "w": 239,
+          "h": 163,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 322,
+          "t": 288,
+          "r": 397,
+          "b": 311,
+          "w": 76,
+          "h": 24,
+          "clipped": false
+        },
+        "rx": 33.6,
+        "ry": 6
+      },
+      {
+        "id": "yard:audit",
+        "bounds": {
+          "l": 60,
+          "t": 57,
+          "r": 364,
+          "b": 252,
+          "w": 305,
+          "h": 196,
+          "clipped": false
+        },
+        "foundation": true,
+        "groundBounds": {
+          "l": 302,
+          "t": 283,
+          "r": 417,
+          "b": 316,
+          "w": 116,
+          "h": 34,
+          "clipped": false
+        },
+        "rx": 51.00000000000001,
+        "ry": 8.84
+      }
+    ],
+    "foundations": [
+      {
+        "rx": 39,
+        "ry": 11.7,
+        "w": 114,
+        "h": 49
+      },
+      {
+        "rx": 39,
+        "ry": 11.7,
+        "w": 114,
+        "h": 49
+      },
+      {
+        "rx": 33.6,
+        "ry": 10.08,
+        "w": 100,
+        "h": 45
+      },
+      {
+        "rx": 33.6,
+        "ry": 10.08,
+        "w": 100,
+        "h": 45
+      },
+      {
+        "rx": 33.6,
+        "ry": 10.08,
+        "w": 100,
+        "h": 45
+      },
+      {
+        "rx": 51.00000000000001,
+        "ry": 15.3,
+        "w": 145,
+        "h": 58
+      }
+    ],
+    "stats": {
+      "depth": {
+        "frames": 10,
+        "nonempty": 9,
+        "maxEntries": 24,
+        "mismatches": 0
+      },
+      "world": {
+        "entries": 17,
+        "estimatedBytes": 5544396,
+        "maxBytes": 33554432,
+        "maxEntries": 256,
+        "hits": 37,
+        "misses": 17,
+        "evictions": 0
+      },
+      "trees": {
+        "entries": 24,
+        "estimatedBytes": 2465792,
+        "maxBytes": 25165824,
+        "maxEntries": 256,
+        "hits": 371,
+        "misses": 24,
+        "evictions": 0
+      },
+      "errors": 0,
+      "canvas": 1024317
+    },
+    "mineAudit": {
+      "audit": {
+        "walls": 99,
+        "roots": 7,
+        "wet": 23,
+        "motifs": 6,
+        "themes": {
+          "fungi": 2,
+          "roots": 2,
+          "seep": 2
+        },
+        "floorDetail": 20,
+        "ledges": {
+          "count": 3,
+          "solid": true,
+          "types": [
+            "seep",
+            "strata",
+            "strata"
+          ]
+        },
+        "landmarks": {
+          "count": 3,
+          "solid": true,
+          "types": [
+            "cascade",
+            "rootHall",
+            "geode"
+          ]
+        },
+        "compositions": [
+          {
+            "type": "wild",
+            "slot": 0,
+            "rare": null,
+            "wall": 45,
+            "floor": 61
+          },
+          {
+            "type": "crystal",
+            "slot": 1,
+            "rare": null,
+            "wall": 65,
+            "floor": 46
+          },
+          {
+            "type": "forgotten",
+            "slot": 3,
+            "rare": null,
+            "wall": 71,
+            "floor": 53
+          }
+        ],
+        "floor": 1,
+        "cols": 26,
+        "rows": 38
+      },
+      "grid": 38,
+      "engineErrors": 0
+    }
+  }
+]
