@@ -2476,6 +2476,7 @@ c.fillStyle="#3d3c3e";
       mine.lost = null;
       mine.trail = [];
       mine.secretUsed = new Set();
+      const inRoom=(x,y)=>!merRoomMode()||mine.map.rooms.some(r=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1);
       const openT = (x, y) => x >= 0 && y >= 0 && x < C && y < H && g[y][x] === 0;
       // salle secrète derrière un mur fissuré (pas dans les donjons)
       if (!mine.map.dungeon && floor % REGLAGES.salleSecrete.tousLes === 2) {
@@ -2490,7 +2491,7 @@ c.fillStyle="#3d3c3e";
                   ok = false;
                   break;
                 }
-            if (ok && Math.hypot(x - ent.x, y - ent.y) > 6) cand.push([x, y]);
+            if (ok && inRoom(x,y+1) && Math.hypot(x - ent.x, y - ent.y) > 6 && !sortieProche(x,y,2)) cand.push([x, y]);
           }
         if (cand.length) {
           const [x, y] = cand[Math.floor(Math.random() * cand.length)];
@@ -2528,7 +2529,7 @@ c.fillStyle="#3d3c3e";
       const cells = [];
       for (let y = 1; y < H - 1; y++)
         for (let x = 1; x < C - 1; x++) {
-          if (!openT(x, y) || mine.secretUsed.has(y * C + x) || Math.hypot(x - ent.x, y - ent.y) < 4)
+          if (!openT(x, y) || !inRoom(x,y) || mine.secretUsed.has(y * C + x) || Math.hypot(x - ent.x, y - ent.y) < 4)
             continue;
           const px = (x + 0.5) * T,
             py = (y + 0.5) * T;
@@ -2552,7 +2553,8 @@ c.fillStyle="#3d3c3e";
       for (let i = 0; i < n; i++) {
         const L = nearWall.length ? nearWall : cells;
         if (!L.length) break;
-        const [x, y] = L.splice(Math.floor(Math.random() * L.length), 1)[0];
+        const chosen=L.splice(Math.floor(Math.random()*L.length),1)[0], [x,y]=chosen;
+        if(L!==cells){const k=cells.indexOf(chosen);if(k>=0)cells.splice(k,1);}
         const k = mine.cur === "crypte" || Math.random() >= 0.5 ? "jar" : "crate", // (crypte : des urnes, pas de caisses)
           hp = k === "crate" ? 2 : 1;
         mine.rocks.push({
@@ -3098,7 +3100,7 @@ c.fillStyle="#3d3c3e";
               x = q.x + Math.cos(a) * r,
               y = q.y + Math.sin(a) * r;
             if (
-              isMineWall(x, y) ||
+              isMineWall(x, y) || !merRoomAllows(x,y) ||
               mine.rocks.some((o) => Math.hypot(o.x - x, o.y - y) < 18) ||
               Math.hypot(foot.x - x, foot.y - y) < 16
             )

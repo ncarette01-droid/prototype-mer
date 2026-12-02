@@ -3604,6 +3604,35 @@
     function merRoomArtType(theme,floor,slot){
       return ({mousse:"wild",champignons:"wild",inondee:"water",lagune:"water",cristaux:"crystal",recif:"crystal",obsidienne:"crystal",abandonnee:"forgotten",forge:"forgotten",ossuaire:"relic"})[theme]||["wild","forgotten","water","crystal","relic"][(floor+slot)%5];
     }
+    const merRareRooms=Object.freeze({sanctuary:"Sanctuaire des racines",vault:"Cathédrale de cristal",shrine:"Observatoire englouti"});
+    function merRareRoomKind(floor,slot,index,count){
+      if(floor<6||floor%4!==2||index!==count-1)return null;
+      return ["sanctuary","vault","shrine"][(Math.floor(floor/4)+slot)%3];
+    }
+    function merPaintRareRoom(c,kind,X,Y,W,H){
+      if(!merRareRooms[kind])return;
+      c.save();try{
+        c.translate(X,Y);c.scale(W/300,H/450);c.lineJoin=c.lineCap="round";
+        const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+        const line=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(d));};
+        const col=kind==="sanctuary"?["#a5b579","#617e55","#2d4639"]:kind==="vault"?["#c1e7df","#6d9fac","#34475f"]:["#d2bd9a","#8a8982","#394f58"];
+        const grad=c.createLinearGradient(0,0,0,140);grad.addColorStop(0,col[0]);grad.addColorStop(.4,col[1]);grad.addColorStop(1,col[2]);
+        shape("M28 140 Q22 48 78 19 Q150 -20 222 19 Q278 48 272 140 L237 132 Q235 51 150 36 Q65 51 63 132Z",grad);
+        line("M39 121 Q37 51 88 28 Q150 -4 212 28 Q263 51 261 121",col[0],2);
+        if(kind==="sanctuary"){
+          for(const s of [-1,1]){c.save();c.translate(150,0);c.scale(s,1);line("M4 0 C12 24 74 9 77 48 S39 75 54 125","#564e38",14);line("M6 2 C14 24 68 13 73 47 S35 75 52 122","#a6a071",2);for(let j=0;j<7;j++){const x=28+j*10,y=30+Math.sin(j)*8;shape("M"+x+" "+y+" q-10 5 -12 14 q15 -2 12 -14Z","#90ad64");}c.restore();}
+          merCaveLandmark(c,"rootHall",150,73,120,88);
+        }else if(kind==="vault"){
+          for(let j=0;j<9;j++){const x=55+j*23,y=108+Math.sin(j*2)*9,h=30+45*Math.abs(Math.sin(j*1.7));shape("M"+(x-9)+" "+y+" l-4 -"+(h*.64)+" l13 -"+(h*.36)+" l12 "+(h*.39)+" l-4 "+(h*.61)+"Z",j%2?col[1]:col[0]);line("M"+x+" "+(y-h+4)+" L"+(x+2)+" "+(y-5),"#d8f6e8",1.3);}
+        }else{
+          for(const x of [68,232]){shape("M"+(x-13)+" 125 l3 -78 20 -4 4 82Z",grad);line("M"+(x-6)+" 48 v73",col[0],2);}
+          c.beginPath();c.arc(150,62,34,0,Math.PI*2);c.strokeStyle=col[0];c.lineWidth=4;c.stroke();
+          c.beginPath();c.arc(150,62,23,0,Math.PI*2);c.strokeStyle=col[1];c.lineWidth=2;c.stroke();
+          for(let j=0;j<8;j++){const a=j*Math.PI/4;line("M"+(150+Math.cos(a)*25)+" "+(62+Math.sin(a)*25)+" L"+(150+Math.cos(a)*32)+" "+(62+Math.sin(a)*32),col[0],2);}
+          merCaveLandmark(c,"cascade",150,105,110,60);
+        }
+      }finally{c.restore();}
+    }
     function merPaintRoomArt(c,type,X,Y,W,H,seed,layer){
       const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild;let v=seed>>>0;
       const rnd=()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);
@@ -3701,21 +3730,24 @@
     window.__merRoomMotionPreview=(c,type,phase)=>{c.save();try{merPaintRoomMotion(c,type,24,24,240,360,phase);}finally{c.restore();}};
     function merComposeMineRooms(c,g,T,floor,ent){
       const info=[];
-      for(const r of mine.map.rooms||[]){
+      const rooms=mine.map.rooms||[];
+      for(const [index,r] of rooms.entries()){
+        const rare=merRareRoomKind(floor,r.slot||0,index,rooms.length);
         const type=r.theme?merRoomArtType(r.theme,floor,r.slot||0):(r.artType||merRoomArtType(r.theme,floor,r.slot||0)),X=(r.x0-1)*T,Y=(r.y0-2)*T,W=(r.x1-r.x0+3)*T,H=(r.y1-r.y0+4)*T;
         const seed=floor*7919+(r.slot||0)*103;
         const reserved=(x,y)=>sortieProche(x,y,1.6)||Math.hypot(x-ent.x,y-ent.y)<1.9||eauDonjonT(x,y);
         const occupied=new Set((mine.rocks||[]).map(o=>Math.floor(o.y/T)*g[0].length+Math.floor(o.x/T)));
-        const entry={type,slot:r.slot,wall:0,floor:0};
+        const entry={type,slot:r.slot,rare,wall:0,floor:0};
         for(const layer of ["wall","floor"]){c.save();try{
           entry[layer]=merRoomArtMask(c,g,r,T,layer,(x,y)=>reserved(x,y)||(layer==="floor"&&(occupied.has(y*g[0].length+x)||(mine.solides||[]).some(o=>Math.hypot(o.x-(x+.5)*T,o.y-(y+.5)*T)<o.r+T*.6))));
           merPaintRoomArt(c,type,X,Y,W,H,seed,layer);
+          if(rare&&layer==="wall")merPaintRareRoom(c,rare,X,Y,W,H);
         }finally{c.restore();}}
         info.push(entry);
       }
       return info;
     }
-    window.__merRoomArtPreview=(c,type,finish)=>{
+    window.__merRoomArtPreview=(c,type,finish,rare=null)=>{
       // Representative room template, explicitly not a screenshot of a generated floor.
       const T=24,r={x0:2,x1:9,y0:3,y1:14},g=Array.from({length:17},(_,y)=>Array.from({length:12},(_,x)=>x>=2&&x<=9&&y>=3&&y<=14&&!(Math.abs(x-5.5)>2.6&&(y<5||y>12))?0:1));
       const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild;
@@ -3724,11 +3756,12 @@
         c.fillStyle=p.rock[3];c.fillRect(0,0,288,408);
         c.save();merRoomArtMask(c,g,r,T,"floor",()=>false);c.fillStyle=p.floor[1];c.fillRect(0,0,288,408);if(finish)merPaintRoomArt(c,type,24,24,240,360,127,"floor");c.restore();
         c.save();merRoomArtMask(c,g,r,T,"wall",()=>false);c.fillStyle=p.rock[2];c.fillRect(0,0,288,408);
-        if(finish)merPaintRoomArt(c,type,24,24,240,360,127,"wall");
+        if(finish){merPaintRoomArt(c,type,24,24,240,360,127,"wall");if(rare)merPaintRareRoom(c,rare,24,24,240,360);}
         else for(let y=1;y<16;y++)for(let x=1;x<11;x++)if(g[y][x])window.__merCaveMotif(c,"strata",(x+.5)*T,(y+.5)*T,T,.8);
         c.restore();
       }finally{c.restore();}
     };
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merRareRoomPlan=merRareRoomKind;
     function merCaveFrontAlpha(o,x,y){
       const d=Math.max(Math.abs(x-o.x)/(o.w+12),Math.abs(y-(o.y+o.h*.45))/(o.h*.55+12));
       const t=Math.max(0,Math.min(1,(d-.65)/.55));return .22+.78*t*t*(3-2*t);
