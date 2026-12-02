@@ -523,7 +523,7 @@
       if(!merRoomMode()||!mine.room)return true;
       if(merRoomContains(mine.room,x,y,3))return true;
       const s=mine.secret,T=MT_TILE;
-      return !!(s?.open&&merRoomContains(mine.room,s.crack.x,s.crack.y,-T)&&Math.abs(x-(s.x+.5)*T)<1.6*T&&y>=(s.y-2)*T&&y<(s.y+1)*T);
+      return !!(s&&merRoomContains(mine.room,(s.x+.5)*T,(s.y+1.5)*T)&&Math.abs(x-(s.x+.5)*T)<(s.open?1.5:.5)*T&&y>=(s.open?s.y-2:s.y)*T&&y<(s.y+1)*T);
     }
     function merRoomDoor(e){const T=MT_TILE;return{x:(e.i+.5-e.dx*.75)*T,y:(e.j+.5-e.dy*.75)*T};}
     function merRoomTravel(e){
@@ -533,7 +533,7 @@
       for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)candidates.push([x,y]);
       const dest=candidates.map(([x,y])=>({x:(x+.5)*T,y:(y+.5)*T})).find(p=>merRoomContains(r,p.x,p.y,5)&&!isMineBlocked(p.x,p.y,6));
       if(!dest){popText(foot.x,foot.y-24,"Passage encombré","255,220,180");return false;}
-      mine.room=r;foot.x=dest.x;foot.y=dest.y;foot.goal=null;mine.target=null;mine.cibleAuto=null;mine.musket=null;mine.shots.length=0;mine.parts.length=0;
+      mine.room=r;foot.x=dest.x;foot.y=dest.y;foot.goal=null;mine.target=null;mine.cibleAuto=null;mine.musket=null;mine.shots.length=0;mine.parts.length=0;mine.hazards.length=0;
       cam.x=foot.x;cam.y=foot.y;mine.slide=null;mine.roomFade=gameTime;mine.roomArrival=gameTime;
       toast.textContent="Salle "+(e.to+1)+" / "+mine.map.rooms.length+" · "+(MINE_THEMES[r.theme]?.nom||"Grotte sauvage");toast.style.color="#ffe2b8";biomeBannerT=2.2;
       return true;
@@ -809,9 +809,9 @@
         wx = e.clientX / z - mine.ox,
         wy = e.clientY / z - mine.oy;
       if(merRoomMode()){
-        if(!merRoomAllows(wx,wy))return;
         const e=(mine.map.exits||[]).find(q=>mine.map.rooms[q.from]===mine.room&&Math.hypot(wx-(q.i+.5)*MT_TILE,wy-(q.j+.5)*MT_TILE)<MT_TILE*1.35);
         if(e){if(sortieFermee(e)){popText(foot.x,foot.y-24,"Élimine les créatures pour ouvrir le passage","255,220,180");return;}const p=merRoomDoor(e);foot.goal={k:"room",e,x:p.x,y:p.y};return;}
+        if(!merRoomAllows(wx,wy))return;
       }
       if (Math.hypot(wx - mine.up.x, wy - mine.up.y) < 22) {
         foot.goal = { k: "up", x: mine.up.x, y: mine.up.y - 6 };

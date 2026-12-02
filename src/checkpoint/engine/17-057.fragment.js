@@ -2610,6 +2610,35 @@ c.fillStyle="#3d3c3e";
         popText(rk.x, rk.y - 10, "+" + n + " or", "255,215,110");
       }
     }
+    // Shared secret alcove painter: a compact room, not an obstruction or extra loot.
+    function merPaintSecretAlcove(c,X,Y,W,H,kind,finish=true){
+      c.save();try{
+        c.translate(X,Y);c.scale(W/120,H/100);c.lineJoin=c.lineCap="round";
+        const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+        const line=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(d));};
+        const p=kind==="crystal"?["#a6c8c8","#527e89","#283e50"]:kind==="root"?["#a8b782","#647750","#354b3c"]:["#c1ac89","#82745c","#49413b"];
+        const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,p[2]);g.addColorStop(.4,p[1]);g.addColorStop(1,p[2]);
+        shape("M0 0 H120 V100 H0Z",g);
+        const floor=c.createRadialGradient(60,55,2,60,55,56);floor.addColorStop(0,p[0]);floor.addColorStop(1,p[1]);
+        shape("M8 28 Q20 10 60 13 Q100 10 112 28 L112 70 Q92 83 76 82 L76 100 H44 V82 Q22 83 8 70Z",floor);
+        if(!finish)return;
+        shape("M0 0 H120 V17 Q97 22 89 15 Q65 4 42 13 Q20 25 0 17Z",p[2]);
+        for(const x of [13,107]){
+          shape("M"+(x-10)+" 10 l3 47 17 2 2 -49Z",p[1]);line("M"+(x-6)+" 12 l2 40",p[0],1.2);
+          for(let y=21;y<53;y+=10)line("M"+(x-7)+" "+y+" h15",p[2],.8);
+        }
+        shape("M29 36 Q31 4 60 3 Q89 4 91 36 L79 36 Q75 15 60 15 Q45 15 41 36Z",p[2]);
+        line("M34 30 Q38 8 60 8 Q82 8 86 30",p[0],1.5);
+        if(kind==="crystal"){for(const x of [20,30,90,100]){const h=12+(x%3)*7;shape("M"+(x-5)+" 62 l-2 -"+h+" l7 -8 7 8 -2 "+h+"Z",p[0]);line("M"+x+" "+(54-h)+" v"+h,p[1],1);}}
+        else if(kind==="root"){for(const x of [22,98]){line("M"+x+" 1 q-15 17 1 31 t-1 27","#67553f",4);for(let y=29;y<60;y+=9)shape("M"+x+" "+y+" q-10 -7 -12 2 q8 4 12 -2Z",p[0]);}}
+        else{for(const x of [22,98]){shape("M"+(x-5)+" 65 l-2 -11 14 0 -2 11Z","#7f6748");line("M"+(x-7)+" 54 h14",p[0],1.6);}}
+        // Decorative inlay below chest. No fake ladder or walkable opening.
+        c.globalAlpha=.55;c.strokeStyle=p[2];c.lineWidth=1.2;c.beginPath();c.ellipse(60,60,25,11,0,0,Math.PI*2);c.stroke();c.beginPath();c.ellipse(60,60,19,7,0,0,Math.PI*2);c.stroke();
+        line("M47 78 L47 98 M73 78 L73 98",p[2],1.1);
+      }finally{c.restore();}
+    }
+    function merSecretKind(floor,x){return ["relic","crystal","root"][(floor+x)%3];}
+    window.__merSecretAlcovePreview=merPaintSecretAlcove;
     function openSecretRoom() {
       const S = mine.secret;
       if (!S || S.open) return;
@@ -2640,6 +2669,7 @@ c.fillStyle="#3d3c3e";
           kc.save();
           kc.setTransform(1, 0, 0, 1, 0, 0);
           kc.drawImage(nc, sx, sy, sw, sh, sx, sy, sw, sh);
+          if(merRoomMode()){kc.scale(k,k);kc.beginPath();for(let j=S.y-2;j<=S.y;j++)for(let i=S.x-1;i<=S.x+1;i++)if(g[j]?.[i]===0)kc.rect(i*T,j*T,T,T);kc.clip();merPaintSecretAlcove(kc,(S.x-1)*T,(S.y-2)*T,3*T,3*T,merSecretKind(mine.floor,S.x));}
           kc.restore();
         } catch (e) {
           console.log("secret err", e.message);
@@ -3297,14 +3327,17 @@ c.fillStyle="#3d3c3e";
         par = 1.45;
       c.save();
       c.imageSmoothingEnabled = true;
-      c.globalAlpha = window.__merLiveArtPreview&&isMainMine() ? .58 : .92;
+      const framed=merRoomMode(),fx=foot.x+(mine.ox||0),fy=foot.y+(mine.oy||0),fade=(d,limit)=>Math.max(.22,Math.min(1,d/limit));
+      c.globalAlpha = framed?.58*fade(fy,105):window.__merLiveArtPreview&&isMainMine() ? .58 : .92;
       const tw = 420,
         ox = -(((cam.x * par) % tw) + tw) % tw;
       for (let x = ox; x < W; x += tw) c.drawImage(F.top, x, -4 + Math.sin(cam.y * 0.004) * 3, tw, 110);
       const sh = 420,
         oy = -(((cam.y * par) % sh) + sh) % sh;
       for (let y = oy; y < H; y += sh) {
+        if(framed)c.globalAlpha=.58*fade(fx,45);
         c.drawImage(F.side, -3, y, 26, sh);
+        if(framed)c.globalAlpha=.58*fade(W-fx,45);
         c.save();
         c.translate(W + 3, 0);
         c.scale(-1, 1);
@@ -3313,7 +3346,7 @@ c.fillStyle="#3d3c3e";
         c.restore();
       }
       const bx = -(((cam.x * par * 1.1) % tw) + tw) % tw;
-      c.globalAlpha = window.__merLiveArtPreview&&isMainMine() ? .54 : .85;
+      c.globalAlpha = framed?.54*fade(H-fy,45):window.__merLiveArtPreview&&isMainMine() ? .54 : .85;
       for (let x = bx; x < W; x += tw) c.drawImage(F.bot, x, H - 30, tw, 40);
       c.restore();
     }
