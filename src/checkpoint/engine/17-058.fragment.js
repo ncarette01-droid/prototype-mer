@@ -2266,6 +2266,7 @@ function wormSurface(m, a, r) {
       ctx.drawImage(mine.cache, 0, 0, mw, mh);
       drawMineSorties(ctx);
       drawMinePools(ctx);
+      merRoomAtmosphere(ctx);
       drawDungeonFloor(ctx);
       drawMineFauna(ctx, "fish");
       drawMineMist(ctx);
@@ -2548,7 +2549,7 @@ function wormSurface(m, a, r) {
       ctx.restore();
       // obscurité et lumière de la lanterne
       // Obscurité plus forte ; ta lampe et les lampes accrochées éclairent autour d'elles
-      const L = MINE_ZONES[mine.map.z].light,
+      const ambient=merRoomAmbient(),L = ambient?.rgb||MINE_ZONES[mine.map.z].light,
         X = foot.x + ox,
         Y = foot.y + oy;
       {
@@ -2572,7 +2573,7 @@ function wormSurface(m, a, r) {
           ob = mine.scenery
             ? Rm.obscuriteDebut + (Rm.obscuriteFond - Rm.obscuriteDebut) * prof
             : 0.91 - 0.1 * (1 - prof);
-        m.fillStyle = mine.scenery ? `rgba(6,8,14,${ob})` : `rgba(2,1,0,${ob})`;
+        m.fillStyle = mine.scenery ? `rgba(6,8,14,${ambient?Math.max(.15,ob-.10):ob})` : `rgba(2,1,0,${ob})`;
         m.fillRect(0, 0, W, H);
         m.globalCompositeOperation = "destination-out";
         const hole = (x, y, r0, r1, a) => {
@@ -2675,6 +2676,7 @@ function wormSurface(m, a, r) {
           ctx.restore();
         }
       }
+      if(ambient){ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=ambient.strength;const r=Math.min(W*.48,H*.24),ax=(mine.room.cx+.5)*MT_TILE+ox,ay=(mine.room.y0+1.5)*MT_TILE+oy;ctx.drawImage(softDot(ambient.rgb),ax-r,ay-r,r*2,r*2);ctx.restore();}
       drawMineAirTint(ctx);
       drawMineVignette(ctx);
       drawMineForeground(ctx);

@@ -3666,6 +3666,39 @@
       }
       c.clip();return n;
     }
+    const merRoomAir=Object.freeze({
+      wild:{rgb:"184,219,140",strength:.28},crystal:{rgb:"148,219,239",strength:.34},forgotten:{rgb:"255,199,125",strength:.22},water:{rgb:"142,223,213",strength:.31},relic:{rgb:"207,184,239",strength:.25}
+    });
+    function merPaintRoomMotion(c,type,X,Y,W,H,phase){
+      c.save();try{
+        c.translate(X,Y);c.scale(W/300,H/450);c.lineCap="round";
+        // Animated material accents correspond to the same focal painter geometry.
+        if(type==="water"){
+          c.beginPath();c.rect(111,13,78,87);c.clip();
+          for(let j=0;j<7;j++){const x=130+j*6,y=19+((phase*27+j*11)%65+65)%65;c.strokeStyle="rgba(226,250,231,.42)";c.lineWidth=1.1;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-1,y+5,x-3,y+11);c.stroke();}
+          for(let j=0;j<3;j++){const q=((phase*.62+j/3)%1+1)%1;c.globalAlpha=(1-q)*.58;c.strokeStyle="#c7ebe1";c.lineWidth=1;c.beginPath();c.ellipse(150,88,9+q*45,2+q*7,0,0,Math.PI*2);c.stroke();}
+        }else if(type==="wild"){
+          for(let j=0;j<4;j++){const x=67+j*52,len=28+j*4,dx=Math.sin(phase*.75+j)*3;c.beginPath();c.moveTo(x,4);c.bezierCurveTo(x-6,15,x+dx+7,len*.66,x+dx,len);c.strokeStyle="#5c6242";c.lineWidth=2.6;c.stroke();c.strokeStyle="#9aa373";c.lineWidth=.65;c.stroke();
+            c.fillStyle="#899e60";c.beginPath();c.moveTo(x+dx,len);c.quadraticCurveTo(x+dx-12,len-3,x+dx-8,len-11);c.quadraticCurveTo(x+dx+2,len-7,x+dx,len);c.fill();}
+          for(let j=0;j<5;j++){const x=75+j*36+Math.sin(phase*.6+j)*7,y=37+Math.cos(phase*.8+j*2)*9;c.globalAlpha=.35+.26*Math.sin(phase*1.6+j);c.fillStyle="#e1eead";c.beginPath();c.arc(x,y,1.3,0,Math.PI*2);c.fill();}
+        }else if(type==="crystal"){
+          for(let j=0;j<4;j++){const x=104+j*29,y=47+Math.sin(j*2.7)*16,p=Math.max(0,Math.sin(phase*1.3+j*2.1));if(p<.7)continue;c.globalAlpha=(p-.7)*2;c.strokeStyle="#e5fff3";c.lineWidth=.8;c.beginPath();c.moveTo(x-3,y);c.lineTo(x+3,y);c.moveTo(x,y-3);c.lineTo(x,y+3);c.stroke();}
+        }else{
+          for(let j=0;j<5;j++){const x=72+j*37+Math.sin(phase*.44+j)*6,y=18+((phase*(2+j*.2)+j*13)%70+70)%70;c.globalAlpha=.2+.12*Math.sin(phase+j);c.fillStyle=type==="forgotten"?"#f2d5a5":"#e7d3e9";c.fillRect(x,y,1,1.4);}
+        }
+      }finally{c.restore();}
+    }
+    function merRoomAtmosphere(c){
+      if(!window.__merLiveArtPreview||!isMainMine()||!mine.room)return;
+      const r=mine.room,T=MT_TILE,type=r.theme?merRoomArtType(r.theme,mine.floor,r.slot||0):(r.artType||merRoomArtType(r.theme,mine.floor,r.slot||0)),X=(r.x0-1)*T,Y=(r.y0-2)*T,W=(r.x1-r.x0+3)*T,H=(r.y1-r.y0+4)*T;
+      // Use the same wall mask as the cached painter; dynamic accents cannot obscure combat.
+      c.save();try{
+        merRoomArtMask(c,mine.map.g,r,T,"wall",(x,y)=>sortieProche(x,y,1.6)||Math.hypot(x-mine.map.ent.x,y-mine.map.ent.y)<1.9||eauDonjonT(x,y));
+        merPaintRoomMotion(c,type,X,Y,W,H,gameTime);
+      }finally{c.restore();}
+    }
+    function merRoomAmbient(){if(!window.__merLiveArtPreview||!isMainMine()||!mine.room)return null;const r=mine.room,type=r.theme?merRoomArtType(r.theme,mine.floor,r.slot||0):(r.artType||merRoomArtType(r.theme,mine.floor,r.slot||0));return merRoomAir[type];}
+    window.__merRoomMotionPreview=(c,type,phase)=>{c.save();try{merPaintRoomMotion(c,type,24,24,240,360,phase);}finally{c.restore();}};
     function merComposeMineRooms(c,g,T,floor,ent){
       const info=[];
       for(const r of mine.map.rooms||[]){

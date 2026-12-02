@@ -14,11 +14,12 @@
       const label=add("label","Zoom");const zoom=add("input","",label);zoom.type="range";zoom.min="1";zoom.max="2.5";zoom.step=".25";zoom.value="1";zoom.setAttribute("aria-label","Zoom grotte");zoom.style.cssText="width:100%;display:block";
       const grid=add("div","");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
       const cvs=["Roche de référence","Décor proposé"].map(n=>{const box=add("div","",grid);add("strong",n,box);const cv=add("canvas","",box);cv.width=480;cv.height=420;cv.style.cssText="width:100%;height:auto;display:block;background:#263a36";return cv;});
+      const motionLabel=add("label","Instant de l’ambiance");const motion=add("input","",motionLabel);motion.type="range";motion.min="0";motion.max="8";motion.step=".5";motion.value="0";motion.setAttribute("aria-label","Instant de l’ambiance");motion.style.cssText="display:block;width:100%";
       const status=add("p","");status.setAttribute("role","status");
       function render(){delete status.dataset.ready;delete status.dataset.error;try{for(let i=0;i<2;i++){
-        const cv=cvs[i];cv.width=480;cv.height=420;const g=cv.getContext("2d",{willReadFrequently:true});const key=[i,select.value,zoom.value].join(":");if(imageCache.has(key)){const pixels=imageCache.get(key);imageCache.delete(key);imageCache.set(key,pixels);g.putImageData(pixels,0,0);continue;}g.setTransform(1,0,0,1,0,0);g.fillStyle="#263a36";g.fillRect(0,0,480,420);g.save();try{
+        const cv=cvs[i];cv.width=480;cv.height=420;const g=cv.getContext("2d",{willReadFrequently:true});const key=[i,select.value,zoom.value,select.value.startsWith("room:")&&i?motion.value:0].join(":");if(imageCache.has(key)){const pixels=imageCache.get(key);imageCache.delete(key);imageCache.set(key,pixels);g.putImageData(pixels,0,0);continue;}g.setTransform(1,0,0,1,0,0);g.fillStyle="#263a36";g.fillRect(0,0,480,420);g.save();try{
           g.translate(240,205);g.scale(Number(zoom.value),Number(zoom.value));
-          if(select.value.startsWith("room:")){g.translate(-144,-204);window.__merRoomArtPreview(g,select.value.slice(5),i===1);}
+          if(select.value.startsWith("room:")){g.translate(-144,-204);window.__merRoomArtPreview(g,select.value.slice(5),i===1);if(i)window.__merRoomMotionPreview(g,select.value.slice(5),Number(motion.value));}
           else if(select.value==="ensemble"){
             g.fillStyle="#746e57";g.beginPath();g.ellipse(0,67,180,60,0,0,Math.PI*2);g.fill();
             for(const [id,x,y,s] of [["strata",-95,-45,110],["roots",0,-72,135],["seep",95,-45,110],["fungi",-115,32,70],["crystal",115,38,78],["ruin",0,-4,92]])window.__merCaveMotif(g,i?id:"strata",x,y,s,1);
@@ -26,7 +27,7 @@
         }finally{g.restore();}
         const pixels=g.getImageData(0,0,480,420);g.putImageData(pixels,0,0);imageCache.set(key,pixels);while(imageCache.size>6)imageCache.delete(imageCache.keys().next().value);
       }status.textContent="Aperçu natif · sans modification de la carte";status.dataset.ready="1";}catch(e){status.textContent=e.message;status.dataset.error=e.message;}}
-      select.oninput=select.onchange=zoom.oninput=zoom.onchange=render;document.body.append(root);render();
+      select.oninput=select.onchange=zoom.oninput=zoom.onchange=motion.oninput=motion.onchange=render;document.body.append(root);render();
     }
     function openDecorDesigner(){
       if(document.getElementById("decorDesigner"))return;
