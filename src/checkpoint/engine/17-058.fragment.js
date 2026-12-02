@@ -556,9 +556,46 @@
       }
       return best;
     }
+    // Search reachable tile centres inside the current room, never through an old corridor.
+    function merRoomDoorRoute(e){
+      const T=MT_TILE,r=mine.room,door=merRoomDoor(e),nodes=[],seen=new Set();
+      const valid=(x,y)=>merRoomContains(r,x,y,6)&&!isMineBlocked(x,y,6);
+      const segment=(a,b)=>{
+        const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/3));
+        for(let i=1;i<=n;i++){const f=i/n;if(!valid(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f))return false;}return true;
+      };
+      const start={x:foot.x,y:foot.y,parent:null,steps:0};
+      let best=null,score=Infinity;
+      const add=(i,j,parent)=>{
+        const k=i+","+j;if(seen.has(k)||i<r.x0||i>r.x1||j<r.y0||j>r.y1)return;
+        const p={i,j,x:(i+.5)*T,y:(j+.5)*T,parent,steps:parent.steps+1};
+        if(!valid(p.x,p.y)||!segment(parent,p))return;
+        seen.add(k);nodes.push(p);
+      };
+      const si=Math.floor(foot.x/T),sj=Math.floor(foot.y/T);
+      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)add(si+i,sj+j,start);
+      for(let k=0;k<nodes.length;k++){
+        const p=nodes[k],d=Math.hypot(p.x-door.x,p.y-door.y);
+        if(d<=T*2.15){
+          const q=d+p.steps*.08;
+          if(q<score){score=q;best=p;}
+        }
+        for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])add(p.i+di,p.j+dj,p);
+      }
+      if(!best)return null;
+      const path=[];for(let p=best;p.parent;p=p.parent)path.push([p.x,p.y]);path.reverse();
+      return {x:best.x,y:best.y,path};
+    }
+    function merStartRoomDoor(e){
+      if(sortieFermee(e)){popText(foot.x,foot.y-24,"Élimine les créatures pour ouvrir le passage","255,220,180");return false;}
+      const p=merRoomDoorRoute(e);
+      if(!p){popText(foot.x,foot.y-24,"Approche de la porte : passage encombré","255,220,180");return false;}
+      mine.target=null;mine.cibleAuto=null;mine.musket=null;
+      foot.goal={k:"room",e,x:p.x,y:p.y,path:p.path,doorRoute:true};return true;
+    }
     function merRoomTravel(e){
       if(!merRoomMode()||mine.map.rooms[e.from]!==mine.room||sortieFermee(e))return false;
-      const door=merRoomDoor(e);if(Math.hypot(foot.x-door.x,foot.y-door.y)>14)return false;
+      const door=merRoomDoor(e);if(Math.hypot(foot.x-door.x,foot.y-door.y)>MT_TILE*2.15+8)return false;
       const T=MT_TILE,r=mine.map.rooms[e.to],candidates=[[e.ai,e.aj],[e.ai+e.dx,e.aj+e.dy],[r.cx,r.cy]];
       for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)candidates.push([x,y]);
       const dest=candidates.map(([x,y])=>({x:(x+.5)*T,y:(y+.5)*T})).find(p=>merRoomContains(r,p.x,p.y,5)&&!isMineBlocked(p.x,p.y,6));
@@ -568,7 +605,7 @@
       toast.textContent="Salle "+(e.to+1)+" / "+mine.map.rooms.length+" · "+(MINE_THEMES[r.theme]?.nom||"Grotte sauvage");toast.style.color="#ffe2b8";biomeBannerT=2.2;
       return true;
     }
-    if(new URLSearchParams(location.search).get("test")==="1")window.__merRoomTest={mode:merRoomMode,contains:merRoomContains,allows:merRoomAllows,door:merRoomDoor,travel:merRoomTravel,wall:merWallDoor,hit:merWallDoorHit,frame:merRoomFrame,pick:merPickWallDoor,tap:mineTap};
+    if(new URLSearchParams(location.search).get("test")==="1")window.__merRoomTest={mode:merRoomMode,contains:merRoomContains,allows:merRoomAllows,door:merRoomDoor,travel:merRoomTravel,wall:merWallDoor,hit:merWallDoorHit,frame:merRoomFrame,pick:merPickWallDoor,route:merRoomDoorRoute,start:merStartRoomDoor,tap:mineTap};
     function mineLoad(floor) {
       mine.target = null;
       mine.musket = null;
@@ -840,7 +877,7 @@
         wy = e.clientY / z - mine.oy;
       if(merRoomMode()){
         const e=merPickWallDoor(mine.map.exits||[],wx,wy);
-        if(e){if(sortieFermee(e)){popText(foot.x,foot.y-24,"Élimine les créatures pour ouvrir le passage","255,220,180");return;}const p=merRoomDoor(e);foot.goal={k:"room",e,x:p.x,y:p.y};return;}
+        if(e){merStartRoomDoor(e);return;}
         if(!merRoomAllows(wx,wy))return;
       }
       if (Math.hypot(wx - mine.up.x, wy - mine.up.y) < 22) {
@@ -959,7 +996,7 @@
       const g = foot.goal;
       if (g) {
         const d = Math.hypot(g.x - foot.x, g.y - foot.y),
-          reach = g.k === "rock" ? 20 : 12;
+          reach = g.k === "rock" ? 20 : g.k === "room" && g.doorRoute ? 5 : 12;
         if (d <= reach) {
           if (g.k === "rock") {
             if (!mine.rocks.includes(g.o)) foot.goal = null;
@@ -1018,7 +1055,7 @@
             }
           } else {
             foot.goal = null;
-            if (g.k === "room") merRoomTravel(g.e);
+            if (g.k === "room") {if(!merRoomTravel(g.e))popText(foot.x,foot.y-24,"Passage indisponible","255,220,180");}
             else if (g.k === "up") mineExit(false);
             else if (g.k === "objective") finishMineObjective(g.o);
             else if (g.k === "mushroom" && !g.o.picked) {
@@ -1079,7 +1116,10 @@
         foot.y = ny;
       } else if (merRoomAllows(nx,foot.y)&&!isMineBlocked(nx, foot.y, 6)) foot.x = nx;
       else if (merRoomAllows(foot.x,ny)&&!isMineBlocked(foot.x, ny, 6)) foot.y = ny;
-      else if (g) foot.goal = null;
+      else if (g) {
+        foot.goal = null;
+        if(g.k==="room")popText(foot.x,foot.y-24,"Passage encombré : touche la porte à nouveau","255,220,180");
+      }
       advanceFootWalk(startX, startY, dt);
       majPiecesFermees();
       mineSortiePiece();
