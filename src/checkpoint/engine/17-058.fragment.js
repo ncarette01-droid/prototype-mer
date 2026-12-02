@@ -1435,10 +1435,38 @@ function merPaintWallDoor(c,d,kind,locked){
       line("M-17 -21 l5 -2 M14 -24 l5 -4 M-16 -9 l4 -3","#48584b",1);
       for(const x of [-16,16])fill("M"+x+" -8 q-6 -7 0 -12 q7 5 0 12Z","#6e8b55");
     }
-    if(locked){
-      for(const x of [-8,-3,3,8]){line("M"+x+" -27 V-1","#4b4237",2.4);line("M"+(x-.45)+" -27 V-1","#987b56",.65);}
-      line("M-11 -15 H11","#574737",3);
-    }else if(kind!=="natural"){
+    // A solid door leaf is visible even when traversal is available.
+    // The following room is never visible through the doorway.
+    const leaf=new Path2D("M-10 -1 L-10 -20 Q-10 -30 0 -33 Q10 -30 10 -20 L10 -1Z");
+    c.save();try{
+      c.clip(leaf);
+      const wood=c.createLinearGradient(-10,-31,10,0);
+      if(kind==="ancient"){wood.addColorStop(0,"#a0977e");wood.addColorStop(.52,"#736e5c");wood.addColorStop(1,"#484b40");}
+      else{wood.addColorStop(0,"#a48659");wood.addColorStop(.55,"#735439");wood.addColorStop(1,"#47362a");}
+      c.fillStyle=wood;c.fillRect(-11,-34,22,34);
+      if(kind==="ancient"){
+        line("M-10 -22 H10 M-10 -12 H10 M0 -22 V-1","#45483e",1.3);
+        line("M-9 -21 H9 M-9 -11 H9","#b2a488",.7);
+        line("M0 -27 l-5 5 5 5 5 -5Z","#c1ad79",1);
+      }else{
+        for(const x of [-6,-2,2,6]){
+          line("M"+x+" -34 V0","#47362b",.85);
+          line("M"+(x+.8)+" -32 V0","#bb9661",.5);
+        }
+        for(const y of [-23,-8]){
+          line("M-11 "+y+" H11","#393b32",2.5);
+          line("M-11 "+(y-.6)+" H11","#7f7d68",.65);
+        }
+      }
+      if(locked){
+        line("M-10 -15 H10","#373a34",3.3);
+        fill("M-3 -18 H3 V-11 H-3Z","#ae915e");
+        line("M0 -18 v-3 q-3 -4 -4 0 v3","#383b33",1.2);
+      }else{
+        c.beginPath();c.arc(5,-13,2.4,0,Math.PI*2);c.strokeStyle="#dcc18a";c.lineWidth=1.2;c.stroke();
+      }
+    }finally{c.restore();}
+    if(!locked){
       for(const x of [-18,18]){c.fillStyle="#483e31";c.fillRect(x-2,-17,4,7);c.fillStyle="#e0b679";c.fillRect(x-1,-16,2,4);}
     }
     line("M-13 0 Q0 1 13 0","#9a9981",1.3);
@@ -2373,6 +2401,19 @@ function wormSurface(m, a, r) {
       ctx.translate(ox, oy);
       if(merRoomMode()&&mine.room){const r=mine.room,T=MT_TILE;ctx.beginPath();const f=merRoomFrame(r,T);ctx.rect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0);const s=mine.secret;if(s?.open&&merRoomContains(r,s.crack.x,s.crack.y,-T))ctx.rect((s.x-2)*T,(s.y-3)*T,5*T,5*T);ctx.clip();}
       ctx.drawImage(mine.cache, 0, 0, mw, mh);
+      if(merRoomMode()&&mine.room){
+        const r=mine.room,T=MT_TILE,f=merRoomFrame(r,T),g=mine.map.g;
+        // Seal only exterior open corridor tiles. Keep the actual wall art around the room.
+        const secret=mine.secret;
+        for(let j=Math.max(0,Math.floor(f.y0/T));j<Math.min(g.length,Math.ceil(f.y1/T));j++){
+          for(let i=Math.max(0,Math.floor(f.x0/T));i<Math.min(g[j].length,Math.ceil(f.x1/T));i++){
+            if(g[j][i]!==0||(i>=r.x0&&i<=r.x1&&j>=r.y0&&j<=r.y1))continue;
+            if(secret?.open&&merRoomContains(r,secret.crack.x,secret.crack.y,-T)&&Math.abs(i-secret.x)<=2&&j>=secret.y-3&&j<=secret.y+1)continue;
+            ctx.fillStyle="#293831";ctx.fillRect(i*T,j*T,T,T);
+            ctx.fillStyle="#3a4940";ctx.fillRect(i*T,j*T,T,Math.max(1,T*.13));
+          }
+        }
+      }
       drawMineSorties(ctx);
       drawMinePools(ctx);
       merRoomAtmosphere(ctx);
