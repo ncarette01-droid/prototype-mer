@@ -413,9 +413,12 @@ if(mine.floor===1){c.save();for(let y=1;y<Rw-1;y++)for(let x=1;x<C-1;x++){if(!g[
         const g=c.createRadialGradient(1,4,0,1,4,13);g.addColorStop(0,"rgba(22,25,22,.55)");g.addColorStop(1,"rgba(22,25,22,0)");c.fillStyle=g;c.beginPath();c.ellipse(1,4,13,5,0,0,Math.PI*2);c.fill();
         const body=c.createLinearGradient(-7,-12,7,5);body.addColorStop(0,"#a3a397");body.addColorStop(.4,"#737c73");body.addColorStop(1,"#3d4b46");
         const ridge=-4-R()*5,left=-9-R()*2,right=8+R()*3;
-        shape("M"+left+" 2 L"+(left+2)+" -5 "+ridge+" -11 2 -12 7 -8 "+right+" -2 "+(right-2)+" 4 2 6 -6 5Z",body);
-        shape("M"+(left+2)+" -5 "+ridge+" -11 2 -12 5 -7 -1 -4 -6 -3Z","#969c8d");
-        shape("M-1 -4 L5 -7 7 -8 "+right+" -2 "+(right-2)+" 4 2 6 3 0Z","#4a5953");
+        shape("M"+left+" 2 Q"+(left-1)+" -2 "+(left+2)+" -5 Q"+ridge+" -13 2 -12 Q7 -11 8 -7 Q"+(right+2)+" -5 "+right+" 0 Q"+(right-1)+" 6 2 6 Q-9 7 "+left+" 2Z",body);
+        const sheen=c.createRadialGradient(-4,-8,0,-4,-8,11);sheen.addColorStop(0,"#b7b5a1");sheen.addColorStop(1,"rgba(150,156,141,0)");
+        shape("M"+(left+2)+" -5 Q"+ridge+" -13 2 -12 Q7 -10 5 -7 Q0 -2 -6 -3Z",sheen);
+        const face=c.createLinearGradient(0,-8,8,7);face.addColorStop(0,"rgba(74,89,83,0)");face.addColorStop(1,"#42504a");
+        shape("M-1 -4 Q5 -8 7 -8 Q"+right+" -5 "+right+" 0 Q"+(right-1)+" 6 2 6 Q5 1 -1 -4Z",face);
+        for(let i=0;i<8;i++){const a=-6+R()*12,b=-5+R()*7;c.fillStyle=i%2?"rgba(220,215,188,.18)":"rgba(32,42,37,.16)";c.beginPath();c.ellipse(a,b,.35+R()*.75,.25+R()*.3,0,0,Math.PI*2);c.fill();}
         line("M"+(left+2)+" -4 L-6 -3 -1 -4 3 0 2 5","rgba(43,54,49,.55)",.7);
         line("M"+ridge+" -10 L2 -11 5 -7","rgba(216,218,188,.55)",.8);
         if(kind==="iron"){
