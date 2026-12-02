@@ -3778,6 +3778,59 @@
     }
     function merRoomAmbient(){if(!window.__merLiveArtPreview||!isMainMine()||!mine.room)return null;const r=mine.room,type=r.theme?merRoomArtType(r.theme,mine.floor,r.slot||0):(r.artType||merRoomArtType(r.theme,mine.floor,r.slot||0));return merRoomAir[type];}
     window.__merRoomMotionPreview=(c,type,phase)=>{c.save();try{merPaintRoomMotion(c,type,24,24,240,360,phase);}finally{c.restore();}};
+    // Trace actual wall/floor interfaces, joining contiguous edges into organic rock ribbons.
+    // Corners are rounded only in the painter: the grid and collision footprint are untouched.
+    function merRoomEdgeRuns(g,r,reserved){
+      const edges=[],key=(x,y)=>x+","+y,open=(x,y)=>g[y]?.[x]===0;
+      for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++){
+        if(!open(x,y)||reserved(x,y))continue;
+        for(const [dx,dy,a,b] of [[0,-1,[x,y],[x+1,y]],[1,0,[x+1,y],[x+1,y+1]],[0,1,[x+1,y+1],[x,y+1]],[-1,0,[x,y+1],[x,y]]]){
+          if(g[y+dy]?.[x+dx]!==1||reserved(x+dx,y+dy))continue;
+          edges.push({a,b,used:false});
+        }
+      }
+      const next=new Map(),incoming=new Set();
+      for(const e of edges){const k=key(...e.a);if(!next.has(k))next.set(k,[]);next.get(k).push(e);incoming.add(key(...e.b));}
+      const runs=[];
+      for(const first of [...edges.filter(e=>!incoming.has(key(...e.a))),...edges]){
+        if(first.used)continue;
+        const pts=[first.a];let e=first;
+        while(e&&!e.used){e.used=true;pts.push(e.b);e=(next.get(key(...e.b))||[]).find(q=>!q.used);}
+        if(pts.length>1)runs.push(pts);
+      }
+      return runs;
+    }
+    function merPaintRoomEdges(c,g,r,T,type,seed,reserved,finish=true){
+      const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild,runs=merRoomEdgeRuns(g,r,reserved);
+      let count=0,maxRun=0;
+      c.save();try{
+        c.lineCap=c.lineJoin="round";
+        for(const pts of runs){
+          count+=pts.length-1;maxRun=Math.max(maxRun,pts.length-1);
+          const path=new Path2D(),jitter=(x,y)=>Math.sin(x*17.3+y*29.1+seed*.013)*T*.055;
+          const P=pts.map(([x,y])=>[x*T+jitter(x,y),y*T+jitter(y,x)]);
+          path.moveTo(...P[0]);
+          if(finish){for(let j=1;j<P.length-1;j++){const a=P[j-1],b=P[j],d=P[j+1];path.lineTo(b[0]+(a[0]-b[0])*.25,b[1]+(a[1]-b[1])*.25);path.quadraticCurveTo(b[0],b[1],b[0]+(d[0]-b[0])*.25,b[1]+(d[1]-b[1])*.25);}}else for(let j=1;j<P.length-1;j++)path.lineTo(...P[j]);
+          path.lineTo(...P[P.length-1]);
+          // Soft contact band straddles the collision edge, not the playable centre.
+          for(const [w,col] of [[.42,"rgba(28,38,31,.10)"],[.28,"rgba(30,40,34,.16)"],[.16,p.rock[2]+"b0"],[.055,p.rock[0]+"86"]]){
+            c.lineWidth=T*w;c.strokeStyle=col;c.stroke(path);
+          }
+          if(!finish)continue;
+          // Uneven cross-cell striations with tapered shadow and a narrow highlight.
+          for(let j=1;j<P.length-1;j+=2){
+            const a=P[j-1],b=P[j],d=P[j+1],dx=d[0]-a[0],dy=d[1]-a[1],len=Math.hypot(dx,dy)||1;
+            const nx=-dy/len,ny=dx/len,tx=dx/len,ty=dy/len,k=.22+.12*Math.abs(Math.sin(seed+j*3.1));
+            const x=b[0]-nx*T*.06,y=b[1]-ny*T*.06;
+            c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-nx*T*.16+tx*T*.08,y-ny*T*.16+ty*T*.08,x-nx*T*k,y-ny*T*k);c.strokeStyle=p.rock[3]+"b0";c.lineWidth=T*.055;c.stroke();
+            c.strokeStyle=p.rock[0]+"65";c.lineWidth=T*.022;c.stroke();
+            if((type==="wild"||type==="water")&&j%4===1){const u=x+nx*T*.12,v=y+ny*T*.12;const moss=c.createRadialGradient(u,v,0,u,v,T*.30);moss.addColorStop(0,p.accent+"72");moss.addColorStop(1,p.accent+"00");c.fillStyle=moss;c.beginPath();c.ellipse(u,v,T*.30,T*.16,Math.atan2(ty,tx),0,Math.PI*2);c.fill();}
+          }
+        }
+      }finally{c.restore();}
+      return {runs:runs.length,edges:count,maxRun};
+    }
+    window.__merRoomEdgesPreview=(c,type,finish)=>{const T=24,r={x0:2,x1:9,y0:3,y1:14},g=Array.from({length:17},()=>Array(12).fill(1));merApplyRoomShape(g,r,type);const p=merRoomArtPalettes[type];c.save();try{c.fillStyle=p.rock[2];c.fillRect(0,0,288,408);c.save();merRoomArtMask(c,g,r,T,"floor",()=>false);c.fillStyle=p.floor[1];c.fillRect(0,0,288,408);merPaintRoomArt(c,type,24,24,240,360,127,"floor");c.restore();merPaintRoomEdges(c,g,r,T,type,127,()=>false,finish);}finally{c.restore();}};
     function merComposeMineRooms(c,g,T,floor,ent){
       const info=[];
       const rooms=mine.map.rooms||[];
@@ -3793,6 +3846,7 @@
           merPaintRoomArt(c,type,X,Y,W,H,seed,layer);
           if(rare&&layer==="wall")merPaintRareRoom(c,rare,X,Y,W,H);
         }finally{c.restore();}}
+        entry.boundary=merPaintRoomEdges(c,g,r,T,type,seed,reserved);
         info.push(entry);
       }
       return info;
@@ -3809,6 +3863,7 @@
         if(finish){merPaintRoomArt(c,type,24,24,240,360,127,"wall");if(rare)merPaintRareRoom(c,rare,24,24,240,360);}
         else for(let y=1;y<16;y++)for(let x=1;x<11;x++)if(g[y][x])window.__merCaveMotif(c,"strata",(x+.5)*T,(y+.5)*T,T,.8);
         c.restore();
+        if(finish)merPaintRoomEdges(c,g,r,T,type,127,()=>false);
       }finally{c.restore();}
     };
     if(new URLSearchParams(location.search).get("test")==="1")window.__merRareRoomPlan=merRareRoomKind;
