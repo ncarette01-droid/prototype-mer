@@ -402,9 +402,39 @@ if(mine.floor===1){c.save();for(let y=1;y<Rw-1;y++)for(let x=1;x<C-1;x++){if(!g[
         c.restore();
       }
     }
+    // Side-view resource painter: irregular mass, contact shadow, distinct embedded veins.
+    // No badge, circular surround or change to collision radius.
+    function merPaintMineOre(c,kind,x,y,seed,damage=0){
+      const R=mineRandom(seed||1),s=0.90+R()*.17;
+      c.save();try{
+        c.translate(x,y);c.scale(s,s);c.lineJoin=c.lineCap="round";
+        const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+        const line=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(d));};
+        const g=c.createRadialGradient(1,4,0,1,4,13);g.addColorStop(0,"rgba(22,25,22,.55)");g.addColorStop(1,"rgba(22,25,22,0)");c.fillStyle=g;c.beginPath();c.ellipse(1,4,13,5,0,0,Math.PI*2);c.fill();
+        const body=c.createLinearGradient(-7,-12,7,5);body.addColorStop(0,"#a3a397");body.addColorStop(.4,"#737c73");body.addColorStop(1,"#3d4b46");
+        const ridge=-4-R()*5,left=-9-R()*2,right=8+R()*3;
+        shape("M"+left+" 2 L"+(left+2)+" -5 "+ridge+" -11 2 -12 7 -8 "+right+" -2 "+(right-2)+" 4 2 6 -6 5Z",body);
+        shape("M"+(left+2)+" -5 "+ridge+" -11 2 -12 5 -7 -1 -4 -6 -3Z","#969c8d");
+        shape("M-1 -4 L5 -7 7 -8 "+right+" -2 "+(right-2)+" 4 2 6 3 0Z","#4a5953");
+        line("M"+(left+2)+" -4 L-6 -3 -1 -4 3 0 2 5","rgba(43,54,49,.55)",.7);
+        line("M"+ridge+" -10 L2 -11 5 -7","rgba(216,218,188,.55)",.8);
+        if(kind==="iron"){
+          line("M-8 0 L-4 -5 0 -3 4 -8","#604336",3.0);line("M-8 0 L-4 -5 0 -3 4 -8","#c58d61",1.3);
+          line("M0 -3 L3 1 7 0","#e8ba84",.9);
+        }else if(kind==="coal"){
+          shape("M-8 -3 L-4 -8 2 -6 0 -1 -5 1Z","#252d2c");shape("M1 0 L5 -5 9 -2 6 3 2 4Z","#293331");
+          line("M-4 -8 L2 -6 M5 -5 L8 -2","#74807a",.8);
+        }else if(kind==="gem"){
+          for(const [a,b,h] of [[-5,-2,7],[1,1,14],[6,1,9]]){shape("M"+(a-3)+" "+b+" L"+(a-4)+" "+(b-h*.67)+" "+a+" "+(b-h)+" "+(a+4)+" "+(b-h*.6)+" "+(a+3)+" "+(b+1)+"Z","#619caa");shape("M"+a+" "+(b-h)+" L"+(a+4)+" "+(b-h*.6)+" "+(a+3)+" "+(b+1)+" "+a+" "+b+"Z","#b5ddd3");line("M"+a+" "+(b-h+1)+" L"+(a-1)+" "+(b-2),"#e0f0d7",.7);}
+        }else{line("M-6 2 L-2 -1 0 1","#b2b4a1",.75);}
+        if(damage>0){line("M-2 -11 L-1 -6 -4 -2 -1 4","#303933",.9);if(damage>.5)line("M-1 -6 L5 -3 7 0","#303933",.9);}
+      }finally{c.restore();}
+    }
+    window.__merMineOrePreview=merPaintMineOre;
     function drawMineRock(c, rk) {
       if (rk.k === "crate" || rk.k === "jar" || rk.k === "crack") return drawMineProp(c, rk);
       if (mine.cur === "crypte" && rk.k === "stone" && !rk.lad) return drawCryptRubble(c, rk);
+      if(merRoomMode()&&!rk.lad&&!rk.crab&&!rk.sealed&&["stone","coal","iron","gem"].includes(rk.k)){merPaintMineOre(c,rk.k,rk.x+(rk.shk>0?Math.sin(gameTime*65)*1.1:0),rk.y,rk.seed,1-rk.hp/Math.max(1,rk.max));return;}
       const Z = MINE_ZONES[mine.map.z],
         R = mineRandom(rk.seed),
         sh = rk.shk > 0 ? (Math.random() - 0.5) * 2.4 : 0;

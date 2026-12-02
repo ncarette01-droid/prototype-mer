@@ -3489,7 +3489,7 @@ c.fillStyle="#3d3c3e";
         col = Z.mist;
       c.save();
       for (const m of A.mist) {
-        c.globalAlpha = (0.055 + 0.025 * Math.sin(gameTime * 0.4 + m.ph)) * Z.mk * (window.__merLiveArtPreview&&isMainMine() ? .72 : 1);
+        c.globalAlpha = (0.055 + 0.025 * Math.sin(gameTime * 0.4 + m.ph)) * Z.mk * (window.__merLiveArtPreview&&isMainMine() ? .30 : 1);
         c.drawImage(softDot(col), m.x - m.r, m.y - m.r * 0.45, m.r * 2, m.r * 0.9);
       }
       c.restore();
@@ -3569,10 +3569,11 @@ c.fillStyle="#3d3c3e";
       const A = mineZoneAmbience();
       c.save();
       c.globalCompositeOperation = "soft-light";
-      c.fillStyle = `rgba(${A.air},${A.a * 3})`;
+      const clear=merRoomMode()?.35:1;
+      c.fillStyle = `rgba(${A.air},${A.a * 3 * clear})`;
       c.fillRect(0, 0, W, H);
       c.globalCompositeOperation = "source-over";
-      c.fillStyle = `rgba(${A.air},${A.a * (0.8 + 0.2 * Math.sin(gameTime * 0.6))})`;
+      c.fillStyle = `rgba(${A.air},${A.a * clear * (0.8 + 0.2 * Math.sin(gameTime * 0.6))})`;
       c.fillRect(0, 0, W, H);
       c.restore();
     }

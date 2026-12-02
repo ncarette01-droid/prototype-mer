@@ -1322,17 +1322,28 @@
       c.restore();
     }
     // Ouverture sombre dans le mur d'une pièce (2.6.255) : un trou de galerie qui s'enfonce dans le noir
-    function drawMineSorties(c) {
+    function merPaintMinePassage(c,cx,cy,T,dx,dy,locked){
+ c.save();try{
+ c.translate(cx,cy);c.rotate(Math.atan2(dy,dx));c.scale(T/24,T/24);c.lineJoin=c.lineCap="round";
+ const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+ const line=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(d));};
+ const stone=c.createLinearGradient(-14,-16,10,16);stone.addColorStop(0,"#a5a08b");stone.addColorStop(.4,"#687366");stone.addColorStop(1,"#34443d");
+ const recess=c.createLinearGradient(-14,0,12,0);recess.addColorStop(0,"#596457");recess.addColorStop(.4,"#273c36");recess.addColorStop(1,"#182a27");
+ shape("M-17 -12 Q-8 -19 5 -16 Q14 -12 15 0 Q13 14 4 17 Q-9 19 -17 12 L-12 8 Q0 12 6 5 Q9 0 6 -5 Q0 -12 -12 -8Z",stone);
+ shape("M-13 -8 Q0 -13 7 -8 Q14 0 7 8 Q0 13 -13 8Z",recess);
+ line("M-16 -12 Q-5 -17 5 -14 M-16 12 Q-5 17 5 14","#c2b89a",.9);
+ for(const a of [-9,-3,3]){line("M"+a+" -7 L"+(a+3)+" -8 M"+a+" 7 L"+(a+3)+" 8","#8e826b",.8);}
+ if(locked){for(let j=-2;j<=2;j++){line("M-2 "+(j*3.2)+" L8 "+(j*3.2),"#534434",2);line("M-2 "+(j*3.2-.5)+" L8 "+(j*3.2-.5),"#a1855d",.6);}}
+ else{for(const y of [-12,12]){const glow=c.createRadialGradient(-9,y,0,-9,y,8);glow.addColorStop(0,"rgba(247,193,113,.38)");glow.addColorStop(1,"rgba(247,193,113,0)");c.fillStyle=glow;c.fillRect(-17,y-8,16,16);shape("M-11 "+(y-2)+" h4 v4 h-4Z","#d9a968");}}
+ }finally{c.restore();}
+}
+window.__merMinePassagePreview=merPaintMinePassage;
+function drawMineSorties(c) {
  const T=MT_TILE;
  for(const e of mine.map.exits||[]){
  if(merRoomMode()&&mine.map.rooms[e.from]!==mine.room)continue;
  const cx=(e.i+.5)*T,cy=(e.j+.5)*T;
- if(merRoomMode()){
- c.save();c.translate(cx,cy);c.rotate(Math.atan2(e.dy,e.dx));c.fillStyle="#23302b";c.strokeStyle="#8d8a6e";c.lineWidth=1.5;
- c.beginPath();c.moveTo(-T*.42,-T*.42);c.quadraticCurveTo(T*.28,-T*.58,T*.38,0);c.quadraticCurveTo(T*.28,T*.58,-T*.42,T*.42);c.closePath();c.fill();c.stroke();
- c.fillStyle=sortieFermee(e)?"#695445":"#d4b37b";for(let j=-2;j<=2;j++)c.fillRect(-T*.33,j*T*.14,T*.65,1.4);
- c.restore();continue;
- }
+ if(merRoomMode()){merPaintMinePassage(c,cx,cy,T,e.dx,e.dy,sortieFermee(e));continue;}
  c.save();c.translate(cx,cy);c.rotate(Math.atan2(e.dy,e.dx));
  const g=c.createLinearGradient(-T*.85,0,T*.9,0);
  g.addColorStop(0,"rgba(35,29,24,0)");g.addColorStop(.45,"rgba(58,49,39,.32)");g.addColorStop(1,"rgba(28,30,29,.48)");
@@ -2389,7 +2400,7 @@ function wormSurface(m, a, r) {
       const mOff = (x, y, m) => Math.abs(x - cam.x) > W * 0.5 + m || Math.abs(y - cam.y) > H * 0.55 + m + 20;
       for (const rk of mine.rocks) {
         if (mOff(rk.x, rk.y, 30)) continue;
-        if (rk.k === "crack") drawMineRock(ctx, rk);
+        if (rk.k === "crack"||(merRoomMode()&&!rk.lad&&!rk.crab&&!rk.sealed&&["stone","coal","iron","gem"].includes(rk.k))) drawMineRock(ctx, rk);
         else
           dessinerCollectable(
             ctx,
@@ -2671,12 +2682,12 @@ function wormSurface(m, a, r) {
         if (TH) {
           ctx.save();
           ctx.globalCompositeOperation = "soft-light";
-          ctx.fillStyle = `rgba(${TH.lumiere},.35)`;
+          ctx.fillStyle = `rgba(${TH.lumiere},${ambient?.rgb?.length?.valueOf()? .12:.35})`;
           ctx.fillRect(0, 0, W, H);
           ctx.restore();
         }
       }
-      if(ambient){ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=ambient.strength;const r=Math.min(W*.48,H*.24),ax=(mine.room.cx+.5)*MT_TILE+ox,ay=(mine.room.y0+1.5)*MT_TILE+oy;ctx.drawImage(softDot(ambient.rgb),ax-r,ay-r,r*2,r*2);ctx.restore();}
+      if(ambient){ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=ambient.strength*.60;const r=Math.min(W*.38,H*.20),ax=(mine.room.cx+.5)*MT_TILE+ox,ay=(mine.room.y0+1.5)*MT_TILE+oy;ctx.drawImage(softDot(ambient.rgb),ax-r,ay-r,r*2,r*2);ctx.restore();}
       drawMineAirTint(ctx);
       drawMineVignette(ctx);
       drawMineForeground(ctx);
