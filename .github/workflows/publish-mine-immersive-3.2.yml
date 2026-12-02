@@ -1,0 +1,61 @@
+name: Publish immersive mine review
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-mine-immersive-3.2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mine-review:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.51.1-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d29daf508909d8fa8f2d45871dad08014224e4b0
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock acorn@8.15.0 eslint-scope@8.4.0 playwright@1.51.1
+        working-directory: candidate
+      - run: node tools/checkpoint.cjs check-edits Prototype-3.1.8.html
+        working-directory: candidate
+      - run: mkdir -p previews audit && node tools/qa-home-art-finish.cjs && node tools/qa-native-finish.cjs
+        working-directory: candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mine-immersive-review
+          path: |
+            candidate/Prototype-3.1.8.html
+            candidate/previews/home-art-mine-interior-*.png
+            candidate/previews/native-finish-mine-entrance-*.png
+            candidate/audit/qa-home-art-finish.json
+            candidate/audit/qa-native-finish.json
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: publication
+      - name: Publish only after targeted tests succeed
+        working-directory: publication
+        run: |
+          set -eu
+          cp ../candidate/Prototype-3.1.8.html Prototype-3.2-Mine-Immersion.html
+          mkdir -p previews/3.2-immersive-review
+          cp ../candidate/previews/home-art-mine-interior-*.png previews/3.2-immersive-review/
+          cp ../candidate/previews/native-finish-mine-entrance-*.png previews/3.2-immersive-review/
+          cp ../candidate/previews/native-finish-cave-*.png previews/3.2-immersive-review/
+          cp ../candidate/audit/qa-home-art-finish.json previews/3.2-immersive-review/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Prototype-3.2-Mine-Immersion.html previews/3.2-immersive-review
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish immersive mine after focused browser checks"
+            git pull --rebase origin main
+            git push origin main
+          fi
