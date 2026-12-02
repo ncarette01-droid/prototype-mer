@@ -2190,6 +2190,7 @@ c.fillStyle="#40342a";for(const x of [-T*.34,T*.34]){c.beginPath();c.arc(x,0,.7,
           cy = (qy + 0.5) * T + 3,
           tip = R() < 0.5;
         mine.solides.push({ x: cx, y: cy, r: 9 }); // (wagonnet solide, 2.6.278)
+        if(window.__merLiveArtPreview&&isMainMine()){if(tip)R();merPaintMineCart(c,cx,cy,tip,!tip);if(tip)for(let i=0;i<4;i++){R();R();R();R();}continue;}
         c.save();
         c.translate(cx, cy);
         if (tip) c.rotate(0.28 * (R() < 0.5 ? -1 : 1));

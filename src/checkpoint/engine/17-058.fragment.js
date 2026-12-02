@@ -1171,6 +1171,7 @@
     }
     // 2.6.274 : rien de posé ni de peint sur la case d'une sortie, ni juste devant (caisses, rails, étais, rochers…)
     // cases où des rails sont peints (mine principale, mêmes règles que le dessin des rails)
+    function merRailInsideRoom(a,b){return !!mine.map.rooms?.some(r=>[a,b].every(([x,y])=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1));}
     function surRails(x, y) {
       if (mine.cur === "crypte") return false;
       const P = mine.map.path || [];
@@ -1179,6 +1180,7 @@
         if (principale && mine.floor > 4 && (i % 8 > 3 || mine.floor > 10)) continue;
         if (Math.abs(P[i][0] - P[i + 1][0]) > 1 || Math.abs(P[i][1] - P[i + 1][1]) > 1) continue;
         if (sortieProche(P[i][0], P[i][1], 1.2) || sortieProche(P[i + 1][0], P[i + 1][1], 1.2)) continue;
+        if(principale&&window.__merLiveArtPreview&&!merRailInsideRoom(P[i],P[i+1]))continue;
         if ((P[i][0] === x && P[i][1] === y) || (P[i + 1][0] === x && P[i + 1][1] === y)) return true;
       }
       return false;

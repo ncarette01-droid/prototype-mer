@@ -1839,6 +1839,52 @@
       else throw Error("Unknown mine material");
       return cv;
     };
+    // Native rail and cart material painters shared with the cave workshop.
+    function merPaintMineRail(c,ax,ay,bx,by){
+      const len=Math.hypot(bx-ax,by-ay);if(len<.1)return;
+      c.save();try{
+        c.translate(ax,ay);c.rotate(Math.atan2(by-ay,bx-ax));c.lineCap="round";
+        const line=(x,y,x2,y2,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();};
+        line(0,0,len,0,"rgba(51,45,33,.18)",17);
+        for(const q of [.17,.5,.83]){
+          const x=len*q,a=Math.sin((ax+ay+x)*.43)*.7;
+          line(x-.4,-7,x+.7,7,"#413a30",2.8);
+          line(x-.7,-6.5,x+.4,6.5,"#8d7659",1.3);
+          line(x+a,-4,x+a,4,"#655542",.55);
+        }
+        for(const d of [-4,4]){
+          line(0,d+.65,len,d+.65,"#343b37",2.6);
+          line(0,d,len,d,"#797a6c",1.6);
+          line(0,d-.45,len,d-.45,"#b8b2a0",.55);
+          for(const q of [.22,.72]){c.fillStyle="#3a413a";c.beginPath();c.arc(len*q,d,.65,0,Math.PI*2);c.fill();}
+        }
+      }finally{c.restore();}
+    }
+    function merPaintMineCart(c,x,y,tip=false,loaded=true){
+      c.save();try{
+        c.translate(x,y);
+        const shade=c.createRadialGradient(1,6,0,1,6,15);shade.addColorStop(0,"rgba(25,27,23,.55)");shade.addColorStop(1,"rgba(25,27,23,0)");c.fillStyle=shade;c.beginPath();c.ellipse(1,6,15,5,0,0,Math.PI*2);c.fill();
+        if(tip)c.rotate(.24);
+        c.lineJoin=c.lineCap="round";
+        const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+        const line=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(d));};
+        for(const a of [-8,8]){
+          const g=c.createRadialGradient(a-1,4,0,a,5,4);g.addColorStop(0,"#928878");g.addColorStop(.4,"#63645b");g.addColorStop(1,"#303833");
+          c.fillStyle=g;c.beginPath();c.arc(a,5,3.8,0,Math.PI*2);c.fill();c.fillStyle="#303833";c.beginPath();c.arc(a,5,1.2,0,Math.PI*2);c.fill();
+          line("M"+(a-2)+" 3 l4 4 M"+(a+2)+" 3 l-4 4","#b5a992",.55);
+        }
+        shape("M-13 -10 L-9 3 8 4 14 -9 8 -13 -8 -13Z","#423e34");
+        shape("M-11 -10 L-7 -13 8 -13 12 -10 8 -7 -8 -7Z","#242e2b");
+        if(loaded){for(const [a,b] of [[-7,-11],[-2,-13],[3,-12],[7,-10]])shape("M"+(a-3)+" "+b+" l1 -3 4 -1 3 3 -2 2Z","#929487");}
+        const body=c.createLinearGradient(-8,-9,7,5);body.addColorStop(0,"#a08a6d");body.addColorStop(.45,"#726754");body.addColorStop(1,"#45473d");
+        shape("M-13 -10 L9 -9 7 3 -9 3Z",body);shape("M9 -9 L14 -9 8 4 7 3Z","#515348");
+        line("M-13 -10 L9 -9 14 -9","#c2ad8b",1.3);
+        for(const a of [-8,0,7]){line("M"+a+" -8 l1 10","#4a4b41",1.7);line("M"+(a-.3)+" -8 l1 10","#968b76",.65);}
+        for(const a of [-8,7])for(const b of [-6,0]){c.fillStyle="#c1b19b";c.beginPath();c.arc(a,b,.65,0,Math.PI*2);c.fill();}
+        line("M-10 4 H8","#343c34",1.3);
+      }finally{c.restore();}
+    }
+    window.__merMineRailPreview=merPaintMineRail;window.__merMineCartPreview=merPaintMineCart;
     function buildMainMineScenery(c, width, height, g, R) {
       const S = mineScenePalette(),
         T = MT_TILE,
@@ -2102,6 +2148,7 @@
           continue; // (pas de rails sous l'échelle de sortie)
         const [ax, ay] = path[i].map((v) => (v + 0.5) * T),
           [bx, by] = path[i + 1].map((v) => (v + 0.5) * T);
+        if(window.__merLiveArtPreview&&isMainMine()){if(merRailInsideRoom(path[i],path[i+1]))merPaintMineRail(c,ax,ay,bx,by);continue;}
         const len = Math.hypot(bx - ax, by - ay) || 1,
           nx = -(by - ay) / len,
           ny = (bx - ax) / len;
@@ -2132,6 +2179,8 @@
         const { x, y } = mine.map.ent,
           px = (x + 1.45) * T,
           py = (y - 0.65) * T;
+        if(window.__merLiveArtPreview&&isMainMine()){const a=Math.floor(px/T),b=Math.floor(py/T);if(g[b]?.[a]===0&&mine.map.rooms?.some(r=>a>=r.x0&&a<=r.x1&&b>=r.y0&&b<=r.y1)&&!sortieProche(a,b))merPaintMineCart(c,px,py,false,true);}
+        else{
         iconOval(c, px, py + 5, 13, 4, "#2b251f");
         for (const dx of [-7, 7]) iconOval(c, px + dx, py + 3, 3.4, 3.4, "#292a2d", 0, "#777168");
         fillMineShape(
@@ -2157,6 +2206,7 @@
         c.fillStyle = "#3a3839";
         c.fillRect(px - 7, py - 8, 1, 8);
         c.fillRect(px + 6, py - 8, 1, 8);
+        }
       }
       for (const L of mine.map.lamps || []) {
         c.fillStyle = "#251e19";
