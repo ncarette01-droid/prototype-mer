@@ -3649,7 +3649,7 @@
       crystal:{rock:["#b2c3c4","#63878e","#364f63","#212f48"],floor:["#8b9b9f","#3d505c"],accent:"#b0e8e4",focus:"geode"},
       forgotten:{rock:["#b4a089","#82725d","#55463b","#302d2a"],floor:["#ad9570","#625340"],accent:"#dab47b",focus:"mine"},
       water:{rock:["#a5c1a8","#5a9290","#305d60","#203c45"],floor:["#9eac90","#436863"],accent:"#a5e0d3",focus:"cascade"},
-      relic:{rock:["#baa994","#887887","#544d68","#332c42"],floor:["#b0a18a","#5b5265"],accent:"#e2c89d",focus:"vestige"}
+      relic:{rock:["#b8aa8d","#89816d","#514f47","#292d2b"],floor:["#a8997d","#514d43"],accent:"#d8bb82",focus:"vestige"}
     });
     function merRoomArtType(theme,floor,slot){
       return ({mousse:"wild",champignons:"wild",inondee:"water",lagune:"water",cristaux:"crystal",recif:"crystal",obsidienne:"crystal",abandonnee:"forgotten",forge:"forgotten",ossuaire:"relic"})[theme]||["wild","forgotten","water","crystal","relic"][(floor+slot)%5];
@@ -3683,6 +3683,60 @@
         }
       }finally{c.restore();}
     }
+    // Architectural traces are paint only: this pass shares the existing static wall mask.
+    // Seeded grain keeps workshop/live art stable without adding per-frame work.
+    function merPaintAbandonedHistory(c,type,rnd){
+      const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+      const line=(d,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(d));};
+      const timber=type==="forgotten"||type==="wild"||type==="water",stone=type==="relic"||type==="crystal";
+      if(!timber&&!stone)return;
+      for(const side of [-1,1]){
+        c.save();try{
+          if(side===1){c.translate(300,0);c.scale(-1,1);}
+          if(timber){
+            const full=type==="forgotten";
+            for(const y of full?[108,236,346]:[228]){
+              const w=full?10:7,h=full?74:49,x=19+rnd()*6;
+              c.save();try{
+                c.translate(x,y);
+                shape("M-5 5 L-7 "+(-h)+" L"+(w+4)+" "+(-h-5)+" L"+(w+6)+" 6Z","rgba(20,21,18,.48)");
+                shape("M-4 0 L-5 "+(-h)+" L"+(w-1)+" "+(-h-3)+" L"+(w+2)+" 0Z","#69503b");
+                shape("M-4 0 L-5 "+(-h)+" L0 "+(-h-2)+" L2 0Z","#a4865c");
+                line("M4 -4 L3 "+(-h+5),"#4c3b2d",1.3);
+                for(let j=0;j<4;j++){const q=-9-j*h/5;line("M"+(1+rnd()*4)+" "+q+" q-2 -6 0 -12","#95734c",.7);}
+                shape("M-7 "+(-h)+" L"+(w+13)+" "+(-h-9)+" L"+(w+16)+" "+(-h-2)+" L-6 "+(-h+8)+"Z","#876747");
+                line("M-6 "+(-h+1)+" L"+(w+13)+" "+(-h-7),"#bc9b6b",1.2);
+                for(const q of [-h+4,-13]){c.beginPath();c.arc(2,q,1.5,0,Math.PI*2);c.fillStyle="#34352c";c.fill();}
+              }finally{c.restore();}
+            }
+          }
+          if(stone||type==="forgotten"){
+            const y=stone?173:298, n=stone?5:3;
+            for(let j=0;j<n;j++){
+              const yy=y+j*13,xx=8+(j%2)*5,w=16+rnd()*7;
+              shape("M"+xx+" "+yy+" l"+w+" -2 2 11 -"+(w+2)+" 2Z",j%2?"#777462":"#8b826c");
+              line("M"+xx+" "+(yy+1)+" l"+w+" -2","#b2a488",.8);
+              line("M"+xx+" "+(yy+12)+" l"+w+" -2","#44473d",1.2);
+            }
+            if(stone){
+              shape("M12 146 L13 117 Q31 93 47 117 L47 146 L40 146 L40 119 Q30 104 20 119 L20 146Z","#8b816d");
+              shape("M20 146 V119 Q30 104 40 119 V146Z","#303530");
+              line("M13 117 Q31 93 47 117","#b5a68a",1.1);
+              for(const yy of [123,134,144])line("M13 "+yy+" h7 M40 "+yy+" h7","#4b4c42",.8);
+            }
+          }
+          if(type==="forgotten"||type==="relic"){
+            const x=34,y=83;
+            const glow=c.createRadialGradient(x,y,0,x,y,27);glow.addColorStop(0,"rgba(255,190,103,.30)");glow.addColorStop(1,"rgba(255,190,103,0)");
+            c.fillStyle=glow;c.fillRect(x-27,y-27,54,54);
+            line("M"+x+" "+(y-15)+" v9","#4b4132",1.4);
+            shape("M30 78 L38 78 39 89 29 89Z","#514333");
+            shape("M32 80 H36 V87 H32Z","#e8ba72");
+            line("M29 89 H39 M30 78 H38","#aa8e62",1);
+          }
+        }finally{c.restore();}
+      }
+    }
     function merPaintRoomArt(c,type,X,Y,W,H,seed,layer){
       const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild;let v=seed>>>0;
       const rnd=()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);
@@ -3696,6 +3750,13 @@
           c.globalAlpha*=.28;
           const ground=c.createRadialGradient(150,238,12,150,238,215);ground.addColorStop(0,p.floor[0]);ground.addColorStop(1,p.floor[1]);c.fillStyle=ground;c.fillRect(0,0,300,450);
           for(let i=0;i<18;i++){const a=rnd()*Math.PI*2,x=150+Math.cos(a)*(92+rnd()*60),y=230+Math.sin(a)*(128+rnd()*80),w=12+rnd()*24;c.beginPath();c.ellipse(x,y,w,3+rnd()*7,a*.4,0,Math.PI*2);const wash=c.createRadialGradient(x,y,0,x,y,w);wash.addColorStop(0,(i%2?p.floor[1]:p.floor[0])+"a0");wash.addColorStop(1,(i%2?p.floor[1]:p.floor[0])+"00");c.fillStyle=wash;c.fill();}
+          if(type==="forgotten"||type==="relic"){
+            // Faint dust and masonry fragments at the margins, not fake walkable objects.
+            for(let i=0;i<12;i++){
+              const x=i%2?54+rnd()*22:224+rnd()*22,y=103+rnd()*290,w=3+rnd()*9;
+              line("M"+x+" "+y+" l"+w+" -1",p.rock[0],.85);
+            }
+          }
           c.globalAlpha*=.65;
           for(let i=0;i<9;i++){const side=i%2?1:-1,x=150+side*(85+rnd()*44),y=55+rnd()*340;line("M"+x+" "+y+" q"+(-side*13)+" -8 "+(-side*22)+" -3 l"+(-side*10)+" 9",p.rock[2],.9);}
           return;
@@ -3729,6 +3790,7 @@
           for(const x of [133,169]){c.beginPath();c.arc(x,96,5,0,Math.PI*2);c.fillStyle="#423c31";c.fill();}
           for(const x of [78,222]){const glow=c.createRadialGradient(x,67,0,x,67,18);glow.addColorStop(0,"rgba(255,209,127,.65)");glow.addColorStop(1,"rgba(255,209,127,0)");c.fillStyle=glow;c.fillRect(x-18,49,36,36);c.fillStyle="#f1ca8a";c.fillRect(x-2,63,4,8);}
         }else merCaveLandmark(c,p.focus,150,54,204,108);
+        merPaintAbandonedHistory(c,type,rnd);
         // Long, fine contours bind the top and side masses.
         line("M0 107 Q36 85 55 56 Q83 22 116 25 M300 101 Q265 78 245 51 Q220 21 188 23",p.rock[0],1.8);
         if(type==="wild"){for(let j=0;j<4;j++){const x=28+j*80;line("M"+x+" 0 q-13 25 8 42 t-4 44","#706047",3.2);line("M"+(x-1)+" 0 q-13 25 8 42","#ac986b",.8);}}
