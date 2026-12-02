@@ -3566,6 +3566,109 @@
       return {count:placed.length,solid:placed.every(p=>safe(p.x,p.y)),types:placed.map(p=>p.id)};
     }
     window.__merCaveLandmark=merCaveLandmark;
+    // Room art is composed in normalized coordinates, not one sprite per tile.
+    // The production adapter clips each layer against the existing map.
+    const merRoomArtPalettes=Object.freeze({
+      wild:{rock:["#b5b79a","#74866b","#344b40","#20352e"],floor:["#9b9571","#525b43"],accent:"#a1bb70",focus:"rootHall"},
+      crystal:{rock:["#b2c3c4","#63878e","#364f63","#212f48"],floor:["#8b9b9f","#3d505c"],accent:"#b0e8e4",focus:"geode"},
+      forgotten:{rock:["#b4a089","#82725d","#55463b","#302d2a"],floor:["#ad9570","#625340"],accent:"#dab47b",focus:"mine"},
+      water:{rock:["#a5c1a8","#5a9290","#305d60","#203c45"],floor:["#9eac90","#436863"],accent:"#a5e0d3",focus:"cascade"},
+      relic:{rock:["#baa994","#887887","#544d68","#332c42"],floor:["#b0a18a","#5b5265"],accent:"#e2c89d",focus:"vestige"}
+    });
+    function merRoomArtType(theme,floor,slot){
+      return ({mousse:"wild",champignons:"wild",inondee:"water",lagune:"water",cristaux:"crystal",recif:"crystal",obsidienne:"crystal",abandonnee:"forgotten",forge:"forgotten",ossuaire:"relic"})[theme]||["wild","forgotten","water","crystal","relic"][(floor+slot)%5];
+    }
+    function merPaintRoomArt(c,type,X,Y,W,H,seed,layer){
+      const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild;let v=seed>>>0;
+      const rnd=()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);
+      c.save();try{
+        c.translate(X,Y);c.scale(W/300,H/450);c.lineJoin=c.lineCap="round";
+        const shape=(d,fill)=>{c.fillStyle=fill;c.fill(new Path2D(d));};
+        const line=(d,col,width)=>{c.strokeStyle=col;c.lineWidth=width;c.stroke(new Path2D(d));};
+        const grad=(x,y,x2,y2,colors)=>{const a=c.createLinearGradient(x,y,x2,y2);colors.forEach((col,i)=>a.addColorStop(i/(colors.length-1),col));return a;};
+        if(layer==="floor"){
+          // Subtle broad colour fields, never physical features on walkable floor.
+          c.globalAlpha*=.40;
+          const ground=c.createRadialGradient(150,238,12,150,238,215);ground.addColorStop(0,p.floor[0]);ground.addColorStop(1,p.floor[1]);c.fillStyle=ground;c.fillRect(0,0,300,450);
+          for(let i=0;i<18;i++){const a=rnd()*Math.PI*2,x=150+Math.cos(a)*(92+rnd()*60),y=230+Math.sin(a)*(128+rnd()*80),w=12+rnd()*24;c.beginPath();c.ellipse(x,y,w,3+rnd()*7,a*.4,0,Math.PI*2);c.fillStyle=i%2?p.floor[1]:p.floor[0];c.fill();}
+          c.globalAlpha*=.65;
+          for(let i=0;i<9;i++){const side=i%2?1:-1,x=150+side*(85+rnd()*44),y=55+rnd()*340;line("M"+x+" "+y+" q"+(-side*13)+" -8 "+(-side*22)+" -3 l"+(-side*10)+" 9",p.rock[2],.9);}
+          return;
+        }
+        // Cohesive broad silhouettes with rounded bevels and asymmetrical faces.
+        c.fillStyle=p.rock[3];c.fillRect(0,0,300,450);
+        shape("M0 0 H300 V105 Q260 84 235 96 Q197 59 164 83 Q116 56 77 91 Q42 80 0 111Z",grad(0,0,0,125,[p.rock[1],p.rock[2],p.rock[3]]));
+        shape("M0 0 H118 Q109 32 72 49 Q66 76 41 92 Q49 142 30 180 Q48 233 21 267 Q40 320 0 348Z",grad(0,75,70,130,[p.rock[0],p.rock[1],p.rock[2]]));
+        shape("M300 0 H198 Q200 27 233 47 Q250 69 255 105 Q239 157 270 186 Q250 230 281 274 Q260 331 300 368Z",grad(230,40,300,150,[p.rock[1],p.rock[2],p.rock[3]]));
+        // Oversized slabs along both sides, with irregular curved ridges rather than square tiles.
+        for(const side of [-1,1]){
+          c.save();try{if(side===1){c.translate(300,0);c.scale(-1,1);}
+            for(let j=0;j<7;j++){
+              const y=30+j*59+(rnd()-.5)*17,w=33+rnd()*29,h=53+rnd()*17;
+              const d="M-9 "+(y-h*.34)+" Q"+(w*.25)+" "+(y-h*.56)+" "+(w*.76)+" "+(y-h*.3)+" Q"+w+" "+y+" "+(w*.7)+" "+(y+h*.35)+" Q"+(w*.35)+" "+(y+h*.53)+" -9 "+(y+h*.38)+"Z";
+              shape(d,grad(0,y-h*.4,w,y+h*.45,[p.rock[0],p.rock[1],p.rock[2]]));line("M2 "+(y-h*.28)+" Q"+(w*.43)+" "+(y-h*.49)+" "+(w*.73)+" "+(y-h*.2),p.rock[0],1.3);
+              line("M"+(w*.7)+" "+(y+h*.35)+" Q"+(w*.23)+" "+(y+h*.48)+" 0 "+(y+h*.29),p.rock[3],2);
+              if(type==="wild"||type==="water"){for(let n=0;n<3;n++){const q=8+rnd()*w*.45;shape("M"+q+" "+(y-12)+" q-7 -10 1 -13 q8 5 -1 13Z",p.accent);}}
+            }
+          }finally{c.restore();}
+        }
+        // One unmistakable focal point at the upper end of each scene.
+        if(p.focus==="mine"){
+          shape("M60 99 Q61 22 150 10 Q240 24 240 99Z",grad(60,12,240,100,[p.rock[0],p.rock[2],p.rock[3]]));
+          shape("M94 105 V46 L150 25 207 47 V105Z","#211f1a");
+          for(const x of [88,204]){shape("M"+(x-8)+" 105 L"+(x-5)+" 43 "+(x+10)+" 37 "+(x+10)+" 105Z","#846346");line("M"+(x-3)+" 48 v52","#c0a077",2);}
+          shape("M77 36 L150 17 220 36 218 48 150 30 80 48Z","#a98a60");
+          line("M105 102 L123 58 M197 102 L178 58","#89847b",3);
+          for(let j=0;j<5;j++){const y=65+j*8;line("M"+(122-j*3)+" "+y+" H"+(178+j*3),"#80694f",3);}
+          shape("M130 75 L172 75 180 94 122 94Z","#8b7458");line("M124 92 H179","#c7a677",2);
+          for(const x of [133,169]){c.beginPath();c.arc(x,96,5,0,Math.PI*2);c.fillStyle="#423c31";c.fill();}
+          for(const x of [78,222]){const glow=c.createRadialGradient(x,67,0,x,67,18);glow.addColorStop(0,"rgba(255,209,127,.65)");glow.addColorStop(1,"rgba(255,209,127,0)");c.fillStyle=glow;c.fillRect(x-18,49,36,36);c.fillStyle="#f1ca8a";c.fillRect(x-2,63,4,8);}
+        }else merCaveLandmark(c,p.focus,150,54,204,108);
+        // Long, fine contours bind the top and side masses.
+        line("M0 107 Q36 85 55 56 Q83 22 116 25 M300 101 Q265 78 245 51 Q220 21 188 23",p.rock[0],1.8);
+        if(type==="wild"){for(let j=0;j<4;j++){const x=28+j*80;line("M"+x+" 0 q-13 25 8 42 t-4 44","#706047",3.2);line("M"+(x-1)+" 0 q-13 25 8 42","#ac986b",.8);}}
+      }finally{c.restore();}
+    }
+    function merRoomArtMask(c,g,r,T,layer,reserved){
+      const xa=Math.max(1,r.x0-1),xb=Math.min(g[0].length-2,r.x1+1),ya=Math.max(1,r.y0-2),yb=Math.min(g.length-2,r.y1+1);
+      let n=0;c.beginPath();
+      for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){
+        const open=g[y][x]===0;
+        if(reserved(x,y))continue;
+        if(layer==="floor"?(!open||x<r.x0||x>r.x1||y<r.y0||y>r.y1):open)continue;
+        c.rect(x*T,y*T,T,T);n++;
+      }
+      c.clip();return n;
+    }
+    function merComposeMineRooms(c,g,T,floor,ent){
+      const info=[];
+      for(const r of mine.map.rooms||[]){
+        const type=merRoomArtType(r.theme,floor,r.slot||0),X=(r.x0-1)*T,Y=(r.y0-2)*T,W=(r.x1-r.x0+3)*T,H=(r.y1-r.y0+4)*T;
+        const seed=floor*7919+(r.slot||0)*103;
+        const reserved=(x,y)=>sortieProche(x,y,1.6)||Math.hypot(x-ent.x,y-ent.y)<1.9||eauDonjonT(x,y);
+        const occupied=new Set((mine.rocks||[]).map(o=>Math.floor(o.y/T)*g[0].length+Math.floor(o.x/T)));
+        const entry={type,slot:r.slot,wall:0,floor:0};
+        for(const layer of ["wall","floor"]){c.save();try{
+          entry[layer]=merRoomArtMask(c,g,r,T,layer,(x,y)=>reserved(x,y)||(layer==="floor"&&(occupied.has(y*g[0].length+x)||(mine.solides||[]).some(o=>Math.hypot(o.x-(x+.5)*T,o.y-(y+.5)*T)<o.r+T*.6))));
+          merPaintRoomArt(c,type,X,Y,W,H,seed,layer);
+        }finally{c.restore();}}
+        info.push(entry);
+      }
+      return info;
+    }
+    window.__merRoomArtPreview=(c,type,finish)=>{
+      // Representative room template, explicitly not a screenshot of a generated floor.
+      const T=24,r={x0:2,x1:9,y0:3,y1:14},g=Array.from({length:17},(_,y)=>Array.from({length:12},(_,x)=>x>=2&&x<=9&&y>=3&&y<=14&&!(Math.abs(x-5.5)>2.6&&(y<5||y>12))?0:1));
+      const p=merRoomArtPalettes[type]||merRoomArtPalettes.wild;
+      c.save();try{
+        c.fillStyle=p.rock[3];c.fillRect(0,0,288,408);
+        c.save();merRoomArtMask(c,g,r,T,"floor",()=>false);c.fillStyle=p.floor[1];c.fillRect(0,0,288,408);if(finish)merPaintRoomArt(c,type,24,24,240,360,127,"floor");c.restore();
+        c.save();merRoomArtMask(c,g,r,T,"wall",()=>false);c.fillStyle=p.rock[2];c.fillRect(0,0,288,408);
+        if(finish)merPaintRoomArt(c,type,24,24,240,360,127,"wall");
+        else for(let y=1;y<16;y++)for(let x=1;x<11;x++)if(g[y][x])window.__merCaveMotif(c,"strata",(x+.5)*T,(y+.5)*T,T,.8);
+        c.restore();
+      }finally{c.restore();}
+    };
     function merCaveFrontAlpha(o,x,y){
       const d=Math.max(Math.abs(x-o.x)/(o.w+12),Math.abs(y-(o.y+o.h*.45))/(o.h*.55+12));
       const t=Math.max(0,Math.min(1,(d-.65)/.55));return .22+.78*t*t*(3-2*t);
